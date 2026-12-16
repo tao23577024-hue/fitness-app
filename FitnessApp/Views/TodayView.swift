@@ -6,6 +6,13 @@ struct TodayView: View {
     @EnvironmentObject var health: HealthKitManager
     @EnvironmentObject var ai: AIService
     @State private var showAddMeal = false
+    @State private var openTile: TileKind? = nil
+
+    /// Loopr 式数据瓷砖种类，点开进对应详情
+    enum TileKind: String, Identifiable {
+        case calories, protein, steps, sleep, recovery, weight
+        var id: String { rawValue }
+    }
     @State private var advice = ""
     @State private var loadingAdvice = false
 
@@ -13,6 +20,31 @@ struct TodayView: View {
         store.totals(on: Date())
     }
     private var remain: Int { store.profile.calorieTarget - totals.kcal }
+
+    /// 近 7 天（含今天）真实记录趋势，无记录日为 0，不编造
+    private func last7(_ pick: ((kcal: Int, protein: Double, carbs: Double, fat: Double)) -> Double) -> [Double] {
+        (0..<7).reversed().map { back in
+            let day = Calendar.current.date(byAdding: .day, value: -back, to: Date()) ?? Date()
+            return pick(store.totals(on: day))
+        }
+    }
+    private var weightSpark: [Double] {
+        store.weights.sorted { $0.date < $1.date }.suffix(14).map { $0.kg }
+    }
+    /// 恢复分（估算）：睡眠 50 + 静息心率 30 + 活动 20；无健康数据返回 nil
+    private var recoveryScore: Int? {
+        let h = health.snapshot
+        guard health.authorized, h.sleepHours > 0 || h.restingHeartRate > 0 else { return nil }
+        var score = min(h.sleepHours / 8, 1) * 50
+        if h.restingHeartRate > 0 {
+            score += max(0, min(1, (85 - Double(h.restingHeartRate)) / 35)) * 30
+        } else { score += 15 }
+        score += min(Double(h.steps) / Double(max(1, store.profile.stepGoal)), 1) * 20
+        return Int(score.rounded())
+    }
+    private func status(ratio: Double, good: Double = 0.85, warn: Double = 0.5) -> TileStatus {
+        ratio >= good ? .good : (ratio >= warn ? .warn : .bad)
+    }
 
     private var greetingEyebrow: String {
         let f = DateFormatter()
@@ -33,7 +65,7 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: DS.Space.section) {
                     PageHeader(eyebrow: greetingEyebrow,
                                title: greetingTitle,
                                subtitle: "\(store.profile.goal.rawValue)进行中 · 当前 \(store.profile.displayWeight(store.latestWeightKg))，目标 \(store.profile.displayWeight(store.profile.targetKg))",
@@ -47,7 +79,7 @@ struct TodayView: View {
                                          color: remain >= 0 ? store.profile.accent.color : Color.red)
                             VStack(spacing: 2) {
                                 Text("\(abs(remain))")
-                                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                                    .font(DS.TypeScale.heroNumber)
                                     .kerning(-1).monospacedDigit()
                                 Text(remain >= 0 ? "剩余千卡" : "超出千卡")
                                     .font(.caption).foregroundStyle(.secondary)
@@ -59,7 +91,63 @@ struct TodayView: View {
                             StatTile(value: "\(max(0, store.profile.proteinTargetG - Int(totals.protein)))g",
                                      label: "蛋白质还差", accent: store.profile.accent.color)
                         }
-                    }.glassCard(cornerRadius: 32, padding: 22).appearIn(1)
+                    }.glassCard(cornerRadius: DS.Radius.hero, padding: 22).appearIn(1)
+
+                    // Loopr 式数据瓷砖：状态色 + 小趋势，点开进详情
+                    VStack(alignment: .leading, spacing: DS.Space.m) {
+                        SectionTitle(title: "今日数据", systemImage: "square.grid.2x2.fill")
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.Space.m),
+                                            GridItem(.flexible(), spacing: DS.Space.m)],
+                                  spacing: DS.Space.m) {
+                            DataTile(title: "热量", systemImage: "flame.fill",
+                                     value: remain >= 0 ? "剩 \(remain)" : "超 \(-remain)",
+                                     subtitle: "已摄入 \(totals.kcal) / 预算 \(store.profile.calorieTarget) 千卡",
+                                     color: DS.Semantic.calories,
+                                     status: remain < 0 ? .bad
+                                         : status(ratio: Double(totals.kcal) / Double(max(1, store.profile.calorieTarget)), good: 0.6, warn: 0.25),
+                                     spark: last7 { Double($0.kcal) }) { openTile = .calories }
+                            DataTile(title: "蛋白质", systemImage: "fish.fill",
+                                     value: "\(Int(totals.protein.rounded()))g",
+                                     subtitle: "目标 \(store.profile.proteinTargetG)g，还差 \(max(0, store.profile.proteinTargetG - Int(totals.protein)))g",
+                                     color: DS.Semantic.protein,
+                                     status: status(ratio: totals.protein / Double(max(1, store.profile.proteinTargetG))),
+                                     spark: last7 { $0.protein }) { openTile = .protein }
+                            DataTile(title: "步数", systemImage: "figure.walk",
+                                     value: health.authorized ? "\(health.snapshot.steps)" : "--",
+                                     subtitle: health.authorized
+                                         ? "目标 \(store.profile.stepGoal) 步 · 活动消耗 \(health.snapshot.activeKcal) 千卡"
+                                         : "授权苹果健康后显示",
+                                     color: DS.Semantic.steps,
+                                     status: health.authorized
+                                         ? status(ratio: Double(health.snapshot.steps) / Double(max(1, store.profile.stepGoal)))
+                                         : .neutral,
+                                     progress: health.authorized
+                                         ? Double(health.snapshot.steps) / Double(max(1, store.profile.stepGoal)) : nil) { openTile = .steps }
+                            DataTile(title: "睡眠", systemImage: "moon.zzz.fill",
+                                     value: health.authorized && health.snapshot.sleepHours > 0
+                                         ? String(format: "%.1f 小时", health.snapshot.sleepHours) : "--",
+                                     subtitle: health.authorized ? "目标 7.5 小时，规律比时长更重要" : "授权苹果健康后显示",
+                                     color: DS.Semantic.sleep,
+                                     status: health.snapshot.sleepHours >= 7 ? .good
+                                         : (health.snapshot.sleepHours >= 6 ? .warn
+                                            : (health.snapshot.sleepHours > 0 ? .bad : .neutral)),
+                                     progress: health.snapshot.sleepHours > 0 ? health.snapshot.sleepHours / 7.5 : nil) { openTile = .sleep }
+                            DataTile(title: "恢复", systemImage: "heart.fill",
+                                     value: recoveryScore.map { "\($0) 分" } ?? "--",
+                                     subtitle: recoveryScore == nil
+                                         ? "授权苹果健康后按睡眠/心率/活动估算"
+                                         : "估算 · 静息心率 \(health.snapshot.restingHeartRate) 次/分",
+                                     color: DS.Semantic.recovery,
+                                     status: recoveryScore.map { $0 >= 75 ? TileStatus.good : ($0 >= 55 ? .warn : .bad) } ?? .neutral,
+                                     progress: recoveryScore.map { Double($0) / 100 }) { openTile = .recovery }
+                            DataTile(title: "体重", systemImage: "scalemass.fill",
+                                     value: store.profile.displayWeight(store.latestWeightKg),
+                                     subtitle: "目标 \(store.profile.displayWeight(store.profile.targetKg))，还差 \(store.profile.displayWeight(abs(store.latestWeightKg - store.profile.targetKg)))",
+                                     color: DS.Semantic.weight,
+                                     status: weightSpark.count >= 2 ? .good : .neutral,
+                                     spark: weightSpark) { openTile = .weight }
+                        }
+                    }.appearIn(2)
 
                     // AI 教练入口
                     Button { selectedTab = 1 } label: {
@@ -169,13 +257,113 @@ struct TodayView: View {
                             if meal.id != meals.last?.id { Divider() }
                         }
                     }.glassCard().appearIn(7)
-                }.padding(.horizontal, 20).padding(.bottom, 24)
+                }.padding(.horizontal, DS.Space.pageH).padding(.bottom, DS.Space.xxl)
             }
             .appBackground(accent: store.profile.accent.color)
             .navigationTitle("今日")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showAddMeal) { AddMealView() }
+            .sheet(item: $openTile) { kind in tileDetail(kind) }
             .task { if advice.isEmpty { await loadAdvice() } }
+        }
+    }
+
+
+    /// 瓷砖详情：大数字 + 趋势 + 说明 + 直达动作
+    @ViewBuilder
+    private func tileDetail(_ kind: TileKind) -> some View {
+        let accent = store.profile.accent.color
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Space.section) {
+                    switch kind {
+                    case .calories:
+                        PageHeader(eyebrow: "Calories", title: remain >= 0 ? "还剩 \(remain) 千卡" : "已超出 \(-remain) 千卡",
+                                   subtitle: "已摄入 \(totals.kcal) / 预算 \(store.profile.calorieTarget) 千卡（近 7 天摄入趋势）",
+                                   accent: DS.Semantic.calories)
+                        Sparkline(values: last7 { Double($0.kcal) }, color: DS.Semantic.calories, height: 90)
+                            .glassCard()
+                        Text("预算按你的目标公式计算，可在设置里手动覆盖。剩得太多也别硬饿，蛋白先吃够。")
+                            .foregroundStyle(.secondary)
+                        Button("记一餐") { openTile = nil; showAddMeal = true }
+                            .buttonStyle(PrimaryButtonStyle(accent: accent))
+                    case .protein:
+                        PageHeader(eyebrow: "Protein", title: "已吃 \(Int(totals.protein.rounded()))g 蛋白",
+                                   subtitle: "目标 \(store.profile.proteinTargetG)g，还差 \(max(0, store.profile.proteinTargetG - Int(totals.protein)))g（近 7 天趋势）",
+                                   accent: DS.Semantic.protein)
+                        Sparkline(values: last7 { $0.protein }, color: DS.Semantic.protein, height: 90)
+                            .glassCard()
+                        MacroBar(title: "蛋白质", value: totals.protein,
+                                 target: Double(store.profile.proteinTargetG), color: DS.Semantic.protein)
+                            .glassCard()
+                        Button("记一餐补蛋白") { openTile = nil; showAddMeal = true }
+                            .buttonStyle(PrimaryButtonStyle(accent: accent))
+                    case .steps:
+                        PageHeader(eyebrow: "Steps", title: health.authorized ? "\(health.snapshot.steps) 步" : "还没授权",
+                                   subtitle: "目标 \(store.profile.stepGoal) 步 · 活动消耗 \(health.snapshot.activeKcal) 千卡",
+                                   accent: DS.Semantic.steps)
+                        MacroBar(title: "步数进度", value: Double(health.snapshot.steps),
+                                 target: Double(store.profile.stepGoal), unit: "步", color: DS.Semantic.steps)
+                            .glassCard()
+                        Text("步数来自苹果健康。饭后走 10 分钟，是最便宜的燃脂。")
+                            .foregroundStyle(.secondary)
+                        if health.authorized {
+                            Button("刷新健康数据") { Task { await health.refresh() } }
+                                .buttonStyle(PrimaryButtonStyle(accent: accent))
+                        } else {
+                            Button("授权苹果健康") { Task { await health.requestAuthorization() } }
+                                .buttonStyle(PrimaryButtonStyle(accent: accent))
+                        }
+                    case .sleep:
+                        PageHeader(eyebrow: "Sleep", title: health.snapshot.sleepHours > 0
+                                       ? String(format: "睡了 %.1f 小时", health.snapshot.sleepHours) : "暂无睡眠数据",
+                                   subtitle: "目标 7.5 小时 · 静息心率 \(health.snapshot.restingHeartRate) 次/分",
+                                   accent: DS.Semantic.sleep)
+                        MacroBar(title: "睡眠进度", value: health.snapshot.sleepHours,
+                                 target: 7.5, unit: "小时", color: DS.Semantic.sleep)
+                            .glassCard()
+                        Text("睡眠不足会放大食欲、拖慢恢复。固定起床时间，比补觉更管用。")
+                            .foregroundStyle(.secondary)
+                        Button("问问瑞安教练") { openTile = nil; selectedTab = 1 }
+                            .buttonStyle(PrimaryButtonStyle(accent: accent))
+                    case .recovery:
+                        PageHeader(eyebrow: "Recovery", title: recoveryScore.map { "恢复 \($0) 分" } ?? "暂无恢复数据",
+                                   subtitle: "按睡眠（50）+ 静息心率（30）+ 活动（20）估算，仅供参考，不是医疗结论",
+                                   accent: DS.Semantic.recovery)
+                        VStack(alignment: .leading, spacing: DS.Space.m) {
+                            StatTile(value: String(format: "%.1f 小时", health.snapshot.sleepHours), label: "睡眠")
+                            StatTile(value: "\(health.snapshot.restingHeartRate) 次/分", label: "静息心率")
+                            StatTile(value: "\(health.snapshot.steps) 步", label: "今日步数")
+                        }.glassCard()
+                        Text(recoveryScore.map { $0 >= 75 ? "状态不错，今天可以正常练，强度照计划走。"
+                                                 : ($0 >= 55 ? "状态一般，训练降一档重量或少一组。" : "状态偏低，今天以散步拉伸为主，早点睡。") }
+                             ?? "授权苹果健康后，这里会给出恢复估算。")
+                            .foregroundStyle(.secondary)
+                        Button("去看今日训练") { openTile = nil; selectedTab = 2 }
+                            .buttonStyle(PrimaryButtonStyle(accent: accent))
+                    case .weight:
+                        PageHeader(eyebrow: "Weight", title: store.profile.displayWeight(store.latestWeightKg),
+                                   subtitle: "目标 \(store.profile.displayWeight(store.profile.targetKg))，看周平均别盯单日波动",
+                                   accent: DS.Semantic.weight)
+                        Sparkline(values: weightSpark, color: DS.Semantic.weight, height: 90)
+                            .glassCard()
+                        if weightSpark.count < 2 {
+                            Text("记录两次以上体重后，这里会画出趋势线。").foregroundStyle(.secondary)
+                        }
+                        Button("去记录体重") { openTile = nil; selectedTab = 4 }
+                            .buttonStyle(PrimaryButtonStyle(accent: accent))
+                    }
+                }
+                .padding(.horizontal, DS.Space.pageH).padding(.bottom, DS.Space.xxl)
+            }
+            .appBackground(accent: accent)
+            .navigationTitle("详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { openTile = nil }
+                }
+            }
         }
     }
 

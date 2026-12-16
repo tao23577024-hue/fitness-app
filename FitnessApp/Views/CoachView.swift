@@ -129,7 +129,7 @@ struct CoachView: View {
                 StatTile(value: store.profile.displayWeight(store.latestWeightKg), label: "当前体重")
             }
         }
-        .glassCard(cornerRadius: 32, padding: 22)
+        .glassCard(cornerRadius: DS.Radius.hero, padding: 22)
         .appearIn(0)
     }
 

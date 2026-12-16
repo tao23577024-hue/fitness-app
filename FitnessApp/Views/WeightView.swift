@@ -40,7 +40,7 @@ struct WeightView: View {
                                     (store.profile.goal == .loseFat) == (changeKg < 0) ? Color.green : Color.orange)
                             Text("累计变化").font(.caption).foregroundStyle(.secondary)
                         }
-                    }.glassCard(cornerRadius: 32, padding: 22).appearIn(1)
+                    }.glassCard(cornerRadius: DS.Radius.hero, padding: 22).appearIn(1)
 
                     if sorted.count >= 2 {
                         VStack(alignment: .leading, spacing: 10) {

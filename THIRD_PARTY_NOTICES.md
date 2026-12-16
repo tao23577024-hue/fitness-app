@@ -96,3 +96,31 @@ OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## GYM Paper（界面设计思路借鉴）
+
+- 项目：GYM Paper
+- 作者：Metehan Kaya（designermetehan-coder）
+- 来源：https://github.com/designermetehan-coder/gym-paper
+- 许可证：MIT License
+
+### 借鉴说明
+
+本 App 的界面设计系统借鉴了 GYM Paper 的做法：颜色、间距、圆角、
+字阶先定义成设计 token（其原项目为 Figma 变量镜像 SwiftUI tokens），
+组件只引用 token、不写死数值；大数字用等宽数字防跳动；按钮胶囊形、
+触控目标不小于 44pt。相关代码为本项目独立实现，未复制其源码与素材。
+
+## Loopr（数据瓷砖思路借鉴）
+
+- 项目：Loopr Longevity
+- 作者：datPascal
+- 来源：https://github.com/datPascal/Loopr
+- 许可证：MIT License
+
+### 借鉴说明
+
+今日页「数据瓷砖」借鉴了 Loopr 的信息架构：睡眠/恢复/训练等数据
+做成瓷砖卡片，带状态色与小趋势，点开进对应详情页。相关代码为
+本项目独立实现，未复制其源码与素材；恢复分为本项目按睡眠/静息心率/
+活动做的粗略估算，仅供参考，不是医疗结论。

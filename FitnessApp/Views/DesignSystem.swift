@@ -1,6 +1,9 @@
 import SwiftUI
 
-/// 设计系统：苹果官网式排版与质感
+/// 设计系统：苹果官网式排版与质感 + GYM Paper 式 token 化
+/// （颜色/间距/圆角/字阶统一成 token，组件只引用 token 不写死数值；
+///  思路借鉴 GYM Paper 的 Figma 变量镜像 SwiftUI tokens，见 THIRD_PARTY_NOTICES）
+/// + Loopr 式数据瓷砖（状态色 + 小趋势，点开进详情）
 /// - 大标题粗体紧字距、大量留白、黑白灰 + 主题色点缀
 /// - 毛玻璃卡片（iOS 26 Liquid Glass，低版本 ultraThinMaterial 回退）
 /// - 渐变光晕背景、细腻阴影、卡片入场动画
@@ -8,7 +11,7 @@ import SwiftUI
 // MARK: - 玻璃材质
 
 struct GlassBackground: ViewModifier {
-    var cornerRadius: CGFloat = 28
+    var cornerRadius: CGFloat = DS.Radius.card
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -31,8 +34,8 @@ struct GlassBackground: ViewModifier {
 }
 
 struct GlassCard: ViewModifier {
-    var cornerRadius: CGFloat = 28
-    var padding: CGFloat = 20
+    var cornerRadius: CGFloat = DS.Radius.card
+    var padding: CGFloat = DS.Space.xl
     func body(content: Content) -> some View {
         content.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,7 +59,7 @@ struct AppearIn: ViewModifier {
 }
 
 extension View {
-    func glassCard(cornerRadius: CGFloat = 28, padding: CGFloat = 20) -> some View {
+    func glassCard(cornerRadius: CGFloat = DS.Radius.card, padding: CGFloat = DS.Space.xl) -> some View {
         modifier(GlassCard(cornerRadius: cornerRadius, padding: padding))
     }
     func glassPill() -> some View { modifier(GlassBackground(cornerRadius: 999)) }
@@ -94,7 +97,7 @@ struct PageHeader: View {
                 .textCase(.uppercase)
                 .kerning(1.2)
             Text(title)
-                .font(.system(size: 38, weight: .bold, design: .rounded))
+                .font(DS.TypeScale.pageTitle)
                 .kerning(-0.8)
                 .lineSpacing(2)
             if let subtitle {
@@ -131,7 +134,7 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(value)
-                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .font(DS.TypeScale.statValue)
                 .kerning(-0.5)
                 .foregroundStyle(accent)
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -228,5 +231,177 @@ struct ChipButton: View {
             .background(Capsule().fill(.ultraThinMaterial))
             .overlay(Capsule().strokeBorder(accent.opacity(0.35), lineWidth: 1))
         }.buttonStyle(.plain)
+    }
+}
+
+// MARK: - 设计 Token（GYM Paper 式：变量先行，组件只引用 token）
+
+/// 全 app 唯一的设计变量来源。改风格只改这里，页面不写死数值。
+enum DS {
+    enum Space {
+        static let xs: CGFloat = 4
+        static let s: CGFloat = 8
+        static let m: CGFloat = 12
+        static let l: CGFloat = 16
+        static let xl: CGFloat = 20
+        static let xxl: CGFloat = 24
+        static let section: CGFloat = 18
+        static let pageH: CGFloat = 20
+    }
+    enum Radius {
+        static let inner: CGFloat = 16
+        static let tile: CGFloat = 24
+        static let card: CGFloat = 28
+        static let hero: CGFloat = 32
+        static let pill: CGFloat = 999
+    }
+    enum TypeScale {
+        static let pageTitle = Font.system(size: 38, weight: .bold, design: .rounded)
+        static let heroNumber = Font.system(size: 40, weight: .bold, design: .rounded)
+        static let tileValue = Font.system(size: 26, weight: .bold, design: .rounded)
+        static let statValue = Font.system(size: 28, weight: .bold, design: .rounded)
+        static let tileTitle = Font.subheadline.weight(.semibold)
+        static let caption = Font.caption
+    }
+    /// 语义色：状态与数据类别固定映射，全 app 一致
+    enum Semantic {
+        static let good = Color.green
+        static let warn = Color.orange
+        static let bad = Color.red
+        static let neutral = Color.secondary
+        static let calories = Color.orange
+        static let protein = Color.green
+        static let steps = Color.blue
+        static let sleep = Color.indigo
+        static let recovery = Color.teal
+        static let weight = Color.purple
+    }
+    /// 触控目标最小高度（GYM Paper 同款约束：不小于 44pt）
+    static let minTouch: CGFloat = 44
+}
+
+// MARK: - Loopr 式数据瓷砖
+
+enum TileStatus {
+    case good, warn, bad, neutral
+    var color: Color {
+        switch self {
+        case .good: return DS.Semantic.good
+        case .warn: return DS.Semantic.warn
+        case .bad: return DS.Semantic.bad
+        case .neutral: return DS.Semantic.neutral
+        }
+    }
+    var label: String {
+        switch self {
+        case .good: return "状态好"
+        case .warn: return "注意"
+        case .bad: return "要调整"
+        case .neutral: return "暂无数据"
+        }
+    }
+}
+
+/// 小趋势线：面积渐变 + 折线 + 末点；数据不足时画虚线占位，不编造趋势
+struct Sparkline: View {
+    var values: [Double]
+    var color: Color
+    var height: CGFloat = 30
+    var body: some View {
+        GeometryReader { geo in
+            if values.count >= 2, let lo = values.min(), let hi = values.max() {
+                let span = max(hi - lo, 0.0001)
+                let pts: [CGPoint] = values.enumerated().map { i, v in
+                    CGPoint(x: geo.size.width * CGFloat(i) / CGFloat(values.count - 1),
+                            y: geo.size.height - 3 - (geo.size.height - 6) * CGFloat((v - lo) / span))
+                }
+                ZStack {
+                    Path { p in
+                        p.move(to: CGPoint(x: 0, y: geo.size.height))
+                        pts.forEach { p.addLine(to: $0) }
+                        p.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
+                        p.closeSubpath()
+                    }
+                    .fill(LinearGradient(colors: [color.opacity(0.28), color.opacity(0.02)],
+                                         startPoint: .top, endPoint: .bottom))
+                    Path { p in
+                        p.move(to: pts[0])
+                        pts.dropFirst().forEach { p.addLine(to: $0) }
+                    }
+                    .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    if let last = pts.last {
+                        Circle().fill(color).frame(width: 6, height: 6).position(last)
+                    }
+                }
+            } else {
+                Path { p in
+                    p.move(to: CGPoint(x: 0, y: geo.size.height / 2))
+                    p.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height / 2))
+                }
+                .stroke(color.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+            }
+        }
+        .frame(height: height)
+    }
+}
+
+/// 数据瓷砖：图标 + 状态点 / 大数字 / 副信息 / 小趋势或进度，整块可点进详情
+struct DataTile: View {
+    var title: String
+    var systemImage: String
+    var value: String
+    var subtitle: String
+    var color: Color
+    var status: TileStatus = .neutral
+    var progress: Double? = nil
+    var spark: [Double] = []
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: DS.Space.s) {
+                HStack(spacing: DS.Space.s) {
+                    Image(systemName: systemImage)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(color)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(color.opacity(0.14)))
+                    Text(title).font(DS.TypeScale.tileTitle).foregroundStyle(.primary)
+                    Spacer()
+                    Circle().fill(status.color).frame(width: 8, height: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.bold()).foregroundStyle(.tertiary)
+                }
+                Text(value)
+                    .font(DS.TypeScale.tileValue).kerning(-0.5).monospacedDigit()
+                    .foregroundStyle(.primary)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                Text(subtitle)
+                    .font(DS.TypeScale.caption).foregroundStyle(.secondary)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if spark.count >= 2 {
+                    Sparkline(values: spark, color: color)
+                } else if let progress {
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.primary.opacity(0.07))
+                            Capsule()
+                                .fill(LinearGradient(colors: [color.opacity(0.65), color],
+                                                     startPoint: .leading, endPoint: .trailing))
+                                .frame(width: max(8, geo.size.width * min(1, max(0, progress))))
+                        }
+                    }
+                    .frame(height: 8)
+                    .padding(.vertical, 11)
+                } else {
+                    Sparkline(values: [], color: color)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 152, alignment: .topLeading)
+            .glassCard(cornerRadius: DS.Radius.tile, padding: DS.Space.l)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title) \(value)，\(subtitle)，\(status.label)，点开看详情")
     }
 }
