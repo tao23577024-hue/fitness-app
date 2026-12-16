@@ -1005,6 +1005,7 @@ enum BuddyEvent: CaseIterable {
 /// 小人舞台：限定在首页左上区域（约左半屏）内完整显示，自动轮换动作；
 /// tapTick 由舞台区点按递增，触发弹跳 + 换动作 + 气泡反应。
 struct AvatarBuddyBackdrop: View {
+    @AppStorage("ui.glassEnabled") private var glassEnabled: Bool = true
     @Binding var tapTick: Int
     /// 点 GO 确认后：小人切跑步姿态，沿斜向跑道加速跑出屏幕（父级动画驱动 offset）
     var runAway: Bool = false
@@ -1121,7 +1122,7 @@ struct AvatarBuddyBackdrop: View {
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(DS.Palette.ink)
                     .frame(width: 38, height: 38)
-                    .background(Circle().fill(.ultraThinMaterial))
+                    .background(Circle().fill(glassEnabled ? Color.white.opacity(0.45) : Color.white))
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.2))
                     .scaleEffect(eventBounce ? 1.18 : 0.9)
                     .offset(x: -2, y: 2)
@@ -1270,8 +1271,7 @@ struct AvatarBuddyBackdrop: View {
                 .frame(minHeight: 64)
                 .background {
                     HandDrawnCloud()
-                        .fill(Color.white.opacity(0.42))
-                        .background(HandDrawnCloud().fill(.ultraThinMaterial))
+                        .fill(Color.white.opacity(glassEnabled ? 0.55 : 0.96))
                         .overlay(HandDrawnCloud().stroke(
                             DS.Palette.ink.opacity(0.82),
                             style: StrokeStyle(lineWidth: 1.9, lineCap: .round,
@@ -1621,6 +1621,7 @@ struct BigGoButton: View {
 
 /// 训练界面里在跑的小人：跑步素材 + 斜向跑道 + 云朵气泡「跑起来！」
 struct TrainingBuddyRunner: View {
+    @AppStorage("ui.glassEnabled") private var glassEnabled: Bool = true
     @EnvironmentObject var store: AppStore
 
     private var fatness: Double {
@@ -1663,8 +1664,7 @@ struct TrainingBuddyRunner: View {
                     .padding(.horizontal, 20).padding(.vertical, 13)
                     .background {
                         HandDrawnCloud()
-                            .fill(Color.white.opacity(0.42))
-                            .background(HandDrawnCloud().fill(.ultraThinMaterial))
+                            .fill(Color.white.opacity(glassEnabled ? 0.55 : 0.96))
                             .overlay(HandDrawnCloud().stroke(
                                 DS.Palette.ink.opacity(0.82),
                                 style: StrokeStyle(lineWidth: 1.9, lineCap: .round,

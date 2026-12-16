@@ -111,7 +111,7 @@ extension DS {
             UIColor(white: 1, alpha: t.userInterfaceStyle == .dark ? 0.12 : 0.55)
         })
         /// 柔和阴影色（粉紫调，非纯黑）
-        static let softShadow = Color(red: 0.45, green: 0.35, blue: 0.75).opacity(0.16)
+        static let softShadow = Color(red: 0.45, green: 0.40, blue: 0.65).opacity(0.08)
     }
 }
 
@@ -121,7 +121,7 @@ struct AppBackgroundModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         let w = DS.Palette.washes
-        let glow = scheme == .dark ? 0.55 : 0.95
+        let glow = scheme == .dark ? 0.40 : 0.55
         return content.background {
             ZStack {
                 DS.Palette.paper
@@ -129,15 +129,15 @@ struct AppBackgroundModifier: ViewModifier {
                                startPoint: .top, endPoint: .bottom)
                     .frame(maxHeight: 520)
                     .frame(maxHeight: .infinity, alignment: .top)
-                Circle().fill(w[1].opacity(0.75 * glow))
+                Circle().fill(w[1].opacity(0.55 * glow))
                     .frame(width: 340, height: 340).blur(radius: 70)
                     .offset(x: 150, y: -190)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                Circle().fill(w[2].opacity(0.65 * glow))
+                Circle().fill(w[2].opacity(0.45 * glow))
                     .frame(width: 380, height: 380).blur(radius: 80)
                     .offset(x: -170, y: 60)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                Circle().fill(w[3].opacity(0.70 * glow))
+                Circle().fill(w[3].opacity(0.50 * glow))
                     .frame(width: 360, height: 360).blur(radius: 80)
                     .offset(x: 140, y: 150)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -149,36 +149,66 @@ struct AppBackgroundModifier: ViewModifier {
 
 // MARK: - 卡片：白/粉彩大圆角 + 柔和阴影（透明度随设置）
 
-/// 液态玻璃底：超薄材质模糊 + 低不透明度色罩 + 顶部高光 + 渐变描边。
-/// 半透明是刻意的——首页小人在界面最底层，模块盖上去仍能透过玻璃看到他。
+/// 清爽液态玻璃底（v2.0.3）：薄玻璃、弱高光、无彩色反光、细描边。
+/// - 玻璃开关关：纯色清爽卡片（tint 实色 + 细描边 + 轻影），无模糊无反光。
+/// - iOS 26+：苹果原生 glassEffect 接口（系统折射/高光/描边），tint 随透明度设置。
+/// - 低版本回退：超薄材质 + 近白半透明罩 + 弱顶部高光 + 细描边。
+/// 半透明保留——模块盖上去仍能隐约透出背景与小人，但不再油腻。
 struct LiquidGlassBackground: ViewModifier {
     var cornerRadius: CGFloat = DS.Radius.card
     var tint: Color = DS.Palette.card
+    @AppStorage("ui.glassEnabled") private var glassEnabled: Bool = true
     @AppStorage("ui.glassOpacity") private var glassOpacity: Double = 1.0
     @Environment(\.colorScheme) private var scheme
+
+    @ViewBuilder
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        // 玻璃透明度设置仍生效，但上限压低，保证透得出底层小人
-        let f = 0.22 + 0.38 * min(1, max(0, glassOpacity))
-        return content.background {
-            ZStack {
-                shape.fill(.ultraThinMaterial)
-                shape.fill(LinearGradient(
-                    colors: [tint.opacity(f + 0.14), tint.opacity(f),
-                             DS.Palette.cream.opacity(f * 0.7)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing))
-                // 顶部液态高光带
-                shape.fill(LinearGradient(
-                    colors: [Color.white.opacity(scheme == .dark ? 0.14 : 0.42), .clear],
-                    startPoint: .top, endPoint: .center))
+        let o = min(1, max(0, glassOpacity))
+        if !glassEnabled {
+            content.background {
+                ZStack {
+                    shape.fill(DS.Palette.card)
+                    shape.fill(tint)
+                }
+                .overlay(shape.strokeBorder(DS.Palette.track.opacity(0.7), lineWidth: 0.8))
+                .shadow(color: DS.Palette.softShadow, radius: 10, y: 4)
             }
-            .overlay(shape.strokeBorder(
-                LinearGradient(colors: [Color.white.opacity(scheme == .dark ? 0.35 : 0.85),
-                                        Color.white.opacity(0.12),
-                                        Color.white.opacity(scheme == .dark ? 0.18 : 0.45)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing),
-                lineWidth: 1.2))
-            .shadow(color: DS.Palette.softShadow, radius: 18, y: 8)
+        } else if #available(iOS 26.0, *) {
+            // 苹果原生液态玻璃：系统负责折射、高光与边缘光
+            content
+                .glassEffect(.regular.tint(tint.opacity(0.10 + 0.22 * o)), in: shape)
+                .shadow(color: DS.Palette.softShadow, radius: 10, y: 4)
+        } else {
+            // 回退清爽玻璃：近白薄罩 + 弱高光 + 细描边，无彩色渐变反光
+            let f = 0.30 + 0.35 * o
+            content.background {
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(tint.opacity(f))
+                    shape.fill(Color.white.opacity(scheme == .dark ? 0.04 : 0.22))
+                    shape.fill(LinearGradient(
+                        colors: [Color.white.opacity(scheme == .dark ? 0.06 : 0.18), .clear],
+                        startPoint: .top, endPoint: .center))
+                }
+                .overlay(shape.strokeBorder(
+                    Color.white.opacity(scheme == .dark ? 0.22 : 0.55), lineWidth: 0.8))
+                .shadow(color: DS.Palette.softShadow, radius: 12, y: 5)
+            }
+        }
+    }
+}
+
+/// 原生玻璃容器：iOS 26+ 用 GlassEffectContainer 让相邻玻璃件融合/形变，
+/// 低版本或关玻璃时直通。底栏、模块组等成组玻璃优先套它。
+struct NativeGlassContainer: ViewModifier {
+    @AppStorage("ui.glassEnabled") private var glassEnabled: Bool = true
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if glassEnabled, #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: 12) { content }
+        } else {
+            content
         }
     }
 }
@@ -277,6 +307,8 @@ extension View {
             .modifier(LiquidGlassBackground(cornerRadius: cornerRadius, tint: tint))
     }
     func appearIn(_ index: Int = 0) -> some View { modifier(AppearIn(index: index)) }
+    /// iOS 26+ 原生 GlassEffectContainer 包裹（关玻璃/低版本直通）
+    func nativeGlassContainer() -> some View { modifier(NativeGlassContainer()) }
     /// accent 参数保留兼容旧调用；背景统一粉彩光晕
     func appBackground(accent: Color) -> some View { modifier(AppBackgroundModifier()) }
 }
@@ -720,11 +752,9 @@ struct DataTile: View {
     var spark: [Double] = []
     var minHeight: CGFloat = 150
     var action: () -> Void
-    @AppStorage("ui.glassOpacity") private var glassOpacity: Double = 1.0
 
     var body: some View {
         let tint = color == .primary ? DS.Palette.pinkDeep : color
-        let f = 0.45 + 0.55 * min(1, max(0, glassOpacity))
         return Button(action: action) {
             VStack(alignment: .leading, spacing: DS.Space.s) {
                 HStack(spacing: DS.Space.s) {
@@ -758,19 +788,7 @@ struct DataTile: View {
             }
             .padding(DS.Space.l)
             .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
-            .background {
-                ZStack {
-                    RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                    LinearGradient(colors: [tint.opacity(0.20), DS.Palette.card.opacity(0.92)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                        .opacity(f)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
-                .shadow(color: DS.Palette.softShadow, radius: 16, y: 7)
-            }
+            .modifier(LiquidGlassBackground(cornerRadius: DS.Radius.tile, tint: tint.opacity(0.16)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title) \(value)，\(subtitle)，\(status.label)，点开看详情")

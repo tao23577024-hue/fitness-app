@@ -129,14 +129,12 @@ struct ContentView: View {
                         .background {
                             if selectedTab == idx {
                                 Capsule()
-                                    .fill(LinearGradient(
-                                        colors: [Color.white.opacity(0.85),
-                                                 PastelB.color(idx).opacity(0.75)],
-                                        startPoint: .top, endPoint: .bottom))
+                                    .fill(Color.white.opacity(0.72))
+                                    .overlay(Capsule().fill(PastelB.color(idx).opacity(0.28)))
                                     .overlay(Capsule().strokeBorder(
-                                        Color.white.opacity(0.9), lineWidth: 1))
-                                    .shadow(color: Color.black.opacity(0.10),
-                                            radius: 8, y: 3)
+                                        Color.white.opacity(0.55), lineWidth: 0.8))
+                                    .shadow(color: Color.black.opacity(0.05),
+                                            radius: 6, y: 2)
                                     .scaleEffect(x: bubbleStretch, y: 2 - bubbleStretch > 0.82 ? 2 - bubbleStretch : 0.82)
                                     .matchedGeometryEffect(id: "tabBubble",
                                                            in: tabBubble)
@@ -149,20 +147,8 @@ struct ContentView: View {
                 }
             }
             .padding(.horizontal, 8).padding(.vertical, 5)
-            .background {
-                Capsule().fill(.ultraThinMaterial)
-                    .overlay(Capsule().fill(Color.white.opacity(0.34)))
-                    .overlay(Capsule().fill(LinearGradient(
-                        colors: [Color.white.opacity(0.5), .clear],
-                        startPoint: .top, endPoint: .center)))
-                    .overlay(Capsule().strokeBorder(
-                        LinearGradient(colors: [Color.white.opacity(0.95),
-                                                Color.white.opacity(0.25)],
-                                       startPoint: .topLeading,
-                                       endPoint: .bottomTrailing),
-                        lineWidth: 1.2))
-                    .shadow(color: Color.black.opacity(0.14), radius: 22, y: 9)
-            }
+            .nativeGlassContainer()
+            .modifier(LiquidGlassBackground(cornerRadius: 999))
             .gesture(
                 DragGesture(minimumDistance: 12)
                     .onChanged { v in
@@ -219,10 +205,7 @@ struct PastelBCard: ViewModifier {
             .padding(padding)
             .foregroundStyle(PastelB.ink)
             .environment(\.colorScheme, .light)
-            .background(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(color)
-                    .shadow(color: Color.black.opacity(0.08), radius: 16, x: 0, y: 6))
+            .modifier(LiquidGlassBackground(cornerRadius: radius, tint: color))
     }
 }
 
@@ -231,8 +214,8 @@ struct PastelBBackground: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
             LinearGradient(
-                colors: [PastelB.cream.opacity(0.55), PastelB.paper,
-                         PastelB.blue.opacity(0.45), PastelB.pink.opacity(0.40)],
+                colors: [PastelB.cream.opacity(0.32), PastelB.paper,
+                         PastelB.blue.opacity(0.26), PastelB.pink.opacity(0.24)],
                 startPoint: .topLeading, endPoint: .bottomTrailing)
             .ignoresSafeArea()
         }

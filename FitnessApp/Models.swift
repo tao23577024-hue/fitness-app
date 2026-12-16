@@ -297,6 +297,8 @@ struct AppCustomization: Codable, Equatable {
     var theme: String = "lime"
     /// 外观：system 跟随系统 / light 浅色 / dark 深色
     var appearance: String = "system"
+    /// 玻璃效果开关：开=液态玻璃（iOS 26+ 原生 glassEffect），关=纯色清爽卡片
+    var glassEnabled: Bool = true
     /// 液态玻璃透明度 0（最透）…1（最实），实时生效
     var glassOpacity: Double = 1.0
     /// 今日页卡片顺序（key 见 TodayView.CardKind）
@@ -317,6 +319,7 @@ struct AppCustomization: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         theme = try c.decodeIfPresent(String.self, forKey: .theme) ?? "lime"
         appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? "system"
+        glassEnabled = try c.decodeIfPresent(Bool.self, forKey: .glassEnabled) ?? true
         glassOpacity = try c.decodeIfPresent(Double.self, forKey: .glassOpacity) ?? 1.0
         cardOrder = try c.decodeIfPresent([String].self, forKey: .cardOrder)
             ?? ["buddy", "workout", "calories", "tiles", "coach", "water", "advice", "health", "meals"]

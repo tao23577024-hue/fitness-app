@@ -57,6 +57,7 @@ final class AppStore: ObservableObject {
     /// 主题/玻璃透明度同步到 UserDefaults，供设计系统静态调色板实时读取
     private func syncUIKeys() {
         UserDefaults.standard.set(customization.theme, forKey: "ui.theme")
+        UserDefaults.standard.set(customization.glassEnabled, forKey: "ui.glassEnabled")
         UserDefaults.standard.set(customization.glassOpacity, forKey: "ui.glassOpacity")
     }
 

@@ -105,6 +105,11 @@ struct SettingsView: View {
                         Text("浅色").tag("light")
                         Text("深色").tag("dark")
                     }.pickerStyle(.segmented)
+                    Toggle("玻璃效果", isOn: $store.customization.glassEnabled)
+                    Text(store.customization.glassEnabled
+                         ? "开：清爽液态玻璃，iOS 26+ 用苹果原生玻璃接口，低版本自动回退。"
+                         : "关：纯色清爽卡片，无模糊无反光。")
+                        .font(.footnote).foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text("液态玻璃透明度")
@@ -113,6 +118,7 @@ struct SettingsView: View {
                                 .foregroundStyle(.secondary).monospacedDigit()
                         }
                         Slider(value: $store.customization.glassOpacity, in: 0...1)
+                            .disabled(!store.customization.glassEnabled)
                         Text("越小越透，卡片与底部选项栏实时变化。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -233,7 +239,7 @@ struct SettingsView: View {
                     HStack {
                         Text("版本")
                         Spacer()
-                        Text("\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.2")（\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "7")）")
+                        Text("\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3")（\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "8")）")
                             .foregroundStyle(.secondary).monospacedDigit()
                     }
                     Button("重新填写引导档案") { store.profile.onboarded = false }
