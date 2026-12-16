@@ -96,7 +96,10 @@ struct SettingsView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .appBackground(accent: store.profile.accent.color)
             .navigationTitle("设置")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }

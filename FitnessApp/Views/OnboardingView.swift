@@ -23,10 +23,11 @@ struct OnboardingView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("先认识一下你").font(.largeTitle.bold())
-                    Text("填完自动算出每日热量与蛋白质目标，之后随时能在设置里改。")
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 18) {
+                    CoachAvatarView(size: 72).appearIn(0)
+                    PageHeader(eyebrow: "Welcome", title: "先认识一下你，\n然后交给我。",
+                               subtitle: "填完自动算出每日热量与蛋白质目标，之后随时能在设置里改。还有一位 AI 教练陪你练。",
+                               accent: draft.accent.color).appearIn(1)
 
                     VStack(alignment: .leading, spacing: 14) {
                         Picker("性别", selection: $draft.gender) {
@@ -74,7 +75,7 @@ struct OnboardingView: View {
                             ForEach(TrainingSplit.allCases) { Text($0.rawValue).tag($0) }
                         }
                         Text(draft.split.summary).font(.footnote).foregroundStyle(.secondary)
-                    }.glassCard()
+                    }.glassCard().appearIn(2)
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("为你算出的每日目标").font(.headline)
@@ -117,11 +118,12 @@ struct OnboardingView: View {
                     } label: {
                         Text("开始使用").font(.headline)
                             .frame(maxWidth: .infinity).padding(.vertical, 6)
-                    }.buttonStyle(.borderedProminent).controlSize(.large)
-                }.padding()
+                    }.buttonStyle(PrimaryButtonStyle(accent: draft.accent.color)).appearIn(4)
+                }.padding(.horizontal, 20).padding(.bottom, 24)
             }
             .appBackground(accent: draft.accent.color)
             .navigationTitle("欢迎")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }

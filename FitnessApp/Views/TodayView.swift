@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TodayView: View {
+    @Binding var selectedTab: Int
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var health: HealthKitManager
     @EnvironmentObject var ai: AIService
@@ -13,33 +14,68 @@ struct TodayView: View {
     }
     private var remain: Int { store.profile.calorieTarget - totals.kcal }
 
+    private var greetingEyebrow: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日 EEEE"
+        return f.string(from: Date())
+    }
+    private var greetingTitle: String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<11: return "早上好，\n今天也要燃。"
+        case 11..<14: return "中午好，\n吃好再练。"
+        case 14..<18: return "下午好，\n状态正热。"
+        case 18..<23: return "晚上好，\n收个好尾。"
+        default: return "夜深了，\n早点休息。"
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    // 预算环
-                    HStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageHeader(eyebrow: greetingEyebrow,
+                               title: greetingTitle,
+                               subtitle: "\(store.profile.goal.rawValue)进行中 · 当前 \(store.profile.displayWeight(store.latestWeightKg))，目标 \(store.profile.displayWeight(store.profile.targetKg))",
+                               accent: store.profile.accent.color)
+                        .appearIn(0)
+
+                    // Hero：剩余热量大数字 + 进度环
+                    HStack(spacing: 22) {
                         ZStack {
-                            Circle().stroke(.secondary.opacity(0.2), lineWidth: 14)
-                            Circle()
-                                .trim(from: 0, to: min(1, Double(totals.kcal) / Double(max(1, store.profile.calorieTarget))))
-                                .stroke(remain >= 0 ? store.profile.accent.color : Color.red,
-                                        style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                                .rotationEffect(.degrees(-90))
-                            VStack {
-                                Text("\(abs(remain))").font(.title.bold())
+                            ProgressRing(progress: Double(totals.kcal) / Double(max(1, store.profile.calorieTarget)),
+                                         color: remain >= 0 ? store.profile.accent.color : Color.red)
+                            VStack(spacing: 2) {
+                                Text("\(abs(remain))")
+                                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                                    .kerning(-1).monospacedDigit()
                                 Text(remain >= 0 ? "剩余千卡" : "超出千卡")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
-                        }.frame(width: 130, height: 130)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("\(store.profile.goal.rawValue) · 预算 \(store.profile.calorieTarget) 千卡")
-                                .font(.headline)
-                            Text("已吃 \(totals.kcal) 千卡").foregroundStyle(.secondary)
-                            Text("当前 \(store.profile.displayWeight(store.latestWeightKg)) → 目标 \(store.profile.displayWeight(store.profile.targetKg))")
-                                .foregroundStyle(.secondary)
+                        }.frame(width: 150, height: 150)
+                        VStack(alignment: .leading, spacing: 14) {
+                            StatTile(value: "\(store.profile.calorieTarget)", label: "今日预算（千卡）")
+                            StatTile(value: "\(totals.kcal)", label: "已摄入（千卡）")
+                            StatTile(value: "\(max(0, store.profile.proteinTargetG - Int(totals.protein)))g",
+                                     label: "蛋白质还差", accent: store.profile.accent.color)
                         }
-                    }.glassCard()
+                    }.glassCard(cornerRadius: 32, padding: 22).appearIn(1)
+
+                    // AI 教练入口
+                    Button { selectedTab = 1 } label: {
+                        HStack(spacing: 14) {
+                            CoachAvatarView(size: 52)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("问问瑞安教练").font(.headline).foregroundStyle(.primary)
+                                Text("吃什么、练什么，或者让我帮你记一餐")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.subheadline.bold()).foregroundStyle(.secondary)
+                        }
+                    }.buttonStyle(.plain)
+                    .glassCard(cornerRadius: 28, padding: 18).appearIn(2)
 
                     VStack(alignment: .leading, spacing: 12) {
                         MacroBar(title: "蛋白质", value: totals.protein,
@@ -48,7 +84,7 @@ struct TodayView: View {
                                  target: Double(store.profile.carbsTargetG), color: .orange)
                         MacroBar(title: "脂肪", value: totals.fat,
                                  target: Double(store.profile.fatTargetG), color: .purple)
-                    }.glassCard()
+                    }.glassCard().appearIn(3)
 
                     // 喝水
                     HStack {
@@ -62,7 +98,7 @@ struct TodayView: View {
                             .buttonStyle(.bordered)
                         Button("+250") { store.waterMlToday += 250 }
                             .buttonStyle(.borderedProminent)
-                    }.glassCard()
+                    }.glassCard().appearIn(4)
 
                     // AI 每日建议
                     VStack(alignment: .leading, spacing: 10) {
@@ -75,7 +111,7 @@ struct TodayView: View {
                         }
                         Text(advice.isEmpty ? "点刷新生成建议；未配置 AI 接口时用本地规则，不联网。" : advice)
                             .foregroundStyle(.secondary)
-                    }.glassCard()
+                    }.glassCard().appearIn(5)
 
                     // 健康数据
                     VStack(alignment: .leading, spacing: 10) {
@@ -96,7 +132,7 @@ struct TodayView: View {
                             Text("授权后读取步数/活动/心率/睡眠，并把饮食与体重写回苹果健康。\(health.statusMessage)")
                                 .foregroundStyle(.secondary).font(.subheadline)
                         }
-                    }.glassCard()
+                    }.glassCard().appearIn(6)
 
                     // 今日餐食
                     VStack(alignment: .leading, spacing: 10) {
@@ -132,11 +168,12 @@ struct TodayView: View {
                             }
                             if meal.id != meals.last?.id { Divider() }
                         }
-                    }.glassCard()
-                }.padding()
+                    }.glassCard().appearIn(7)
+                }.padding(.horizontal, 20).padding(.bottom, 24)
             }
             .appBackground(accent: store.profile.accent.color)
             .navigationTitle("今日")
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showAddMeal) { AddMealView() }
             .task { if advice.isEmpty { await loadAdvice() } }
         }

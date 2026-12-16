@@ -170,9 +170,10 @@ final class AIService: ObservableObject {
         }
     }
 
-    private func chat(messages: [[String: Any]], maxTokens: Int = 800) async throws -> String {
+    private func chat(messages: [[String: Any]], maxTokens: Int = 800,
+                      temperature: Double = 0.2) async throws -> String {
         let payload: [String: Any] = ["model": model, "messages": messages,
-                                      "temperature": 0.2, "max_tokens": maxTokens]
+                                      "temperature": temperature, "max_tokens": maxTokens]
         let body = try JSONSerialization.data(withJSONObject: payload)
         let data = try await request(path: "/chat/completions", method: "POST", body: body)
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -187,6 +188,17 @@ final class AIService: ObservableObject {
         }
         if let text = message["reasoning_content"] as? String, !text.isEmpty { return text }
         throw AIError.badResponse("模型返回为空：\(AIError.serverMessage(String(decoding: data, as: UTF8.self)))")
+    }
+
+    // MARK: AI 教练对话（智能体，复用用户已配置的预设/Key）
+
+    /// 多轮对话：system 注入用户真实数据摘要，history 为最近对话（role/content）
+    func coachReply(system: String, history: [(role: String, content: String)]) async throws -> String {
+        var messages: [[String: Any]] = [["role": "system", "content": system]]
+        for turn in history.suffix(16) {
+            messages.append(["role": turn.role, "content": turn.content])
+        }
+        return try await chat(messages: messages, maxTokens: 1200, temperature: 0.6)
     }
 
     // MARK: 拍照 + 文字 / 纯文字估算

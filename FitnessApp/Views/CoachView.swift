@@ -1,0 +1,659 @@
+import SwiftUI
+
+// MARK: - AI 教练智能体（类似 Muse 的对话式 Agent）
+// 结合用户真实数据回答；能提出动作（记餐/加动作/改目标/记体重/排训练），
+// 一律先弹确认卡，用户点确认才执行。用用户已配置的 AI 预设/Key，
+// 无 Key 或接口不通时本地规则兜底。
+
+struct CoachPlanExercise: Codable {
+    var name: String
+    var sets: Int = 4
+    var reps: Int = 12
+}
+
+struct CoachAction: Codable, Identifiable {
+    var id = UUID()
+    var kind: String            // log_meal / add_exercise / set_targets / log_weight / set_today_plan
+    var title: String
+    var detail: String
+    var name: String? = nil
+    var kcal: Int? = nil
+    var protein: Double? = nil
+    var carbs: Double? = nil
+    var fat: Double? = nil
+    var mealType: String? = nil
+    var sets: Int? = nil
+    var reps: Int? = nil
+    var targetKcal: Int? = nil
+    var targetProtein: Int? = nil
+    var weightKg: Double? = nil
+    var planTitle: String? = nil
+    var exercises: [CoachPlanExercise]? = nil
+}
+
+struct CoachMessage: Codable, Identifiable {
+    var id = UUID()
+    var role: String            // user / coach
+    var text: String
+    var date: Date = Date()
+    var action: CoachAction? = nil
+    var actionState: String? = nil   // pending / done / cancelled
+}
+
+struct CoachView: View {
+    @EnvironmentObject var store: AppStore
+    @EnvironmentObject var health: HealthKitManager
+    @EnvironmentObject var ai: AIService
+    @Binding var selectedTab: Int
+
+    @State private var messages: [CoachMessage] = []
+    @State private var input = ""
+    @State private var thinking = false
+    @FocusState private var inputFocused: Bool
+
+    private let historyKey = "coach.history.v1"
+    private var accent: Color { store.profile.accent.color }
+
+    private let chips: [(String, String)] = [
+        ("今天吃什么", "fork.knife"),
+        ("我蛋白够吗", "bolt.fill"),
+        ("帮我安排今天训练", "dumbbell.fill"),
+        ("还能吃多少", "flame.fill"),
+        ("记录体重", "scalemass.fill"),
+        ("看看我的进度", "chart.line.uptrend.xyaxis")
+    ]
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            header
+                            if !ai.isConfigured { noKeyBanner }
+                            ForEach(messages) { msg in
+                                bubble(msg).id(msg.id)
+                            }
+                            if thinking { thinkingRow.id("thinking") }
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                        .padding(.bottom, 16)
+                    }
+                    .onChange(of: messages.count) { _, _ in scrollToBottom(proxy) }
+                    .onChange(of: thinking) { _, _ in scrollToBottom(proxy) }
+                }
+                chipsRow
+                inputBar
+            }
+            .appBackground(accent: accent)
+            .navigationTitle("AI 教练")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .destructive) {
+                        messages = []
+                        saveHistory()
+                        seedGreeting()
+                    } label: { Image(systemName: "trash") }
+                    .accessibilityLabel("清空对话")
+                }
+            }
+            .onAppear {
+                loadHistory()
+                if messages.isEmpty { seedGreeting() }
+                Task { await health.refresh() }
+            }
+        }
+    }
+
+    // MARK: 头部与气泡
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                CoachAvatarView(size: 64)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("瑞安").font(.system(size: 30, weight: .bold, design: .rounded)).kerning(-0.5)
+                    Text("你的 AI 私人教练").foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            Text("问我吃什么、练什么，或者直接让我帮你记一餐、排训练、改目标——我会结合你今天的真实数据回答，动手前先让你确认。")
+                .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                StatTile(value: "\(max(0, store.profile.calorieTarget - store.totals(on: Date()).kcal))",
+                         label: "今日剩余千卡", accent: accent)
+                StatTile(value: "\(max(0, store.profile.proteinTargetG - Int(store.totals(on: Date()).protein)))g",
+                         label: "蛋白还差")
+                StatTile(value: store.profile.displayWeight(store.latestWeightKg), label: "当前体重")
+            }
+        }
+        .glassCard(cornerRadius: 32, padding: 22)
+        .appearIn(0)
+    }
+
+    private var noKeyBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "key.fill").foregroundStyle(accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("还没配置 AI 接口").font(.subheadline.weight(.semibold))
+                Text("现在用本地规则回答；填上硅基流动/百炼等免费额度的 Key 后，我能真正聊天理解你。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("去设置") { selectedTab = 5 }.font(.subheadline.weight(.semibold))
+        }
+        .glassCard(cornerRadius: 24, padding: 16)
+    }
+
+    @ViewBuilder
+    private func bubble(_ msg: CoachMessage) -> some View {
+        if msg.role == "user" {
+            HStack {
+                Spacer(minLength: 56)
+                Text(msg.text)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16).padding(.vertical, 11)
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(LinearGradient(colors: [accent.opacity(0.85), accent],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing)))
+                    .shadow(color: accent.opacity(0.3), radius: 10, y: 4)
+            }
+        } else {
+            HStack(alignment: .top, spacing: 10) {
+                CoachAvatarView(size: 34)
+                VStack(alignment: .leading, spacing: 10) {
+                    if !msg.text.isEmpty {
+                        Text(msg.text)
+                            .padding(.horizontal, 16).padding(.vertical, 11)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .modifier(GlassBackground(cornerRadius: 22))
+                    }
+                    if let action = msg.action {
+                        actionCard(msg: msg, action: action)
+                    }
+                }
+                Spacer(minLength: 24)
+            }
+        }
+    }
+
+    private func actionCard(msg: CoachMessage, action: CoachAction) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(action.title, systemImage: "wand.and.stars")
+                .font(.headline).foregroundStyle(accent)
+            Text(action.detail).font(.subheadline).foregroundStyle(.secondary)
+            switch msg.actionState ?? "pending" {
+            case "done":
+                Label("已执行", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.green)
+            case "cancelled":
+                Label("已取消", systemImage: "xmark.circle")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            default:
+                HStack(spacing: 10) {
+                    Button {
+                        execute(action)
+                        setActionState(msg.id, "done")
+                    } label: {
+                        Text("确认执行").frame(maxWidth: .infinity)
+                    }.buttonStyle(PrimaryButtonStyle(accent: accent))
+                    Button("取消") { setActionState(msg.id, "cancelled") }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                }
+            }
+        }
+        .glassCard(cornerRadius: 24, padding: 16)
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .strokeBorder(accent.opacity(0.4), lineWidth: 1.2))
+    }
+
+    private var thinkingRow: some View {
+        HStack(spacing: 10) {
+            CoachAvatarView(size: 34)
+            HStack(spacing: 5) {
+                ForEach(0..<3, id: \.self) { i in
+                    Circle().fill(accent.opacity(0.7)).frame(width: 7, height: 7)
+                        .scaleEffect(thinking ? 1 : 0.6)
+                        .animation(.easeInOut(duration: 0.45).repeatForever()
+                            .delay(Double(i) * 0.15), value: thinking)
+                }
+                Text("瑞安正在想…").font(.subheadline).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 11)
+            .modifier(GlassBackground(cornerRadius: 22))
+            Spacer()
+        }
+    }
+
+    private var chipsRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
+                    ChipButton(title: chip.0, systemImage: chip.1, accent: accent) {
+                        send(chip.0)
+                    }
+                }
+            }.padding(.horizontal, 20).padding(.vertical, 8)
+        }
+    }
+
+    private var inputBar: some View {
+        HStack(spacing: 10) {
+            TextField("跟瑞安说点什么…比如：刚吃了鸡胸肉和米饭", text: $input, axis: .vertical)
+                .lineLimit(1...4)
+                .focused($inputFocused)
+                .padding(.horizontal, 16).padding(.vertical, 11)
+                .modifier(GlassBackground(cornerRadius: 24))
+                .onSubmit { send(input) }
+            Button { send(input) } label: {
+                Image(systemName: "arrow.up")
+                    .font(.headline.bold()).foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(accent))
+                    .shadow(color: accent.opacity(0.4), radius: 10, y: 4)
+            }
+            .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty || thinking)
+            .opacity(input.trimmingCharacters(in: .whitespaces).isEmpty ? 0.45 : 1)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 10)
+    }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+            if thinking { proxy.scrollTo("thinking", anchor: .bottom) }
+            else if let last = messages.last { proxy.scrollTo(last.id, anchor: .bottom) }
+        }
+    }
+
+    // MARK: 对话流程
+
+    private func seedGreeting() {
+        let t = store.totals(on: Date())
+        let remain = store.profile.calorieTarget - t.kcal
+        let text = "在呢。我是瑞安，你的私人教练。今天预算 \(store.profile.calorieTarget) 千卡，已吃 \(t.kcal)，还剩 \(remain)；蛋白质还差 \(max(0, store.profile.proteinTargetG - Int(t.protein)))g。想让我帮你安排吃的、练的，还是直接记一笔？"
+        messages = [CoachMessage(role: "coach", text: text)]
+        saveHistory()
+    }
+
+    private func send(_ raw: String) {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !thinking else { return }
+        input = ""
+        messages.append(CoachMessage(role: "user", text: text))
+        saveHistory()
+        thinking = true
+        Task {
+            let reply = await makeReply(for: text)
+            thinking = false
+            await typewrite(reply)
+        }
+    }
+
+    /// 打字机效果逐段显示教练回复
+    private func typewrite(_ reply: CoachMessage) async {
+        var msg = reply
+        let full = reply.text
+        msg.text = ""
+        msg.action = nil
+        messages.append(msg)
+        let idx = messages.count - 1
+        var shown = 0
+        while shown < full.count {
+            guard messages.indices.contains(idx) else { return }
+            shown = min(full.count, shown + 3)
+            messages[idx].text = String(full.prefix(shown))
+            try? await Task.sleep(nanoseconds: 24_000_000)
+        }
+        guard messages.indices.contains(idx) else { return }
+        messages[idx].text = full
+        messages[idx].action = reply.action
+        messages[idx].actionState = reply.action == nil ? nil : "pending"
+        saveHistory()
+    }
+
+    private func makeReply(for text: String) async -> CoachMessage {
+        if ai.isConfigured {
+            do {
+                let history = messages.suffix(16).map {
+                    (role: $0.role == "user" ? "user" : "assistant", content: $0.text)
+                }
+                let raw = try await ai.coachReply(system: systemPrompt(), history: Array(history))
+                return parseAIReply(raw)
+            } catch {
+                var local = localReply(for: text)
+                local.text += "\n\n（AI 接口没通：\(error.localizedDescription) 已先用本地规则回答，检查一下设置里的接口/Key。）"
+                return local
+            }
+        }
+        return localReply(for: text)
+    }
+
+    // MARK: 数据摘要与系统提示
+
+    private func dataSummary() -> String {
+        let p = store.profile
+        let t = store.totals(on: Date())
+        let meals = store.meals(on: Date())
+            .map { "\($0.type.rawValue)\($0.name)\($0.kcal)千卡" }.joined(separator: "；")
+        let day = store.plan.indices.contains(store.todayPlanIndex)
+            ? store.plan[store.todayPlanIndex] : nil
+        let exText = day.map { d in
+            d.exercises.map { "\($0.name)\($0.sets)x\($0.reps)\(store.isDone($0) ? "(已完成)" : "")" }
+                .joined(separator: "、")
+        } ?? "无"
+        let sorted = store.weights.sorted { $0.date < $1.date }
+        let trend: String
+        if let first = sorted.first, let last = sorted.last, sorted.count > 1 {
+            trend = "从\(p.displayWeight(first.kg))到\(p.displayWeight(last.kg))，共\(sorted.count)次记录"
+        } else { trend = "记录不足" }
+        return """
+        目标：\(p.goal.rawValue)，\(p.gender.rawValue)\(p.age)岁，身高\(Int(p.heightCm))cm，当前\(p.displayWeight(store.latestWeightKg))，目标\(p.displayWeight(p.targetKg))，体重趋势：\(trend)。
+        今日热量预算\(p.calorieTarget)千卡，已吃\(t.kcal)，剩余\(p.calorieTarget - t.kcal)；蛋白质目标\(p.proteinTargetG)g已摄入\(Int(t.protein))g，碳水\(Int(t.carbs))/\(p.carbsTargetG)g，脂肪\(Int(t.fat))/\(p.fatTargetG)g；喝水\(store.waterMlToday)/\(p.waterGoalMl)ml。
+        今日餐食：\(meals.isEmpty ? "还没记录" : meals)。
+        今日训练（\(day?.weekday ?? "")·\(day?.title ?? "")）：\(exText.isEmpty ? "休息日" : exText)；分化：\(p.split.rawValue)。
+        健康数据：步数\(health.snapshot.steps)/\(p.stepGoal)，活动消耗\(health.snapshot.activeKcal)千卡，静息心率\(health.snapshot.restingHeartRate)，睡眠\(String(format: "%.1f", health.snapshot.sleepHours))小时。
+        """
+    }
+
+    private func systemPrompt() -> String {
+        """
+        你是「瑞安」，用户的 AI 私人健身教练，像一位靠谱又亲切的私人教练说话：直接、具体、给数字，不说空话，不贩卖焦虑，中文回复，一般不超过200字（安排计划时可更长）。
+        必须结合下面的用户真实数据回答，不要编造数据里没有的数字：
+        \(dataSummary())
+
+        你可以帮用户执行动作。当用户明确想记录/调整/安排时，在回复正文之后另起一行输出动作 JSON（用户会在卡片上确认后才真正执行，所以正文里说"我帮你准备好了，确认一下"即可，不要声称已执行）：
+        ACTION_JSON: {"type":"log_meal","name":"餐名","kcal":整数,"protein":克,"carbs":克,"fat":克,"mealType":"早餐/午餐/晚餐/加餐"}
+        ACTION_JSON: {"type":"add_exercise","name":"动作名","sets":组数,"reps":次数}
+        ACTION_JSON: {"type":"set_targets","kcal":整数或null,"protein":整数或null}
+        ACTION_JSON: {"type":"log_weight","kg":公斤数}
+        ACTION_JSON: {"type":"set_today_plan","title":"今日训练名","exercises":[{"name":"动作名","sets":4,"reps":12}]}
+        规则：一次最多一个 ACTION_JSON；只是咨询/聊天时不要输出；记餐时根据描述估算营养；体重若用户说的是斤，先除以2换成kg；安排训练时结合今日已有计划和恢复情况，动作从常见健身动作里选。
+        """
+    }
+
+    /// 解析模型回复：正文 + 可选 ACTION_JSON；解析失败当普通回复
+    private func parseAIReply(_ raw: String) -> CoachMessage {
+        var text = raw
+        var action: CoachAction? = nil
+        if let range = raw.range(of: "ACTION_JSON:") {
+            text = String(raw[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let jsonPart = String(raw[range.upperBound...])
+            if let start = jsonPart.firstIndex(of: "{"), let end = jsonPart.lastIndex(of: "}"),
+               let data = String(jsonPart[start...end]).data(using: .utf8),
+               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let type = obj["type"] as? String {
+                action = makeAction(type: type, obj: obj)
+            }
+        }
+        if text.isEmpty { text = action == nil ? "嗯，我在听，展开说说？" : "帮你准备好了，确认一下就执行。" }
+        return CoachMessage(role: "coach", text: text, action: action,
+                            actionState: action == nil ? nil : "pending")
+    }
+
+    private func num(_ obj: [String: Any], _ key: String) -> Double? {
+        if let v = obj[key] as? Double { return v }
+        if let v = obj[key] as? Int { return Double(v) }
+        if let v = obj[key] as? String { return Double(v) }
+        return nil
+    }
+
+    private func makeAction(type: String, obj: [String: Any]) -> CoachAction? {
+        switch type {
+        case "log_meal":
+            guard let kcal = num(obj, "kcal"), kcal > 0 else { return nil }
+            let name = (obj["name"] as? String) ?? "这一餐"
+            let p = num(obj, "protein") ?? 0, c = num(obj, "carbs") ?? 0, f = num(obj, "fat") ?? 0
+            return CoachAction(kind: type, title: "记录一餐",
+                               detail: "\(name) · \(Int(kcal)) 千卡 · 蛋白 \(Int(p))g / 碳水 \(Int(c))g / 脂肪 \(Int(f))g",
+                               name: name, kcal: Int(kcal), protein: p, carbs: c, fat: f,
+                               mealType: obj["mealType"] as? String)
+        case "add_exercise":
+            guard let name = obj["name"] as? String, !name.isEmpty else { return nil }
+            let sets = Int(num(obj, "sets") ?? 4), reps = Int(num(obj, "reps") ?? 12)
+            return CoachAction(kind: type, title: "加入今日训练",
+                               detail: "\(name) · \(sets) 组 × \(reps) 次",
+                               name: name, sets: sets, reps: reps)
+        case "set_targets":
+            let kcal = num(obj, "kcal").map(Int.init)
+            let protein = num(obj, "protein").map(Int.init)
+            guard kcal != nil || protein != nil else { return nil }
+            var parts: [String] = []
+            if let kcal { parts.append("热量目标改为 \(kcal) 千卡") }
+            if let protein { parts.append("蛋白质目标改为 \(protein)g") }
+            return CoachAction(kind: type, title: "调整每日目标",
+                               detail: parts.joined(separator: "，"),
+                               targetKcal: kcal, targetProtein: protein)
+        case "log_weight":
+            guard let kg = num(obj, "kg"), kg > 20, kg < 400 else { return nil }
+            return CoachAction(kind: type, title: "记录体重",
+                               detail: "今天体重 \(store.profile.displayWeight(kg))",
+                               weightKg: kg)
+        case "set_today_plan":
+            guard let list = obj["exercises"] as? [[String: Any]], !list.isEmpty else { return nil }
+            let exercises = list.compactMap { item -> CoachPlanExercise? in
+                guard let name = item["name"] as? String, !name.isEmpty else { return nil }
+                return CoachPlanExercise(name: name,
+                                         sets: Int(num(item, "sets") ?? 4),
+                                         reps: Int(num(item, "reps") ?? 12))
+            }
+            guard !exercises.isEmpty else { return nil }
+            let title = (obj["title"] as? String) ?? "今日训练"
+            let detail = exercises.map { "\($0.name) \($0.sets)x\($0.reps)" }.joined(separator: "、")
+                + "（会替换今天原有安排）"
+            return CoachAction(kind: type, title: "生成今日训练：\(title)",
+                               detail: detail, planTitle: title, exercises: exercises)
+        default:
+            return nil
+        }
+    }
+
+    // MARK: 本地规则兜底（无 Key 时）
+
+    private func localReply(for text: String) -> CoachMessage {
+        let p = store.profile
+        let t = store.totals(on: Date())
+        let remain = p.calorieTarget - t.kcal
+        let proteinGap = p.proteinTargetG - Int(t.protein)
+
+        func coach(_ s: String, _ action: CoachAction? = nil) -> CoachMessage {
+            CoachMessage(role: "coach", text: s, action: action,
+                         actionState: action == nil ? nil : "pending")
+        }
+        func firstNumber(in s: String) -> Double? {
+            let pattern = "[0-9]+(\\.[0-9]+)?"
+            guard let r = s.range(of: pattern, options: .regularExpression) else { return nil }
+            return Double(s[r])
+        }
+
+        // 记录体重
+        if text.contains("体重") && (text.contains("记录") || text.contains("记") || firstNumber(in: text) != nil) {
+            if let value = firstNumber(in: text) {
+                let kg = (text.contains("斤") || (p.useJin && !text.contains("kg") && value > 90))
+                    ? value / 2 : value
+                if kg > 20, kg < 400 {
+                    return coach("好，今天 \(p.displayWeight(kg))，确认一下我就记上，目标公式也会跟着更新。",
+                                 CoachAction(kind: "log_weight", title: "记录体重",
+                                             detail: "今天体重 \(p.displayWeight(kg))", weightKg: kg))
+                }
+            }
+            return coach("报个数给我，比如「记录体重 \(p.useJin ? "148斤" : "74kg")」，我帮你记上。")
+        }
+        // 记录一餐
+        if text.contains("吃了") || text.contains("刚吃") || text.contains("记一餐")
+            || text.contains("记录一餐") || text.contains("喝了") {
+            let est = AIService.localEstimate(text: text)
+            return coach("我按本地规则估了一下：\(est.name) 约 \(est.kcal) 千卡，蛋白 \(Int(est.proteinG))g。确认就入账；配上 AI 接口后估算会更准。",
+                         CoachAction(kind: "log_meal", title: "记录一餐",
+                                     detail: "\(est.name) · \(est.kcal) 千卡 · 蛋白 \(Int(est.proteinG))g / 碳水 \(Int(est.carbsG))g / 脂肪 \(Int(est.fatG))g",
+                                     name: est.name, kcal: est.kcal, protein: est.proteinG,
+                                     carbs: est.carbsG, fat: est.fatG))
+        }
+        // 加动作到今日
+        if (text.contains("加入") || text.contains("加上") || text.contains("添加"))
+            && (text.contains("训练") || text.contains("今天") || text.contains("今日")) {
+            if let lib = ExerciseLibrary.all.first(where: { text.contains($0.nameZh) }) {
+                return coach("把「\(lib.nameZh)」加到今天，4 组 × 12 次，确认一下。",
+                             CoachAction(kind: "add_exercise", title: "加入今日训练",
+                                         detail: "\(lib.nameZh) · 4 组 × 12 次",
+                                         name: lib.nameZh, sets: 4, reps: 12))
+            }
+            return coach("想加哪个动作？比如「把侧平举加入今天训练」，动作库里有的我都能加。")
+        }
+        // 调整目标
+        if (text.contains("目标") || text.contains("预算")) && firstNumber(in: text) != nil {
+            let value = Int(firstNumber(in: text) ?? 0)
+            if text.contains("蛋白") {
+                return coach("蛋白质目标改到 \(value)g，确认一下。",
+                             CoachAction(kind: "set_targets", title: "调整每日目标",
+                                         detail: "蛋白质目标改为 \(value)g", targetProtein: value))
+            }
+            if value >= 800 {
+                return coach("热量预算改到 \(value) 千卡，确认一下。",
+                             CoachAction(kind: "set_targets", title: "调整每日目标",
+                                         detail: "热量目标改为 \(value) 千卡", targetKcal: value))
+            }
+        }
+        // 安排训练
+        if text.contains("安排") || text.contains("今天练") || text.contains("练什么") {
+            let day = store.plan.indices.contains(store.todayPlanIndex)
+                ? store.plan[store.todayPlanIndex] : nil
+            if let day, !day.exercises.isEmpty {
+                let list = day.exercises.map { "\($0.name) \($0.sets)x\($0.reps)" }.joined(separator: "、")
+                return coach("今天本来是「\(day.title)」：\(list)。照这个练就很好，练完在训练页勾选。想换一套就说「换一套训练」，配上 AI 接口我能按你的恢复情况现排。")
+            }
+            let exercises = [
+                CoachPlanExercise(name: "深蹲", sets: 4, reps: 10),
+                CoachPlanExercise(name: "卧推", sets: 4, reps: 10),
+                CoachPlanExercise(name: "高位下拉", sets: 4, reps: 12),
+                CoachPlanExercise(name: "侧平举", sets: 3, reps: 15),
+                CoachPlanExercise(name: "平板支撑（秒）", sets: 3, reps: 45)
+            ]
+            return coach("今天原计划休息。想动一动的话，我给你排一套全身轻量版，确认后替换到今天；累了就别勉强，休息也是训练的一部分。",
+                         CoachAction(kind: "set_today_plan", title: "生成今日训练：全身轻量",
+                                     detail: exercises.map { "\($0.name) \($0.sets)x\($0.reps)" }.joined(separator: "、")
+                                        + "（会替换今天原有安排）",
+                                     planTitle: "全身轻量", exercises: exercises))
+        }
+        // 蛋白够吗
+        if text.contains("蛋白") {
+            if proteinGap <= 0 {
+                return coach("够了，今天蛋白已摄入 \(Int(t.protein))g，超过目标 \(p.proteinTargetG)g，肌肉的砖备齐了。")
+            }
+            let suggestion = proteinGap > 40 ? "来一份鸡胸（约31g）再加两个鸡蛋（约13g）"
+                : proteinGap > 20 ? "加一份鸡胸或一勺蛋白粉（约24–31g）"
+                : "补两个鸡蛋或一杯牛奶就够了"
+            return coach("还差 \(proteinGap)g（已摄入 \(Int(t.protein))/\(p.proteinTargetG)g）。\(suggestion)，热量还剩 \(remain) 千卡，装得下。")
+        }
+        // 吃什么 / 还能吃多少
+        if text.contains("吃什么") || text.contains("还能吃") || text.contains("剩余") || text.contains("饿") {
+            if remain <= 0 {
+                return coach("今天预算已经用完（超出 \(abs(remain)) 千卡）。真饿的话吃点黄瓜、番茄或无糖酸奶垫一下，明天拉回来就行，别饿着睡。")
+            }
+            let idea = remain > 600 ? "一顿正经的：米饭一拳、鸡胸/鱼一掌、青菜两拳"
+                : remain > 350 ? "轻食一餐：鸡蛋两个 + 玉米/红薯 + 青菜"
+                : "小加餐：无糖酸奶或一勺蛋白粉"
+            return coach("还剩 \(remain) 千卡，蛋白还差 \(max(0, proteinGap))g。建议\(idea)，刚好把蛋白也补上。")
+        }
+        // 进度 / 趋势
+        if text.contains("进度") || text.contains("趋势") || text.contains("瘦了") || text.contains("怎么样") {
+            let sorted = store.weights.sorted { $0.date < $1.date }
+            var s = "当前 \(p.displayWeight(store.latestWeightKg))，目标 \(p.displayWeight(p.targetKg))。"
+            if let first = sorted.first, sorted.count > 1 {
+                let diff = store.latestWeightKg - first.kg
+                s += "从开始记录到现在变化 \(String(format: "%+.1f", p.kgToInput(diff)))\(p.weightUnitName)。"
+            }
+            s += "今天步数 \(health.snapshot.steps)/\(p.stepGoal)，睡眠 \(String(format: "%.1f", health.snapshot.sleepHours)) 小时。稳住节奏，一周看一次趋势就够，别被单日波动带偏。"
+            return coach(s)
+        }
+        if text.contains("步数") || text.contains("睡眠") || text.contains("心率") {
+            return coach("步数 \(health.snapshot.steps)/\(p.stepGoal)，活动消耗 \(health.snapshot.activeKcal) 千卡，静息心率 \(health.snapshot.restingHeartRate)，昨晚睡眠约 \(String(format: "%.1f", health.snapshot.sleepHours)) 小时。")
+        }
+        return coach("我在。本地模式下我能帮你：查剩余热量和蛋白缺口、记一餐（说「刚吃了…」）、记录体重、把动作加入今天训练、调整目标、安排训练。配上 AI 接口后就能像真人教练一样自由聊。")
+    }
+
+    // MARK: 执行动作（确认后）
+
+    private func setActionState(_ id: UUID, _ state: String) {
+        if let idx = messages.firstIndex(where: { $0.id == id }) {
+            messages[idx].actionState = state
+            saveHistory()
+        }
+    }
+
+    private func execute(_ action: CoachAction) {
+        switch action.kind {
+        case "log_meal":
+            let type = MealType.allCases.first { $0.rawValue == action.mealType } ?? mealTypeByHour()
+            let meal = MealEntry(date: Date(), type: type,
+                                 name: action.name ?? "这一餐",
+                                 kcal: action.kcal ?? 0,
+                                 proteinG: action.protein ?? 0,
+                                 carbsG: action.carbs ?? 0,
+                                 fatG: action.fat ?? 0,
+                                 note: "AI 教练记录")
+            store.addMeal(meal)
+            if health.authorized {
+                Task {
+                    if (try? await health.writeMeal(meal)) != nil {
+                        store.markSynced(id: meal.id)
+                    }
+                }
+            }
+        case "add_exercise":
+            guard store.plan.indices.contains(store.todayPlanIndex) else { return }
+            let name = action.name ?? "新动作"
+            store.addExercise(dayId: store.plan[store.todayPlanIndex].id,
+                              exercise: Exercise(name: name,
+                                                 sets: action.sets ?? 4,
+                                                 reps: action.reps ?? 12,
+                                                 libraryId: ExerciseLibrary.match(name: name)?.id))
+        case "set_targets":
+            if let kcal = action.targetKcal { store.profile.customKcal = kcal }
+            if let protein = action.targetProtein { store.profile.customProteinG = protein }
+        case "log_weight":
+            guard let kg = action.weightKg else { return }
+            store.addWeight(kg: kg, bodyFat: nil)
+            if health.authorized { Task { try? await health.writeWeight(kg: kg) } }
+        case "set_today_plan":
+            guard store.plan.indices.contains(store.todayPlanIndex),
+                  let exercises = action.exercises else { return }
+            let idx = store.todayPlanIndex
+            store.plan[idx].title = action.planTitle ?? "今日训练"
+            store.plan[idx].exercises = exercises.map {
+                Exercise(name: $0.name, sets: $0.sets, reps: $0.reps,
+                         libraryId: ExerciseLibrary.match(name: $0.name)?.id)
+            }
+        default:
+            break
+        }
+    }
+
+    private func mealTypeByHour() -> MealType {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<10: return .breakfast
+        case 10..<15: return .lunch
+        case 15..<21: return .dinner
+        default: return .snack
+        }
+    }
+
+    // MARK: 历史持久化
+
+    private func saveHistory() {
+        let trimmed = Array(messages.suffix(80))
+        if let data = try? JSONEncoder().encode(trimmed) {
+            UserDefaults.standard.set(data, forKey: historyKey)
+        }
+    }
+
+    private func loadHistory() {
+        guard messages.isEmpty,
+              let data = UserDefaults.standard.data(forKey: historyKey),
+              let list = try? JSONDecoder().decode([CoachMessage].self, from: data) else { return }
+        messages = list
+    }
+}

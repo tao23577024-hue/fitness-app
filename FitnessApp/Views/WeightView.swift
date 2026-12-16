@@ -17,10 +17,13 @@ struct WeightView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageHeader(eyebrow: "Body", title: "体重在走，\n趋势说话。",
+                               subtitle: "每天同一时间称，一周看一次趋势，别被单日波动带偏。",
+                               accent: store.profile.accent.color).appearIn(0)
                     HStack(spacing: 16) {
                         VStack(alignment: .leading) {
-                            Text(store.profile.displayWeight(store.latestWeightKg)).font(.largeTitle.bold())
+                            Text(store.profile.displayWeight(store.latestWeightKg)).font(.system(size: 36, weight: .bold, design: .rounded)).kerning(-0.8)
                             Text("当前体重").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -37,7 +40,7 @@ struct WeightView: View {
                                     (store.profile.goal == .loseFat) == (changeKg < 0) ? Color.green : Color.orange)
                             Text("累计变化").font(.caption).foregroundStyle(.secondary)
                         }
-                    }.glassCard()
+                    }.glassCard(cornerRadius: 32, padding: 22).appearIn(1)
 
                     if sorted.count >= 2 {
                         VStack(alignment: .leading, spacing: 10) {
@@ -107,11 +110,12 @@ struct WeightView: View {
                                 }
                             }
                         }
-                    }.glassCard()
-                }.padding()
+                    }.glassCard().appearIn(4)
+                }.padding(.horizontal, 20).padding(.bottom, 24)
             }
             .appBackground(accent: store.profile.accent.color)
             .navigationTitle("体重")
+            .navigationBarTitleDisplayMode(.inline)
             .onAppear { weightInput = store.profile.kgToInput(store.latestWeightKg) }
         }
     }

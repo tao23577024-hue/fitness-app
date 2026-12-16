@@ -13,16 +13,19 @@ struct TrainingView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageHeader(eyebrow: "Training", title: "练得聪明，\n长得更快。",
+                               subtitle: "今天是\(store.plan.indices.contains(store.todayPlanIndex) ? store.plan[store.todayPlanIndex].title : "")，点动作名看演示与要领。",
+                               accent: store.profile.accent.color).appearIn(0)
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("训练分化").font(.headline)
+                        SectionTitle(title: "训练分化", systemImage: "square.grid.2x2.fill")
                         Picker("分化", selection: Binding(
                             get: { store.profile.split },
                             set: { if $0 != store.profile.split { confirmSplit = $0 } })) {
                             ForEach(TrainingSplit.allCases) { Text($0.rawValue).tag($0) }
                         }.pickerStyle(.segmented)
                         Text(store.profile.split.summary).font(.footnote).foregroundStyle(.secondary)
-                    }.glassCard()
+                    }.glassCard().appearIn(1)
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 10) {
@@ -93,12 +96,13 @@ struct TrainingView: View {
                             }
                             Text("勾选按日期记录；重量在编辑里填，下次自动带出。")
                                 .font(.footnote).foregroundStyle(.secondary)
-                        }.glassCard()
+                        }.glassCard().appearIn(2)
                     }
-                }.padding()
+                }.padding(.horizontal, 20).padding(.bottom, 24)
             }
             .appBackground(accent: store.profile.accent.color)
             .navigationTitle("训练")
+            .navigationBarTitleDisplayMode(.inline)
             .onAppear { selectedDay = store.todayPlanIndex }
             .confirmationDialog("切换分化会用新模板替换当前计划（你改过的动作会被覆盖），确定吗？",
                                 isPresented: Binding(get: { confirmSplit != nil },

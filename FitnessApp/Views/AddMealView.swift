@@ -74,6 +74,7 @@ struct AddMealView: View {
             }
             .appBackground(accent: store.profile.accent.color)
             .navigationTitle("记一餐")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
             .sheet(isPresented: $showCamera) {
                 CameraPicker { data in photoData = data }.ignoresSafeArea()

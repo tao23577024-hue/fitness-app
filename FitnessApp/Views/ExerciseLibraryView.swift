@@ -23,7 +23,13 @@ struct ExerciseLibraryView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
+                if onPick == nil {
+                    PageHeader(eyebrow: "Library", title: "165 个动作，\n个个有演示。",
+                               subtitle: "点开看动画演示、动作要领和常见错误。",
+                               accent: store.profile.accent.color)
+                        .padding(.horizontal, 20).appearIn(0)
+                }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(ExerciseLibrary.bodyParts, id: \.self) { part in
@@ -84,6 +90,7 @@ struct ExerciseLibraryView: View {
             }
             .appBackground(accent: store.profile.accent.color)
             .navigationTitle(onPick == nil ? "动作库" : "选择动作")
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "搜动作 / 肌群，如 卧推、背阔")
             .toolbar {
                 if onPick != nil {
