@@ -85,7 +85,7 @@ extension DS {
         /// 卡片底：浅色纯白、夜间深灰
         static let card = dynG(1.00, 0.11)
         /// 页面底：纸白 / 近黑
-        static let paper = dynG(0.98, 0.06)
+        static let paper = dynG(0.965, 0.06)
         /// 浅填充（图标底、次按钮、选中胶囊底）
         static let fill = dynG(0.94, 0.17)
         /// 进度轨道
@@ -175,10 +175,9 @@ struct AppBackgroundModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
             ZStack {
+                // 全 app 统一灰白底，与小人动效底一致；无横线无渐变，底图干净
                 DS.Palette.paper
-                LinearGradient(colors: [DS.Palette.fill.opacity(0.55), .clear],
-                               startPoint: .top, endPoint: .center)
-                PaperGrain(count: 760, ruled: true)
+                PaperGrain(count: 200)
             }
             .ignoresSafeArea()
         }

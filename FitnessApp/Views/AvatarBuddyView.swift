@@ -1034,7 +1034,7 @@ struct AvatarBuddyBackdrop: View {
 
     private var shownAnim: BuddyAnim { (goRunning || runAway) ? .paodao : anim }
     private var stageBackground: Color {
-        scheme == .dark ? Color(white: 0.16) : Color(white: 0.965)
+        DS.Palette.paper // 与全 app 灰白底完全一致，无脏边
     }
     private var inkColor: Color {
         scheme == .dark ? Color(white: 0.92) : DS.Palette.ink
@@ -1050,9 +1050,9 @@ struct AvatarBuddyBackdrop: View {
             GeometryReader { geo in
                 let scale = min(max(geo.size.width / 390, 0.82), 1.12)
                 stage(scale: scale)
-                    .frame(width: geo.size.width, height: 252 * scale)
+                    .frame(width: geo.size.width, height: 300 * scale)
             }
-            .frame(height: 252 * min(max(UIScreen.main.bounds.width / 390, 0.82), 1.12))
+            .frame(height: 300 * min(max(UIScreen.main.bounds.width / 390, 0.82), 1.12))
         }
         .frame(maxWidth: .infinity)
         .scaleEffect(tapScale)
@@ -1107,7 +1107,7 @@ struct AvatarBuddyBackdrop: View {
                            background: stageBackground)
                 .id(shownAnim)
                 .transition(.opacity)
-                .frame(width: 230 * scale, height: 252 * scale)
+                .frame(width: 252 * scale, height: 300 * scale) // 顶部小人铺满上部区域
                 .offset(x: runAway ? UIScreen.main.bounds.width * 1.1 : 0)
                 .animation(.easeIn(duration: 0.85), value: runAway)
 
@@ -1322,6 +1322,7 @@ struct HandDrawnArrow: Shape {
 struct BigGoButton: View {
     var action: () -> Void
     @State private var pressed = false
+    private var scale: CGFloat { min(max(UIScreen.main.bounds.width / 390, 0.82), 1.12) }
 
     var body: some View {
         Button {
@@ -1337,23 +1338,19 @@ struct BigGoButton: View {
             action()
         } label: {
             ZStack(alignment: .topLeading) {
+                // 只留手写 GO + 箭头，无小跑步图标；尺寸按屏宽比例适配
                 Text("GO")
-                    .font(.custom("HannotateSC-W5", size: 56))
+                    .font(.custom("HannotateSC-W5", size: 56 * scale))
                     .foregroundStyle(DS.Palette.ink)
                     .rotationEffect(.degrees(-5))
-                Image(systemName: "figure.run")
-                    .font(.system(size: 18, weight: .black))
-                    .foregroundStyle(DS.Palette.ink)
-                    .rotationEffect(.degrees(-8))
-                    .offset(x: -10, y: 0)
                 HandDrawnArrow()
                     .stroke(DS.Palette.ink,
                             style: StrokeStyle(lineWidth: 4, lineCap: .round,
                                                lineJoin: .round))
-                    .frame(width: 84, height: 26)
-                    .offset(x: 4, y: 58)
+                    .frame(width: 84 * scale, height: 26 * scale)
+                    .offset(x: 4 * scale, y: 58 * scale)
             }
-            .frame(width: 104, height: 88, alignment: .topLeading)
+            .frame(width: 104 * scale, height: 88 * scale, alignment: .topLeading)
             .scaleEffect(pressed ? 1.12 : 1, anchor: .center)
             .contentShape(Rectangle())
         }
@@ -1373,7 +1370,7 @@ struct TrainingBuddyRunner: View {
     }
     private var anim: BuddyAnim { sportActive ? .peipao : .daiming }
     private var stageBackground: Color {
-        scheme == .dark ? Color(white: 0.16) : Color(white: 0.965)
+        DS.Palette.paper
     }
     private var inkColor: Color {
         scheme == .dark ? Color(white: 0.92) : DS.Palette.ink

@@ -154,15 +154,12 @@ struct TodayView: View {
     /// 夸张扁平大字 GO 行（右对齐，无按钮框）：点一下弹窗确认；
     /// 轻微上叠小人框右下角，框跑出时从 GO 上方掠过
     private var goRow: some View {
-        HStack(spacing: 14) {
+        // GO 居中，无右侧文字、无黑底
+        HStack {
+            Spacer()
             BigGoButton { showGoConfirm = true }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("开始今天的运动").font(.system(size: 17, weight: .semibold))
-                Text("从轻松开始。").font(.subheadline).foregroundStyle(.secondary)
-            }
             Spacer()
         }
-        .padding(.leading, 28)
         .padding(.top, 2)
         .padding(.bottom, 2)
         .zIndex(1)
@@ -301,7 +298,7 @@ struct TodayView: View {
                         }
                         HStack(alignment: .firstTextBaseline, spacing: 14) {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text("\(totals.kcal)").font(.system(size: 52, weight: .bold)).monospacedDigit()
+                                Text("\(totals.kcal)").font(.system(size: 52, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55).layoutPriority(1)
                                 Text("kcal").foregroundStyle(.secondary)
                                 Text("已摄入").font(.subheadline).foregroundStyle(.secondary)
                             }
@@ -309,7 +306,7 @@ struct TodayView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(remain >= 0 ? "还可吃" : "已超出").font(.subheadline).foregroundStyle(.secondary)
                                 HStack(alignment: .firstTextBaseline, spacing: 5) {
-                                    Text("\(abs(remain))").font(.system(size: 34, weight: .bold)).monospacedDigit()
+                                    Text("\(abs(remain))").font(.system(size: 34, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
                                     Text("kcal").foregroundStyle(.secondary)
                                 }
                             }
