@@ -271,8 +271,8 @@ extension View {
     func glassPill() -> some View { modifier(GlassBackground(cornerRadius: 999)) }
     /// 液态玻璃模块卡（三尺寸网格共用）：半透明透出底层小人
     func liquidGlassCard(tint: Color = DS.Palette.card,
-                         cornerRadius: CGFloat = 28, padding: CGFloat = 18) -> some View {
-        padding(padding)
+                         cornerRadius: CGFloat = 28, padding insets: CGFloat = 18) -> some View {
+        padding(insets)
             .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(LiquidGlassBackground(cornerRadius: cornerRadius, tint: tint))
     }
