@@ -3,6 +3,7 @@ import SwiftUI
 /// 主框架：悬浮毛玻璃 Tab 栏（6 个入口，苹果式胶囊），页面切换淡入上浮
 struct ContentView: View {
     @EnvironmentObject var store: AppStore
+    @Environment(\.colorScheme) private var scheme
     @State private var selectedTab = 0
 
     private let tabs: [(title: String, icon: String)] = [
@@ -53,7 +54,7 @@ struct ContentView: View {
                         if idx == 1 {
                             CoachAvatarView(size: 26)
                                 .overlay(Circle().strokeBorder(
-                                    selectedTab == idx ? store.profile.accent.color : Color.clear,
+                                    selectedTab == idx ? DS.Palette.lime : Color.clear,
                                     lineWidth: 2))
                         } else {
                             Image(systemName: tab.icon)
@@ -62,12 +63,15 @@ struct ContentView: View {
                         }
                         Text(tab.title).font(.caption2.weight(.medium))
                     }
-                    .foregroundStyle(selectedTab == idx ? store.profile.accent.color : Color.secondary)
+                    .foregroundStyle(selectedTab == idx
+                        ? (scheme == .dark ? DS.Palette.lime : Color.primary)
+                        : Color.secondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .background {
                         if selectedTab == idx {
-                            Capsule().fill(store.profile.accent.color.opacity(0.14))
+                            Capsule().fill(scheme == .dark
+                                ? Color.white.opacity(0.14) : DS.Palette.fill)
                         }
                     }
                 }
@@ -78,6 +82,6 @@ struct ContentView: View {
         .modifier(GlassBackground(cornerRadius: 999))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
-        .shadow(color: .black.opacity(0.12), radius: 24, y: 10)
+        .shadow(color: .black.opacity(0.10), radius: 20, y: 8)
     }
 }

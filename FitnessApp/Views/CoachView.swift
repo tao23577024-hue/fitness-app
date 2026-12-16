@@ -114,28 +114,27 @@ struct CoachView: View {
             HStack(spacing: 14) {
                 CoachAvatarView(size: 64)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("瑞安").font(.system(size: 30, weight: .bold, design: .rounded)).kerning(-0.5)
-                    Text("你的 AI 私人教练").foregroundStyle(.secondary)
+                    Text("瑞安").font(DS.TypeScale.cardTitle).kerning(-0.5)
+                    Text("你的 AI 私人教练").foregroundStyle(Color.white.opacity(0.55))
                 }
                 Spacer()
             }
             Text("问我吃什么、练什么，或者直接让我帮你记一餐、排训练、改目标——我会结合你今天的真实数据回答，动手前先让你确认。")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.white.opacity(0.65))
             HStack(spacing: 12) {
                 StatTile(value: "\(max(0, store.profile.calorieTarget - store.totals(on: Date()).kcal))",
-                         label: "今日剩余千卡", accent: accent)
+                         label: "今日剩余千卡", onInk: true)
                 StatTile(value: "\(max(0, store.profile.proteinTargetG - Int(store.totals(on: Date()).protein)))g",
-                         label: "蛋白还差")
-                StatTile(value: store.profile.displayWeight(store.latestWeightKg), label: "当前体重")
+                         label: "蛋白还差", onInk: true)
+                StatTile(value: store.profile.displayWeight(store.latestWeightKg), label: "当前体重", onInk: true)
             }
         }
-        .glassCard(cornerRadius: DS.Radius.hero, padding: 22)
-        .appearIn(0)
+        .inkCard().appearIn(0)
     }
 
     private var noKeyBanner: some View {
         HStack(spacing: 12) {
-            Image(systemName: "key.fill").foregroundStyle(accent)
+            Image(systemName: "key.fill")
             VStack(alignment: .leading, spacing: 2) {
                 Text("还没配置 AI 接口").font(.subheadline.weight(.semibold))
                 Text("现在用本地规则回答；填上硅基流动/百炼等免费额度的 Key 后，我能真正聊天理解你。")
@@ -156,9 +155,7 @@ struct CoachView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16).padding(.vertical, 11)
                     .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(LinearGradient(colors: [accent.opacity(0.85), accent],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing)))
-                    .shadow(color: accent.opacity(0.3), radius: 10, y: 4)
+                        .fill(DS.Palette.ink))
             }
         } else {
             HStack(alignment: .top, spacing: 10) {
@@ -182,7 +179,7 @@ struct CoachView: View {
     private func actionCard(msg: CoachMessage, action: CoachAction) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(action.title, systemImage: "wand.and.stars")
-                .font(.headline).foregroundStyle(accent)
+                .font(.headline)
             Text(action.detail).font(.subheadline).foregroundStyle(.secondary)
             switch msg.actionState ?? "pending" {
             case "done":
@@ -206,8 +203,6 @@ struct CoachView: View {
             }
         }
         .glassCard(cornerRadius: 24, padding: 16)
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-            .strokeBorder(accent.opacity(0.4), lineWidth: 1.2))
     }
 
     private var thinkingRow: some View {
@@ -215,7 +210,7 @@ struct CoachView: View {
             CoachAvatarView(size: 34)
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
-                    Circle().fill(accent.opacity(0.7)).frame(width: 7, height: 7)
+                    Circle().fill(DS.Palette.limeDeep).frame(width: 7, height: 7)
                         .scaleEffect(thinking ? 1 : 0.6)
                         .animation(.easeInOut(duration: 0.45).repeatForever()
                             .delay(Double(i) * 0.15), value: thinking)
@@ -250,10 +245,9 @@ struct CoachView: View {
                 .onSubmit { send(input) }
             Button { send(input) } label: {
                 Image(systemName: "arrow.up")
-                    .font(.headline.bold()).foregroundStyle(.white)
+                    .font(.headline.bold()).foregroundStyle(DS.Palette.ink)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(accent))
-                    .shadow(color: accent.opacity(0.4), radius: 10, y: 4)
+                    .background(Circle().fill(DS.Palette.lime))
             }
             .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty || thinking)
             .opacity(input.trimmingCharacters(in: .whitespaces).isEmpty ? 0.45 : 1)

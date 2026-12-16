@@ -25,7 +25,7 @@ struct OnboardingView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     CoachAvatarView(size: 72).appearIn(0)
-                    PageHeader(eyebrow: "Welcome", title: "先认识一下你，\n然后交给我。",
+                    PageHeader(eyebrow: "Welcome", title: "先认识一下你",
                                subtitle: "填完自动算出每日热量与蛋白质目标，之后随时能在设置里改。还有一位 AI 教练陪你练。",
                                accent: draft.accent.color).appearIn(1)
 

@@ -8,6 +8,13 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    PageHeader(eyebrow: "Profile", title: "设置",
+                               subtitle: "档案、目标、AI 接口都在这里。",
+                               accent: store.profile.accent.color)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
                 Section("个人档案") {
                     Picker("性别", selection: $store.profile.gender) {
                         ForEach(Gender.allCases) { Text($0.rawValue).tag($0) }
@@ -97,6 +104,7 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .tint(DS.Palette.limeDeep)
             .appBackground(accent: store.profile.accent.color)
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)

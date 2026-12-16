@@ -10,94 +10,128 @@ struct TrainingView: View {
     @State private var detailExercise: LibraryExercise?
     @State private var confirmSplit: TrainingSplit?
 
+    /// 本周日期（周一起），与计划 7 天对应；完成态按今日勾选近似标记今天
+    private var weekDays: [WeekStrip.Day] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let weekday = cal.component(.weekday, from: today) // 1=周日
+        let mondayOffset = (weekday + 5) % 7
+        let monday = cal.date(byAdding: .day, value: -mondayOffset, to: today) ?? today
+        return store.plan.enumerated().map { idx, day in
+            let date = cal.date(byAdding: .day, value: idx, to: monday) ?? monday
+            let allDone = idx == store.todayPlanIndex && !day.exercises.isEmpty
+                && day.exercises.allSatisfy { store.isDone($0) }
+            return WeekStrip.Day(id: idx,
+                                 weekday: String(day.weekday.suffix(1)),
+                                 dayNumber: cal.component(.day, from: date),
+                                 done: allDone,
+                                 isToday: idx == store.todayPlanIndex)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    PageHeader(eyebrow: "Training", title: "练得聪明，\n长得更快。",
-                               subtitle: "今天是\(store.plan.indices.contains(store.todayPlanIndex) ? store.plan[store.todayPlanIndex].title : "")，点动作名看演示与要领。",
+                    PageHeader(eyebrow: store.plan.indices.contains(store.todayPlanIndex)
+                                   ? "今天 · \(store.plan[store.todayPlanIndex].weekday) \(store.plan[store.todayPlanIndex].title)" : "Training",
+                               title: "训练",
+                               subtitle: "点动作名看演示与要领，勾选按日期记录。",
                                accent: store.profile.accent.color).appearIn(0)
+
+                    // GYM Paper Day Strip：一周日期条
+                    WeekStrip(days: weekDays, selected: $selectedDay).appearIn(1)
+
+                    if store.plan.indices.contains(selectedDay) {
+                        let day = store.plan[selectedDay]
+                        let totalSets = day.exercises.reduce(0) { $0 + $1.sets }
+                        let doneCount = day.exercises.filter { store.isDone($0) }.count
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(day.weekday)").font(.subheadline).foregroundStyle(.secondary)
+                            Text(day.title).font(DS.TypeScale.cardTitle).kerning(-0.5)
+                        }.appearIn(1)
+                        HStack(spacing: 12) {
+                            StatTile(value: "\(totalSets)", label: "总组数")
+                                .glassCard(cornerRadius: DS.Radius.tile, padding: 16)
+                            StatTile(value: "\(day.exercises.count)", label: "动作")
+                                .glassCard(cornerRadius: DS.Radius.tile, padding: 16)
+                            StatTile(value: "\(doneCount)/\(day.exercises.count)", label: "已完成")
+                                .glassCard(cornerRadius: DS.Radius.tile, padding: 16)
+                        }.appearIn(2)
+
+                        if day.exercises.isEmpty {
+                            Text("休息日，好好恢复；也可以从动作库加一个有氧。")
+                                .foregroundStyle(.secondary).glassCard()
+                        }
+                        // GYM Paper 式动作卡：序号 + 斜体名 + 组次行 + 方框勾选
+                        ForEach(Array(day.exercises.enumerated()), id: \.element.id) { idx, ex in
+                            HStack(spacing: 14) {
+                                Text("#\(idx + 1)").font(.subheadline)
+                                    .foregroundStyle(.secondary).monospacedDigit()
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Button {
+                                        detailExercise = ExerciseLibrary.byId(ex.libraryId)
+                                            ?? ExerciseLibrary.match(name: ex.name)
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Text(ex.name)
+                                                .font(.system(size: 19, weight: .bold).italic())
+                                                .strikethrough(store.isDone(ex))
+                                                .foregroundStyle(.primary)
+                                            Image(systemName: "play.circle")
+                                                .font(.caption).foregroundStyle(.secondary)
+                                        }
+                                    }.buttonStyle(.plain)
+                                    Text("\(ex.sets) 组 × \(ex.reps) 次\(ex.weightKg > 0 ? " · \(store.profile.displayWeight(ex.weightKg))" : "")")
+                                        .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                }
+                                Spacer()
+                                Button { editing = ex } label: {
+                                    Image(systemName: "pencil").foregroundStyle(.secondary)
+                                }
+                                Button(role: .destructive) {
+                                    store.deleteExercise(dayId: day.id, exerciseId: ex.id)
+                                } label: { Image(systemName: "trash").foregroundStyle(.secondary) }
+                                Button { store.toggleDone(ex) } label: {
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .fill(store.isDone(ex) ? DS.Palette.lime : Color.clear)
+                                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                            .strokeBorder(store.isDone(ex) ? DS.Palette.lime
+                                                          : Color.primary.opacity(0.18), lineWidth: 1.5))
+                                        .overlay {
+                                            if store.isDone(ex) {
+                                                Image(systemName: "checkmark")
+                                                    .font(.subheadline.bold())
+                                                    .foregroundStyle(DS.Palette.ink)
+                                            }
+                                        }
+                                        .frame(width: 34, height: 34)
+                                }.buttonStyle(.plain)
+                            }
+                            .glassCard(cornerRadius: DS.Radius.tile, padding: 18)
+                        }
+                        HStack(spacing: 12) {
+                            Button { showLibrary = true } label: {
+                                Label("动作库添加", systemImage: "books.vertical.fill")
+                                    .frame(maxWidth: .infinity)
+                            }.buttonStyle(PrimaryButtonStyle())
+                            Button { showAdd = true } label: {
+                                Text("自定义")
+                            }.buttonStyle(SecondaryButtonStyle())
+                        }
+                        Text("重量在编辑里填，下次自动带出。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionTitle(title: "训练分化", systemImage: "square.grid.2x2.fill")
+                        SectionTitle(title: "训练分化")
                         Picker("分化", selection: Binding(
                             get: { store.profile.split },
                             set: { if $0 != store.profile.split { confirmSplit = $0 } })) {
                             ForEach(TrainingSplit.allCases) { Text($0.rawValue).tag($0) }
                         }.pickerStyle(.segmented)
                         Text(store.profile.split.summary).font(.footnote).foregroundStyle(.secondary)
-                    }.glassCard().appearIn(1)
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(Array(store.plan.enumerated()), id: \.element.id) { idx, day in
-                                Button {
-                                    selectedDay = idx
-                                } label: {
-                                    VStack(spacing: 2) {
-                                        Text(day.weekday).font(.subheadline.bold())
-                                        Text(day.title).font(.caption2).lineLimit(1)
-                                        if idx == store.todayPlanIndex {
-                                            Text("今天").font(.caption2).foregroundStyle(.red)
-                                        }
-                                    }.padding(.horizontal, 14).padding(.vertical, 10)
-                                }
-                                .glassPill()
-                                .overlay(RoundedRectangle(cornerRadius: 999)
-                                    .strokeBorder(selectedDay == idx ? store.profile.accent.color : Color.clear, lineWidth: 2))
-                            }
-                        }.padding(.horizontal, 2)
-                    }
-
-                    if store.plan.indices.contains(selectedDay) {
-                        let day = store.plan[selectedDay]
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Text("\(day.weekday) · \(day.title)").font(.headline)
-                                Spacer()
-                                Button { showLibrary = true } label: {
-                                    Label("动作库", systemImage: "books.vertical.fill")
-                                }
-                                Button { showAdd = true } label: {
-                                    Label("自定义", systemImage: "plus.circle.fill")
-                                }
-                            }
-                            if day.exercises.isEmpty {
-                                Text("休息日，好好恢复；也可以点「加动作」安排有氧。")
-                                    .foregroundStyle(.secondary)
-                            }
-                            ForEach(day.exercises) { ex in
-                                HStack(spacing: 12) {
-                                    Button { store.toggleDone(ex) } label: {
-                                        Image(systemName: store.isDone(ex) ? "checkmark.circle.fill" : "circle")
-                                            .font(.title2)
-                                            .foregroundStyle(store.isDone(ex) ? store.profile.accent.color : Color.secondary)
-                                    }
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Button {
-                                            detailExercise = ExerciseLibrary.byId(ex.libraryId)
-                                                ?? ExerciseLibrary.match(name: ex.name)
-                                        } label: {
-                                            HStack(spacing: 4) {
-                                                Text(ex.name).strikethrough(store.isDone(ex))
-                                                Image(systemName: "play.circle")
-                                                    .font(.caption).foregroundStyle(.secondary)
-                                            }
-                                        }.buttonStyle(.plain)
-                                        Text("\(ex.sets) 组 × \(ex.reps) 次\(ex.weightKg > 0 ? " · \(store.profile.displayWeight(ex.weightKg))" : "")")
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Button { editing = ex } label: { Image(systemName: "pencil") }
-                                    Button(role: .destructive) {
-                                        store.deleteExercise(dayId: day.id, exerciseId: ex.id)
-                                    } label: { Image(systemName: "trash") }
-                                }
-                                if ex.id != day.exercises.last?.id { Divider() }
-                            }
-                            Text("勾选按日期记录；重量在编辑里填，下次自动带出。")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }.glassCard().appearIn(2)
-                    }
+                    }.glassCard().appearIn(3)
                 }.padding(.horizontal, 20).padding(.bottom, 24)
             }
             .appBackground(accent: store.profile.accent.color)

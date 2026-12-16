@@ -54,11 +54,11 @@ struct TodayView: View {
     }
     private var greetingTitle: String {
         switch Calendar.current.component(.hour, from: Date()) {
-        case 5..<11: return "早上好，\n今天也要燃。"
-        case 11..<14: return "中午好，\n吃好再练。"
-        case 14..<18: return "下午好，\n状态正热。"
-        case 18..<23: return "晚上好，\n收个好尾。"
-        default: return "夜深了，\n早点休息。"
+        case 5..<11: return "早上好，今天也要燃。"
+        case 11..<14: return "中午好，吃好再练。"
+        case 14..<18: return "下午好，状态正热。"
+        case 18..<23: return "晚上好，收个好尾。"
+        default: return "夜深了，早点休息。"
         }
     }
 
@@ -67,30 +67,81 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.section) {
                     PageHeader(eyebrow: greetingEyebrow,
-                               title: greetingTitle,
-                               subtitle: "\(store.profile.goal.rawValue)进行中 · 当前 \(store.profile.displayWeight(store.latestWeightKg))，目标 \(store.profile.displayWeight(store.profile.targetKg))",
+                               title: "今日",
+                               subtitle: "\(greetingTitle) \(store.profile.goal.rawValue)进行中 · 当前 \(store.profile.displayWeight(store.latestWeightKg))，目标 \(store.profile.displayWeight(store.profile.targetKg))",
                                accent: store.profile.accent.color)
                         .appearIn(0)
 
-                    // Hero：剩余热量大数字 + 进度环
-                    HStack(spacing: 22) {
-                        ZStack {
-                            ProgressRing(progress: Double(totals.kcal) / Double(max(1, store.profile.calorieTarget)),
-                                         color: remain >= 0 ? store.profile.accent.color : Color.red)
-                            VStack(spacing: 2) {
-                                Text("\(abs(remain))")
-                                    .font(DS.TypeScale.heroNumber)
-                                    .kerning(-1).monospacedDigit()
-                                Text(remain >= 0 ? "剩余千卡" : "超出千卡")
-                                    .font(.caption).foregroundStyle(.secondary)
+                    // GYM Paper 式墨卡：今日训练（视觉锚点）+ 青柠主按钮
+                    if store.plan.indices.contains(store.todayPlanIndex) {
+                        let day = store.plan[store.todayPlanIndex]
+                        let totalSets = day.exercises.reduce(0) { $0 + $1.sets }
+                        let doneCount = day.exercises.filter { store.isDone($0) }.count
+                        VStack(alignment: .leading, spacing: 16) {
+                            HStack {
+                                Text("今日训练").font(.subheadline)
+                                    .foregroundStyle(Color.white.opacity(0.55))
+                                Spacer()
+                                Text(day.weekday).font(.subheadline)
+                                    .foregroundStyle(Color.white.opacity(0.55))
                             }
-                        }.frame(width: 150, height: 150)
-                        VStack(alignment: .leading, spacing: 14) {
-                            StatTile(value: "\(store.profile.calorieTarget)", label: "今日预算（千卡）")
-                            StatTile(value: "\(totals.kcal)", label: "已摄入（千卡）")
-                            StatTile(value: "\(max(0, store.profile.proteinTargetG - Int(totals.protein)))g",
-                                     label: "蛋白质还差", accent: store.profile.accent.color)
+                            Text(day.title)
+                                .font(DS.TypeScale.cardTitle).kerning(-0.5)
+                            HStack(alignment: .top, spacing: 18) {
+                                StatTile(value: "\(day.exercises.count)", label: "动作", onInk: true)
+                                StatTile(value: "\(totalSets)", label: "总组数", onInk: true)
+                                StatTile(value: "\(doneCount)/\(day.exercises.count)", label: "已完成", onInk: true)
+                            }
+                            if !day.exercises.isEmpty {
+                                HStack(spacing: 8) {
+                                    ForEach(Array(day.exercises.prefix(3))) { ex in
+                                        InkChip(title: ex.name)
+                                    }
+                                }
+                            }
+                            Button { selectedTab = 2 } label: {
+                                HStack(spacing: 8) {
+                                    Text(day.exercises.isEmpty ? "休息日，去看看计划" : "开始训练")
+                                    Image(systemName: "play.fill").font(.subheadline)
+                                }.frame(maxWidth: .infinity)
+                            }.buttonStyle(PrimaryButtonStyle())
+                        }.inkCard().appearIn(1)
+                    }
+
+                    // GYM Paper 式白卡：剩余热量大数字 + 宏量三列 + 记一餐
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(remain >= 0 ? "还剩" : "已超出")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                    Text("\(abs(remain))")
+                                        .font(DS.TypeScale.heroNumber)
+                                        .kerning(-1).monospacedDigit()
+                                    Text("千卡").font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text("已摄入 \(totals.kcal)")
+                                    .font(.subheadline.weight(.medium)).monospacedDigit()
+                                Text("预算 \(store.profile.calorieTarget)")
+                                    .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                            }
                         }
+                        PaperBar(ratio: Double(totals.kcal) / Double(max(1, store.profile.calorieTarget)),
+                                 color: remain >= 0 ? Color.primary : DS.Semantic.bad, height: 8)
+                        HStack(alignment: .top, spacing: 18) {
+                            MacroBar(title: "蛋白质", value: totals.protein,
+                                     target: Double(store.profile.proteinTargetG), color: DS.Semantic.protein)
+                            MacroBar(title: "碳水", value: totals.carbs,
+                                     target: Double(store.profile.carbsTargetG), color: DS.Semantic.carbs)
+                            MacroBar(title: "脂肪", value: totals.fat,
+                                     target: Double(store.profile.fatTargetG), color: DS.Semantic.fat)
+                        }
+                        Button { showAddMeal = true } label: {
+                            Text("记一餐").frame(maxWidth: .infinity)
+                        }.buttonStyle(PrimaryButtonStyle())
                     }.glassCard(cornerRadius: DS.Radius.hero, padding: 22).appearIn(1)
 
                     // Loopr 式数据瓷砖：状态色 + 小趋势，点开进详情
@@ -165,27 +216,18 @@ struct TodayView: View {
                     }.buttonStyle(.plain)
                     .glassCard(cornerRadius: 28, padding: 18).appearIn(2)
 
-                    VStack(alignment: .leading, spacing: 12) {
-                        MacroBar(title: "蛋白质", value: totals.protein,
-                                 target: Double(store.profile.proteinTargetG), color: .green)
-                        MacroBar(title: "碳水", value: totals.carbs,
-                                 target: Double(store.profile.carbsTargetG), color: .orange)
-                        MacroBar(title: "脂肪", value: totals.fat,
-                                 target: Double(store.profile.fatTargetG), color: .purple)
-                    }.glassCard().appearIn(3)
-
                     // 喝水
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("喝水 \(store.waterMlToday) / \(store.profile.waterGoalMl) ml").font(.headline)
                             ProgressView(value: min(1, Double(store.waterMlToday) / Double(max(1, store.profile.waterGoalMl))))
-                                .tint(.blue)
+                                .tint(DS.Semantic.fat)
                         }
                         Spacer()
                         Button("−250") { store.waterMlToday = max(0, store.waterMlToday - 250) }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(SecondaryButtonStyle())
                         Button("+250") { store.waterMlToday += 250 }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(SecondaryButtonStyle())
                     }.glassCard().appearIn(4)
 
                     // AI 每日建议

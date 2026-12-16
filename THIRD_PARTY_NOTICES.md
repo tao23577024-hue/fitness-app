@@ -106,10 +106,13 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ### 借鉴说明
 
-本 App 的界面设计系统借鉴了 GYM Paper 的做法：颜色、间距、圆角、
-字阶先定义成设计 token（其原项目为 Figma 变量镜像 SwiftUI tokens），
-组件只引用 token、不写死数值；大数字用等宽数字防跳动；按钮胶囊形、
-触控目标不小于 44pt。相关代码为本项目独立实现，未复制其源码与素材。
+本 App 的界面视觉语言对齐 GYM Paper 的设计（对照其仓库截图与
+DESIGN.md 提炼）：青柠绿只标记主行动、页眉青柠渐变洗色、墨色大卡、
+不透明纸白卡片、Bold Italic 标题与 Heavy Italic 等宽数字、宏量营养
+固定色（蛋白玫红/碳水橄榄/脂肪蓝）、一周日期条、设计 token 化
+（其原项目为 Figma 变量镜像 SwiftUI tokens）、触控目标不小于 44pt。
+相关代码为本项目独立实现，未复制其源码、图标与品牌资产
+（其名称与图标不在 MIT 授权范围内，本 App 使用自有名称与图标）。
 
 ## Loopr（数据瓷砖思路借鉴）
 

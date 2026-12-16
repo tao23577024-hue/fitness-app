@@ -25,20 +25,15 @@ struct ExerciseLibraryView: View {
         NavigationStack {
             VStack(spacing: 12) {
                 if onPick == nil {
-                    PageHeader(eyebrow: "Library", title: "165 个动作，\n个个有演示。",
-                               subtitle: "点开看动画演示、动作要领和常见错误。",
+                    PageHeader(eyebrow: "Library", title: "动作库",
+                               subtitle: "165 个动作，个个有演示。点开看动画、要领和常见错误。",
                                accent: store.profile.accent.color)
                         .padding(.horizontal, 20).appearIn(0)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(ExerciseLibrary.bodyParts, id: \.self) { part in
-                            Button(part) { bodyPart = part }
-                                .font(.subheadline.bold())
-                                .padding(.horizontal, 14).padding(.vertical, 8)
-                                .glassPill()
-                                .overlay(RoundedRectangle(cornerRadius: 999)
-                                    .strokeBorder(bodyPart == part ? store.profile.accent.color : Color.clear, lineWidth: 2))
+                            ChipButton(title: part, selected: bodyPart == part) { bodyPart = part }
                         }
                     }.padding(.horizontal)
                 }
@@ -64,7 +59,7 @@ struct ExerciseLibraryView: View {
                         HStack(spacing: 12) {
                             ExerciseThumb(exercise: ex)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(ex.nameZh).font(.headline)
+                                Text(ex.nameZh).font(.system(size: 18, weight: .bold).italic())
                                 Text(ex.nameEn).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                 HStack(spacing: 6) {
                                     TagChip(text: ex.bodyPart, color: store.profile.accent.color)
@@ -78,12 +73,17 @@ struct ExerciseLibraryView: View {
                                     onPick(ex); dismiss()
                                 } label: {
                                     Image(systemName: "plus.circle.fill").font(.title2)
-                                        .foregroundStyle(store.profile.accent.color)
+                                        .foregroundStyle(DS.Palette.limeDeep)
                                 }.buttonStyle(.plain)
                             }
-                        }.padding(.vertical, 4)
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .background(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .fill(DS.Palette.card))
                     }
                     .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 5, leading: 18, bottom: 5, trailing: 18))
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -109,8 +109,8 @@ struct TagChip: View {
     var body: some View {
         Text(text).font(.caption2.bold())
             .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(color.opacity(0.15), in: Capsule())
-            .foregroundStyle(color)
+            .background(DS.Palette.fill, in: Capsule())
+            .foregroundStyle(.secondary)
     }
 }
 
@@ -196,8 +196,7 @@ struct ExerciseDetailView: View {
                         Label("选这个动作", systemImage: "checkmark.circle.fill")
                             .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(store.profile.accent.color)
+                    .buttonStyle(PrimaryButtonStyle())
                 } else {
                     Button {
                         let day = store.plan[store.todayPlanIndex]
@@ -210,8 +209,7 @@ struct ExerciseDetailView: View {
                               systemImage: added ? "checkmark.circle.fill" : "plus.circle.fill")
                             .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(store.profile.accent.color)
+                    .buttonStyle(PrimaryButtonStyle())
                     .disabled(added)
                 }
 

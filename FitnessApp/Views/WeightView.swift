@@ -9,6 +9,13 @@ struct WeightView: View {
     @State private var bodyFatInput: String = ""
 
     private var sorted: [WeightEntry] { store.weights.sorted { $0.date < $1.date } }
+    /// 起始→目标进度（无起始记录时按当前/目标粗算，仅作视觉进度）
+    private var weightProgress: Double {
+        let start = sorted.first?.kg ?? store.profile.startKg
+        let target = store.profile.targetKg
+        guard abs(start - target) > 0.1 else { return 1 }
+        return min(1, max(0, (start - store.latestWeightKg) / (start - target)))
+    }
     private var changeKg: Double {
         guard let first = sorted.first, let last = sorted.last, sorted.count > 1 else { return 0 }
         return last.kg - first.kg
@@ -18,29 +25,37 @@ struct WeightView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    PageHeader(eyebrow: "Body", title: "体重在走，\n趋势说话。",
+                    PageHeader(eyebrow: "Body", title: "体重",
                                subtitle: "每天同一时间称，一周看一次趋势，别被单日波动带偏。",
                                accent: store.profile.accent.color).appearIn(0)
-                    HStack(spacing: 16) {
-                        VStack(alignment: .leading) {
-                            Text(store.profile.displayWeight(store.latestWeightKg)).font(.system(size: 36, weight: .bold, design: .rounded)).kerning(-0.8)
-                            Text("当前体重").font(.caption).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack {
+                            Text("当前体重").font(.subheadline)
+                                .foregroundStyle(Color.white.opacity(0.55))
+                            Spacer()
+                            if sorted.count > 1 {
+                                Text("\(changeKg <= 0 ? "↓" : "↑") \(String(format: "%.1f", abs(store.profile.kgToInput(changeKg))))\(store.profile.weightUnitName) · 累计")
+                                    .font(.subheadline.weight(.semibold)).monospacedDigit()
+                                    .foregroundStyle(DS.Palette.lime)
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(Capsule().fill(Color.white.opacity(0.10)))
+                            }
                         }
-                        Spacer()
-                        VStack(alignment: .leading) {
-                            Text(store.profile.displayWeight(store.profile.targetKg)).font(.title.bold())
-                            Text("目标体重").font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        VStack(alignment: .leading) {
-                            Text(String(format: "%@%.1f%@", changeKg > 0 ? "+" : "",
-                                        store.profile.kgToInput(changeKg), store.profile.weightUnitName))
-                                .font(.title.bold())
-                                .foregroundStyle(changeKg == 0 ? Color.primary :
-                                    (store.profile.goal == .loseFat) == (changeKg < 0) ? Color.green : Color.orange)
-                            Text("累计变化").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.glassCard(cornerRadius: DS.Radius.hero, padding: 22).appearIn(1)
+                        Text(store.profile.displayWeight(store.latestWeightKg))
+                            .font(DS.TypeScale.heroNumber).kerning(-1).monospacedDigit()
+                        PaperBar(ratio: weightProgress, color: DS.Palette.lime, height: 7,
+                                 trackColor: Color.white.opacity(0.16))
+                        HStack {
+                            Text("目标 \(store.profile.displayWeight(store.profile.targetKg))")
+                                .foregroundStyle(Color.white.opacity(0.55))
+                            Spacer()
+                            Text("还差 \(store.profile.displayWeight(abs(store.latestWeightKg - store.profile.targetKg)))")
+                                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                            Spacer()
+                            Text(store.profile.goal.rawValue)
+                                .foregroundStyle(Color.white.opacity(0.55))
+                        }.font(.subheadline)
+                    }.inkCard().appearIn(1)
 
                     if sorted.count >= 2 {
                         VStack(alignment: .leading, spacing: 10) {
@@ -49,11 +64,11 @@ struct WeightView: View {
                                 ForEach(sorted) { entry in
                                     LineMark(x: .value("日期", entry.date),
                                              y: .value("体重", store.profile.kgToInput(entry.kg)))
-                                        .foregroundStyle(store.profile.accent.color)
+                                        .foregroundStyle(DS.Palette.limeDeep)
                                         .interpolationMethod(.catmullRom)
                                     PointMark(x: .value("日期", entry.date),
                                               y: .value("体重", store.profile.kgToInput(entry.kg)))
-                                        .foregroundStyle(store.profile.accent.color)
+                                        .foregroundStyle(DS.Palette.limeDeep)
                                 }
                                 RuleMark(y: .value("目标", store.profile.kgToInput(store.profile.targetKg)))
                                     .foregroundStyle(.red.opacity(0.6))
@@ -87,8 +102,8 @@ struct WeightView: View {
                                 Task { try? await health.writeWeight(kg: kg) }
                             }
                         } label: {
-                            Text("保存并更新目标公式").frame(maxWidth: .infinity)
-                        }.buttonStyle(.borderedProminent)
+                            Text("保存并更新目标公式")
+                        }.buttonStyle(PrimaryButtonStyle())
                         Text("保存后档案当前体重同步更新，热量/蛋白质公式随之重算。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }.glassCard()

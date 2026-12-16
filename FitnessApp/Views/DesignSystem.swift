@@ -1,35 +1,82 @@
 import SwiftUI
 
-/// 设计系统：苹果官网式排版与质感 + GYM Paper 式 token 化
-/// （颜色/间距/圆角/字阶统一成 token，组件只引用 token 不写死数值；
-///  思路借鉴 GYM Paper 的 Figma 变量镜像 SwiftUI tokens，见 THIRD_PARTY_NOTICES）
-/// + Loopr 式数据瓷砖（状态色 + 小趋势，点开进详情）
-/// - 大标题粗体紧字距、大量留白、黑白灰 + 主题色点缀
-/// - 毛玻璃卡片（iOS 26 Liquid Glass，低版本 ultraThinMaterial 回退）
-/// - 渐变光晕背景、细腻阴影、卡片入场动画
+/// 设计系统：对齐 GYM Paper（designermetehan-coder/gym-paper，MIT）的视觉语言，
+/// 独立实现、未复制其品牌资产，署名见 THIRD_PARTY_NOTICES.md。
+/// 其招牌特征（对照仓库截图与 DESIGN.md 提炼）：
+/// - 青柠绿（lime）只标记主行动：页眉一层青柠渐变洗色向下化开到纸灰底，主按钮青柠胶囊
+/// - 墨色（ink #1C1C1E，无纯黑纯白）承载大卡与文字；卡片不透明纸白，深色无描边
+/// - 标题 SF Bold Italic、数字 SF Heavy Italic 等宽数字；标签小灰字在上、数字在下
+/// - 卡片大圆角（约 28）、内边距 20、卡间距紧凑；玻璃只给悬浮层（Tab 栏/弹层）
+/// - 宏量营养固定色：蛋白玫红、碳水橄榄、脂肪蓝；进度条细而平、无渐变无阴影
+/// Loopr 式数据瓷砖保留（状态点 + 小趋势，点开进详情），外观并入上述语言。
 
-// MARK: - 玻璃材质
+// MARK: - 调色板
+
+extension DS {
+    enum Palette {
+        /// 青柠：唯一主行动色
+        static let lime = Color(red: 0.72, green: 0.96, blue: 0.20)          // #B8F533
+        static let limeWash = Color(red: 0.84, green: 0.98, blue: 0.55)      // 页眉洗色
+        static let limeDeep = Color(red: 0.35, green: 0.55, blue: 0.05)
+        /// 墨色大卡底（深浅色一致）
+        static let ink = Color(red: 0.11, green: 0.11, blue: 0.12)           // #1C1C1E
+        static let inkSoft = Color(red: 0.16, green: 0.16, blue: 0.17)
+        /// 纸面卡片：浅色纯白、深色墨灰，不透明
+        static let card = Color(uiColor: UIColor { t in
+            t.userInterfaceStyle == .dark
+                ? UIColor(red: 0.11, green: 0.11, blue: 0.12, alpha: 1)
+                : .white
+        })
+        /// 页面纸灰底
+        static let paper = Color(uiColor: UIColor { t in
+            t.userInterfaceStyle == .dark
+                ? UIColor(red: 0.02, green: 0.03, blue: 0.01, alpha: 1)
+                : UIColor(red: 0.95, green: 0.95, blue: 0.96, alpha: 1)
+        })
+        /// 浅灰填充（图标底、次按钮、选中胶囊）
+        static let fill = Color(uiColor: UIColor { t in
+            t.userInterfaceStyle == .dark
+                ? UIColor(white: 1, alpha: 0.10)
+                : UIColor(red: 0.93, green: 0.93, blue: 0.94, alpha: 1)
+        })
+        /// 进度条轨道
+        static let track = Color(uiColor: UIColor { t in
+            t.userInterfaceStyle == .dark
+                ? UIColor(white: 1, alpha: 0.14)
+                : UIColor(red: 0.90, green: 0.90, blue: 0.91, alpha: 1)
+        })
+    }
+}
+
+// MARK: - 背景：青柠洗色页眉 → 纸灰（深色：深橄榄 → 近黑）
+
+struct AppBackgroundModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.background {
+            ZStack {
+                DS.Palette.paper
+                LinearGradient(
+                    colors: scheme == .dark
+                        ? [Color(red: 0.16, green: 0.22, blue: 0.04), .clear]
+                        : [DS.Palette.limeWash, DS.Palette.limeWash.opacity(0.35), .clear],
+                    startPoint: .top, endPoint: .bottom)
+                .frame(maxHeight: 460)
+                .frame(maxHeight: .infinity, alignment: .top)
+            }
+            .ignoresSafeArea()
+        }
+    }
+}
+
+// MARK: - 卡片：不透明纸面（玻璃只留给悬浮层）
 
 struct GlassBackground: ViewModifier {
     var cornerRadius: CGFloat = DS.Radius.card
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        } else {
-            content
-                .background {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.02)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                }
-                .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.08)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing),
-                                  lineWidth: 1))
-                .shadow(color: .black.opacity(0.07), radius: 24, y: 10)
-        }
+        content.background(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(DS.Palette.card))
     }
 }
 
@@ -40,6 +87,18 @@ struct GlassCard: ViewModifier {
         content.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(GlassBackground(cornerRadius: cornerRadius))
+    }
+}
+
+/// 墨色大卡：GYM Paper 每页的视觉锚点（今日训练 / 热量 / 体重）
+struct InkCard: ViewModifier {
+    var padding: CGFloat = 22
+    func body(content: Content) -> some View {
+        content.padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(.white)
+            .background(RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous)
+                .fill(DS.Palette.ink))
     }
 }
 
@@ -62,57 +121,43 @@ extension View {
     func glassCard(cornerRadius: CGFloat = DS.Radius.card, padding: CGFloat = DS.Space.xl) -> some View {
         modifier(GlassCard(cornerRadius: cornerRadius, padding: padding))
     }
+    func inkCard(padding: CGFloat = 22) -> some View { modifier(InkCard(padding: padding)) }
     func glassPill() -> some View { modifier(GlassBackground(cornerRadius: 999)) }
     func appearIn(_ index: Int = 0) -> some View { modifier(AppearIn(index: index)) }
-
-    /// 苹果官网式背景：系统底色 + 克制的主题色光晕（深浅色都干净）
-    func appBackground(accent: Color) -> some View {
-        background {
-            ZStack {
-                Color(.systemBackground)
-                RadialGradient(colors: [accent.opacity(0.20), .clear],
-                               center: .topLeading, startRadius: 0, endRadius: 520)
-                RadialGradient(colors: [Color.teal.opacity(0.12), .clear],
-                               center: .bottomTrailing, startRadius: 0, endRadius: 560)
-                RadialGradient(colors: [accent.opacity(0.08), .clear],
-                               center: .center, startRadius: 0, endRadius: 700)
-            }.ignoresSafeArea()
-        }
-    }
+    /// accent 参数保留兼容旧调用；背景统一青柠洗色（GYM Paper 式）
+    func appBackground(accent: Color) -> some View { modifier(AppBackgroundModifier()) }
 }
 
 // MARK: - 排版组件
 
-/// 页面大标题（苹果官网 Hero 式）：小眉题 + 大粗体紧字距 + 副题
+/// 页面标题：小灰眉题 + Bold Italic 大标题（中文以重字重呈现）+ 灰副题
 struct PageHeader: View {
     var eyebrow: String
     var title: String
     var subtitle: String? = nil
-    var accent: Color
+    var accent: Color = DS.Palette.limeDeep
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(eyebrow)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(accent)
-                .textCase(.uppercase)
-                .kerning(1.2)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
             Text(title)
                 .font(DS.TypeScale.pageTitle)
-                .kerning(-0.8)
-                .lineSpacing(2)
+                .kerning(-0.5)
+                .lineSpacing(1)
             if let subtitle {
                 Text(subtitle)
-                    .font(.body)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .padding(.top, 10)
+        .padding(.bottom, 2)
     }
 }
 
-/// 区块小标题
+/// 区块标题：GYM Paper 卡内标题式（20pt Semibold，非斜体）
 struct SectionTitle: View {
     var title: String
     var systemImage: String? = nil
@@ -121,122 +166,197 @@ struct SectionTitle: View {
             if let systemImage {
                 Image(systemName: systemImage).font(.headline)
             }
-            Text(title).font(.headline).kerning(-0.2)
+            Text(title).font(.system(size: 20, weight: .semibold)).kerning(-0.3)
         }
     }
 }
 
-/// 大数字指标块
+/// 大数字指标：小灰标签在上、Heavy Italic 数字在下（GYM Paper 数据排版）
 struct StatTile: View {
     var value: String
     var label: String
     var accent: Color = .primary
+    var onInk: Bool = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(onInk ? Color.white.opacity(0.55) : Color.secondary)
             Text(value)
                 .font(DS.TypeScale.statValue)
-                .kerning(-0.5)
-                .foregroundStyle(accent)
+                .kerning(-0.5).monospacedDigit()
+                .foregroundStyle(onInk ? Color.white : accent)
                 .lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// 精致进度环：渐变描边 + 动画
+/// 进度环：平色粗环（墨卡上青柠环），无渐变无阴影
 struct ProgressRing: View {
     var progress: Double
-    var color: Color
-    var lineWidth: CGFloat = 15
+    var color: Color = DS.Palette.lime
+    var lineWidth: CGFloat = 13
+    var trackColor: Color = DS.Palette.track
     var body: some View {
         ZStack {
-            Circle().stroke(Color.primary.opacity(0.07), lineWidth: lineWidth)
+            Circle().stroke(trackColor, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: min(1, max(0, progress)))
-                .stroke(AngularGradient(colors: [color.opacity(0.65), color, color.opacity(0.85)],
-                                        center: .center),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: color.opacity(0.35), radius: 8, y: 2)
                 .animation(.spring(response: 0.7, dampingFraction: 0.85), value: progress)
         }
     }
 }
 
-/// 营养进度条（胶囊渐变）
+/// 细平进度条（GYM Paper 式：6pt、平色、轨道浅灰）
+struct PaperBar: View {
+    var ratio: Double
+    var color: Color
+    var height: CGFloat = 6
+    var trackColor: Color = DS.Palette.track
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(trackColor)
+                Capsule().fill(color)
+                    .frame(width: max(height, geo.size.width * min(1, max(0, ratio))))
+                    .animation(.spring(response: 0.6, dampingFraction: 0.85), value: ratio)
+            }
+        }
+        .frame(height: height)
+    }
+}
+
+/// 宏量营养块：Heavy Italic 数值 / 目标、细条、灰标签在下（GYM Paper 三列式）
 struct MacroBar: View {
     var title: String
     var value: Double
     var target: Double
     var unit: String = "g"
     var color: Color
-    private var ratio: Double { target > 0 ? min(1, value / target) : 0 }
-    private var over: Bool { target > 0 && value > target }
+    private var ratio: Double { target > 0 ? value / target : 0 }
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(title).font(.subheadline.weight(.medium))
-                Spacer()
-                Text("\(Int(value.rounded())) / \(Int(target.rounded())) \(unit)")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                    .monospacedDigit()
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text("\(Int(value.rounded()))")
+                    .font(.system(size: 24, weight: .heavy).italic())
+                    .kerning(-0.5).monospacedDigit()
+                Text("/\(Int(target.rounded())) \(unit)")
+                    .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.07))
-                    Capsule()
-                        .fill(LinearGradient(colors: [(over ? Color.red : color).opacity(0.7),
-                                                      over ? Color.red : color],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .frame(width: max(8, geo.size.width * ratio))
-                        .animation(.spring(response: 0.6, dampingFraction: 0.85), value: ratio)
-                }
-            }.frame(height: 9)
+            PaperBar(ratio: ratio, color: ratio > 1 ? DS.Semantic.bad : color)
+            Text(title).font(.subheadline).foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// 主按钮（苹果式胶囊）
+/// 主按钮：青柠胶囊 + 墨色 Bold Italic 字（GYM Paper 主行动）
 struct PrimaryButtonStyle: ButtonStyle {
-    var accent: Color
+    var accent: Color = DS.Palette.lime
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
-            .foregroundStyle(.white)
-            .padding(.vertical, 14)
-            .frame(maxWidth: .infinity)
-            .background(Capsule().fill(LinearGradient(colors: [accent.opacity(0.85), accent],
-                                                      startPoint: .topLeading, endPoint: .bottomTrailing)))
-            .shadow(color: accent.opacity(0.35), radius: 14, y: 6)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .font(.system(size: 18, weight: .bold).italic())
+            .foregroundStyle(DS.Palette.ink)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: DS.minTouch)
+            .background(Capsule().fill(DS.Palette.lime))
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
-/// 快捷指令小胶囊
+/// 次按钮：浅灰胶囊 + 斜体字
+struct SecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 16, weight: .semibold).italic())
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 20).padding(.vertical, 12)
+            .frame(minHeight: DS.minTouch)
+            .background(Capsule().fill(DS.Palette.fill))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+/// 小胶囊（筛选/快捷指令）：浅灰底，选中态墨底白字
 struct ChipButton: View {
     var title: String
     var systemImage: String? = nil
-    var accent: Color
+    var accent: Color = DS.Palette.lime
+    var selected: Bool = false
     var action: () -> Void
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
                 if let systemImage { Image(systemName: systemImage).font(.caption) }
-                Text(title).font(.subheadline.weight(.medium))
+                Text(title).font(.subheadline.weight(.semibold))
             }
-            .padding(.horizontal, 14).padding(.vertical, 9)
-            .foregroundStyle(.primary)
-            .background(Capsule().fill(.ultraThinMaterial))
-            .overlay(Capsule().strokeBorder(accent.opacity(0.35), lineWidth: 1))
+            .padding(.horizontal, 15).padding(.vertical, 10)
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .background(Capsule().fill(selected ? DS.Palette.ink : DS.Palette.fill))
         }.buttonStyle(.plain)
     }
 }
 
-// MARK: - 设计 Token（GYM Paper 式：变量先行，组件只引用 token）
+/// 深色小标签（墨卡上的部位 chips）
+struct InkChip: View {
+    var title: String
+    var body: some View {
+        Text(title)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14).padding(.vertical, 7)
+            .background(Capsule().fill(Color.white.opacity(0.14)))
+    }
+}
 
-/// 全 app 唯一的设计变量来源。改风格只改这里，页面不写死数值。
+/// 一周日期条（GYM Paper Day Strip）：星期小字 + 日期圆圈，选中白底、完成绿圈
+struct WeekStrip: View {
+    struct Day: Identifiable {
+        var id: Int
+        var weekday: String
+        var dayNumber: Int
+        var done: Bool = false
+        var isToday: Bool = false
+    }
+    var days: [Day]
+    @Binding var selected: Int
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(days) { d in
+                Button { selected = d.id } label: {
+                    VStack(spacing: 7) {
+                        Text(d.weekday)
+                            .font(.subheadline.weight(selected == d.id ? .bold : .regular))
+                            .foregroundStyle(selected == d.id ? Color.primary : Color.secondary)
+                        Text("\(d.dayNumber)")
+                            .font(.system(size: 19, weight: .heavy).italic())
+                            .monospacedDigit()
+                            .foregroundStyle(.primary)
+                            .frame(width: 44, height: 44)
+                            .background(Circle().fill(selected == d.id ? DS.Palette.card : Color.clear))
+                            .overlay(Circle().strokeBorder(
+                                d.done || d.isToday ? Color(red: 0.05, green: 0.55, blue: 0.25)
+                                    : Color.primary.opacity(0.14),
+                                lineWidth: d.done || d.isToday ? 2.5 : 1.5))
+                    }
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(selected == d.id ? Color.white.opacity(0.45) : Color.clear))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+// MARK: - 设计 Token
+
 enum DS {
     enum Space {
         static let xs: CGFloat = 4
@@ -245,42 +365,46 @@ enum DS {
         static let l: CGFloat = 16
         static let xl: CGFloat = 20
         static let xxl: CGFloat = 24
-        static let section: CGFloat = 18
-        static let pageH: CGFloat = 20
+        static let section: CGFloat = 14
+        static let pageH: CGFloat = 18
     }
     enum Radius {
         static let inner: CGFloat = 16
-        static let tile: CGFloat = 24
+        static let tile: CGFloat = 26
         static let card: CGFloat = 28
-        static let hero: CGFloat = 32
+        static let hero: CGFloat = 30
         static let pill: CGFloat = 999
     }
     enum TypeScale {
-        static let pageTitle = Font.system(size: 38, weight: .bold, design: .rounded)
-        static let heroNumber = Font.system(size: 40, weight: .bold, design: .rounded)
-        static let tileValue = Font.system(size: 26, weight: .bold, design: .rounded)
-        static let statValue = Font.system(size: 28, weight: .bold, design: .rounded)
-        static let tileTitle = Font.subheadline.weight(.semibold)
+        /// Display：Bold Italic（GYM Paper 标题）
+        static let pageTitle = Font.system(size: 36, weight: .bold).italic()
+        static let cardTitle = Font.system(size: 28, weight: .bold).italic()
+        /// Number：Heavy Italic 等宽数字
+        static let heroNumber = Font.system(size: 54, weight: .heavy).italic()
+        static let tileValue = Font.system(size: 27, weight: .heavy).italic()
+        static let statValue = Font.system(size: 30, weight: .heavy).italic()
+        static let tileTitle = Font.subheadline.weight(.medium)
         static let caption = Font.caption
     }
-    /// 语义色：状态与数据类别固定映射，全 app 一致
+    /// 语义色：宏量营养按 GYM Paper 固定映射，其余克制
     enum Semantic {
-        static let good = Color.green
+        static let good = Color(red: 0.05, green: 0.60, blue: 0.28)
         static let warn = Color.orange
-        static let bad = Color.red
+        static let bad = Color(red: 0.90, green: 0.23, blue: 0.37)
         static let neutral = Color.secondary
-        static let calories = Color.orange
-        static let protein = Color.green
-        static let steps = Color.blue
-        static let sleep = Color.indigo
-        static let recovery = Color.teal
-        static let weight = Color.purple
+        static let calories = Color.primary
+        static let protein = Color(red: 0.90, green: 0.23, blue: 0.37)   // 玫红
+        static let carbs = Color(red: 0.48, green: 0.60, blue: 0.02)     // 橄榄
+        static let fat = Color(red: 0.10, green: 0.52, blue: 0.90)       // 蓝
+        static let steps = Color.primary
+        static let sleep = Color(red: 0.35, green: 0.40, blue: 0.85)
+        static let recovery = Color(red: 0.05, green: 0.60, blue: 0.28)
+        static let weight = Color.primary
     }
-    /// 触控目标最小高度（GYM Paper 同款约束：不小于 44pt）
     static let minTouch: CGFloat = 44
 }
 
-// MARK: - Loopr 式数据瓷砖
+// MARK: - Loopr 式数据瓷砖（外观并入 GYM Paper 语言）
 
 enum TileStatus {
     case good, warn, bad, neutral
@@ -302,7 +426,7 @@ enum TileStatus {
     }
 }
 
-/// 小趋势线：面积渐变 + 折线 + 末点；数据不足时画虚线占位，不编造趋势
+/// 小趋势线：平色折线 + 末点；数据不足画虚线占位，不编造
 struct Sparkline: View {
     var values: [Double]
     var color: Color
@@ -317,20 +441,12 @@ struct Sparkline: View {
                 }
                 ZStack {
                     Path { p in
-                        p.move(to: CGPoint(x: 0, y: geo.size.height))
-                        pts.forEach { p.addLine(to: $0) }
-                        p.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
-                        p.closeSubpath()
-                    }
-                    .fill(LinearGradient(colors: [color.opacity(0.28), color.opacity(0.02)],
-                                         startPoint: .top, endPoint: .bottom))
-                    Path { p in
                         p.move(to: pts[0])
                         pts.dropFirst().forEach { p.addLine(to: $0) }
                     }
-                    .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     if let last = pts.last {
-                        Circle().fill(color).frame(width: 6, height: 6).position(last)
+                        Circle().fill(color).frame(width: 7, height: 7).position(last)
                     }
                 }
             } else {
@@ -345,7 +461,7 @@ struct Sparkline: View {
     }
 }
 
-/// 数据瓷砖：图标 + 状态点 / 大数字 / 副信息 / 小趋势或进度，整块可点进详情
+/// 数据瓷砖：灰图标块 + 灰标签 / Heavy Italic 大数字 / 细条或趋势，整块可点
 struct DataTile: View {
     var title: String
     var systemImage: String
@@ -363,14 +479,13 @@ struct DataTile: View {
                 HStack(spacing: DS.Space.s) {
                     Image(systemName: systemImage)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(color)
-                        .frame(width: 30, height: 30)
-                        .background(Circle().fill(color.opacity(0.14)))
-                    Text(title).font(DS.TypeScale.tileTitle).foregroundStyle(.primary)
+                        .foregroundStyle(.primary)
+                        .frame(width: 32, height: 32)
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(DS.Palette.fill))
+                    Text(title).font(DS.TypeScale.tileTitle).foregroundStyle(.secondary)
                     Spacer()
                     Circle().fill(status.color).frame(width: 8, height: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.caption2.bold()).foregroundStyle(.tertiary)
                 }
                 Text(value)
                     .font(DS.TypeScale.tileValue).kerning(-0.5).monospacedDigit()
@@ -383,22 +498,13 @@ struct DataTile: View {
                 if spark.count >= 2 {
                     Sparkline(values: spark, color: color)
                 } else if let progress {
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.primary.opacity(0.07))
-                            Capsule()
-                                .fill(LinearGradient(colors: [color.opacity(0.65), color],
-                                                     startPoint: .leading, endPoint: .trailing))
-                                .frame(width: max(8, geo.size.width * min(1, max(0, progress))))
-                        }
-                    }
-                    .frame(height: 8)
-                    .padding(.vertical, 11)
+                    PaperBar(ratio: progress, color: color == .primary ? DS.Palette.ink : color)
+                        .padding(.vertical, 12)
                 } else {
                     Sparkline(values: [], color: color)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 152, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
             .glassCard(cornerRadius: DS.Radius.tile, padding: DS.Space.l)
         }
         .buttonStyle(.plain)

@@ -68,7 +68,7 @@ struct AddMealView: View {
                         Text("确认入账").font(.headline)
                             .frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .buttonStyle(PrimaryButtonStyle())
                     .disabled(kcal <= 0)
                 }.padding()
             }
@@ -168,7 +168,7 @@ struct AddMealView: View {
             Task { await runEstimate(image: image) }
         } label: {
             if estimating { ProgressView() } else { Text("开始估算") }
-        }.buttonStyle(.borderedProminent).disabled(estimating)
+        }.buttonStyle(PrimaryButtonStyle()).disabled(estimating)
     }
 
     private var confirmSection: some View {

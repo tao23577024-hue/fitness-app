@@ -52,7 +52,7 @@ enum AccentTheme: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var color: Color {
         switch self {
-        case .green: return .green
+        case .green: return DS.Palette.lime
         case .orange: return .orange
         case .blue: return .blue
         case .purple: return .purple
