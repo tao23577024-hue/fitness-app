@@ -65,7 +65,7 @@ struct MacroBar: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             ProgressView(value: min(1, target > 0 ? value / target : 0))
-                .tint(value > target && target > 0 ? .red : color)
+                .tint(value > target && target > 0 ? Color.red : color)
         }
     }
 }

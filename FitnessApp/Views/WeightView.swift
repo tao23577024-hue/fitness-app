@@ -33,8 +33,8 @@ struct WeightView: View {
                             Text(String(format: "%@%.1f%@", changeKg > 0 ? "+" : "",
                                         store.profile.kgToInput(changeKg), store.profile.weightUnitName))
                                 .font(.title.bold())
-                                .foregroundStyle(changeKg == 0 ? .primary :
-                                    (store.profile.goal == .loseFat) == (changeKg < 0) ? .green : .orange)
+                                .foregroundStyle(changeKg == 0 ? Color.primary :
+                                    (store.profile.goal == .loseFat) == (changeKg < 0) ? Color.green : Color.orange)
                             Text("累计变化").font(.caption).foregroundStyle(.secondary)
                         }
                     }.glassCard()

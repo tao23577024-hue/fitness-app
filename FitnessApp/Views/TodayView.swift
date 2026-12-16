@@ -23,7 +23,7 @@ struct TodayView: View {
                             Circle().stroke(.secondary.opacity(0.2), lineWidth: 14)
                             Circle()
                                 .trim(from: 0, to: min(1, Double(totals.kcal) / Double(max(1, store.profile.calorieTarget))))
-                                .stroke(remain >= 0 ? store.profile.accent.color : .red,
+                                .stroke(remain >= 0 ? store.profile.accent.color : Color.red,
                                         style: StrokeStyle(lineWidth: 14, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                             VStack {

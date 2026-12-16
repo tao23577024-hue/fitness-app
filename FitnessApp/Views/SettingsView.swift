@@ -65,7 +65,7 @@ struct SettingsView: View {
                             Button { store.profile.accent = theme } label: {
                                 Circle().fill(theme.color).frame(width: 36, height: 36)
                                     .overlay(Circle().strokeBorder(
-                                        store.profile.accent == theme ? Color.primary : .clear, lineWidth: 3))
+                                        store.profile.accent == theme ? Color.primary : Color.clear, lineWidth: 3))
                             }.buttonStyle(.plain)
                             .accessibilityLabel(theme.rawValue)
                         }

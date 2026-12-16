@@ -38,7 +38,7 @@ struct TrainingView: View {
                                 }
                                 .glassPill()
                                 .overlay(RoundedRectangle(cornerRadius: 999)
-                                    .strokeBorder(selectedDay == idx ? store.profile.accent.color : .clear, lineWidth: 2))
+                                    .strokeBorder(selectedDay == idx ? store.profile.accent.color : Color.clear, lineWidth: 2))
                             }
                         }.padding(.horizontal, 2)
                     }
@@ -62,7 +62,7 @@ struct TrainingView: View {
                                     Button { store.toggleDone(ex) } label: {
                                         Image(systemName: store.isDone(ex) ? "checkmark.circle.fill" : "circle")
                                             .font(.title2)
-                                            .foregroundStyle(store.isDone(ex) ? store.profile.accent.color : .secondary)
+                                            .foregroundStyle(store.isDone(ex) ? store.profile.accent.color : Color.secondary)
                                     }
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(ex.name)
