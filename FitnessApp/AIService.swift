@@ -204,13 +204,36 @@ final class AIService: ObservableObject {
     // MARK: 拍照 + 文字 / 纯文字估算
 
     func estimate(text: String, imageData: Data?) async throws -> MealEstimate {
-        guard isConfigured else { return Self.localEstimate(text: text) }
-        let prompt = """
-        你是营养估算助手。根据\(imageData == nil ? "文字描述" : "照片和文字描述")估算这一餐的总营养。
-        描述：\(text.isEmpty ? "（无文字描述，只看照片）" : text)
-        只返回一个 JSON 对象，不要解释、不要 markdown：
-        {"name":"简短餐名","kcal":整数千卡,"protein":蛋白质克,"carbs":碳水克,"fat":脂肪克,"note":"一句话依据"}
-        """
+        let supplement = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isConfigured else { return Self.localEstimate(text: supplement) }
+        // 图文搭配：图片与文字放在同一条多模态消息里（image_url 在前、text 在后，
+        // 硅基/百炼/智谱/DeepSeek/自定义 OpenAI 兼容接口共用此格式）。
+        // 文字补充优先修正照片看不出的分量与做法，冲突时以文字为准。
+        let prompt: String
+        if imageData != nil && !supplement.isEmpty {
+            prompt = """
+            你是营养估算助手。结合照片和用户的文字补充，估算这一餐实际吃掉的总营养。
+            先从照片识别食材和大致份量，再用文字补充修正：分量（如半碗、只吃一半）、
+            做法与去留（如去皮、少油、汤没喝、没吃完）以文字补充为准，
+            与照片判断冲突时也以文字补充为准，不要把补充里说没吃/去掉的部分计入。
+            用户文字补充：\(supplement)
+            只返回一个 JSON 对象，不要解释、不要 markdown：
+            {"name":"简短餐名","kcal":整数千卡,"protein":蛋白质克,"carbs":碳水克,"fat":脂肪克,"note":"一句话依据，并说明按文字补充修正了什么"}
+            """
+        } else if imageData != nil {
+            prompt = """
+            你是营养估算助手。根据照片估算这一餐的总营养（用户无文字补充，只看照片）。
+            只返回一个 JSON 对象，不要解释、不要 markdown：
+            {"name":"简短餐名","kcal":整数千卡,"protein":蛋白质克,"carbs":碳水克,"fat":脂肪克,"note":"一句话依据"}
+            """
+        } else {
+            prompt = """
+            你是营养估算助手。根据文字描述估算这一餐的总营养。
+            描述：\(supplement)
+            只返回一个 JSON 对象，不要解释、不要 markdown：
+            {"name":"简短餐名","kcal":整数千卡,"protein":蛋白质克,"carbs":碳水克,"fat":脂肪克,"note":"一句话依据"}
+            """
+        }
         func makeContent(maxSide: CGFloat) -> [[String: Any]] {
             var content: [[String: Any]] = []
             // 图片放前面：智谱 GLM 视觉等接口对 image_url 在 text 之前的顺序兼容更好

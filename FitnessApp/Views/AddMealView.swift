@@ -30,8 +30,9 @@ struct AddMealView: View {
     @State private var selectedFood: FoodItem?
     @State private var grams = 150.0
 
-    // 文字 / 拍照
+    // 文字 / 拍照（拍照补充说明独立存放，可与照片一起发给视觉模型）
     @State private var descText = ""
+    @State private var photoNote = ""
     @State private var photoItem: PhotosPickerItem?
     @State private var photoData: Data?
     @State private var showCamera = false
@@ -136,7 +137,7 @@ struct AddMealView: View {
             TextEditor(text: $descText).frame(minHeight: 90)
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.secondary.opacity(0.3)))
             Text("例：一碗米饭、一块鸡胸肉、一个鸡蛋、一盘青菜").font(.footnote).foregroundStyle(.secondary)
-            estimateButton(image: nil)
+            estimateButton(image: nil, text: descText, title: "开始估算", disabled: false)
         }.glassCard()
     }
 
@@ -154,21 +155,43 @@ struct AddMealView: View {
                     Label("拍照", systemImage: "camera")
                 }.buttonStyle(.bordered)
             }
-            TextField("补充说明（可选，如：米饭半碗、少油）", text: $descText)
-                .textFieldStyle(.roundedBorder)
-            Text(ai.isConfigured ? "照片会发送到你配置的 AI 接口估算，并随这餐存档在本机。"
-                                 : "未配置 AI 接口：将按补充说明做本地粗估，照片随餐存档。配置视觉模型后可真正看图估算。")
+            VStack(alignment: .leading, spacing: 6) {
+                Label("文字补充（可选，和照片一起发给 AI）", systemImage: "text.bubble")
+                    .font(.subheadline.weight(.semibold))
+                ZStack(alignment: .topLeading) {
+                    TextEditor(text: $photoNote).frame(minHeight: 72)
+                        .overlay(RoundedRectangle(cornerRadius: 10)
+                            .strokeBorder(.secondary.opacity(0.3)))
+                    if photoNote.isEmpty {
+                        Text("例：米饭只吃半碗、鸡腿去皮、青菜少油、汤没喝")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .padding(.horizontal, 8).padding(.vertical, 10)
+                            .allowsHitTesting(false)
+                    }
+                }
+                Text("照片看不出的分量、做法、实际吃掉多少，写在这里，AI 会按文字修正估算。")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Text(ai.isConfigured ? "照片和文字补充会一起发送到你配置的 AI 接口估算，照片随这餐存档在本机。"
+                                 : "未配置 AI 接口：将按文字补充做本地粗估，照片随餐存档。配置视觉模型后可真正看图估算。")
                 .font(.footnote).foregroundStyle(.secondary)
-            estimateButton(image: photoData)
+            if photoData == nil {
+                Text("先选照片或拍照，再点估算；只想用文字估算可切到「文字估算」。")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            estimateButton(image: photoData, text: photoNote,
+                           title: photoNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                               ? "只看照片估算" : "照片 + 文字一起估算",
+                           disabled: photoData == nil)
         }.glassCard()
     }
 
-    private func estimateButton(image: Data?) -> some View {
+    private func estimateButton(image: Data?, text: String, title: String, disabled: Bool) -> some View {
         Button {
-            Task { await runEstimate(image: image) }
+            Task { await runEstimate(image: image, text: text) }
         } label: {
-            if estimating { ProgressView() } else { Text("开始估算") }
-        }.buttonStyle(PrimaryButtonStyle()).disabled(estimating)
+            if estimating { ProgressView() } else { Text(title) }
+        }.buttonStyle(PrimaryButtonStyle()).disabled(estimating || disabled)
     }
 
     private var confirmSection: some View {
@@ -208,16 +231,16 @@ struct AddMealView: View {
         note = "按食物库每100g数据 × \(Int(grams))g 计算"
     }
 
-    private func runEstimate(image: Data?) async {
+    private func runEstimate(image: Data?, text: String) async {
         estimating = true; errorText = ""
         do {
-            let est = try await ai.estimate(text: descText, imageData: image)
+            let est = try await ai.estimate(text: text, imageData: image)
             name = est.name; kcal = est.kcal
             protein = est.proteinG; carbs = est.carbsG; fat = est.fatG
             note = (est.isLocalEstimate ? "" : "AI 估算：") + est.note
         } catch {
             // 接口失败时本地兜底，不让记录中断
-            let est = AIService.localEstimate(text: descText)
+            let est = AIService.localEstimate(text: text)
             name = est.name; kcal = est.kcal
             protein = est.proteinG; carbs = est.carbsG; fat = est.fatG
             note = est.note
@@ -237,10 +260,14 @@ struct AddMealView: View {
     }
 
     private func save() {
+        let supplement = photoNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        let finalNote = (mode == .photo && !supplement.isEmpty)
+            ? (note.isEmpty ? "补充：\(supplement)" : "\(note)（补充：\(supplement)）")
+            : note
         let meal = MealEntry(date: Date(), type: mealType,
                              name: name.isEmpty ? mealType.rawValue : name,
                              kcal: kcal, proteinG: protein, carbsG: carbs, fatG: fat,
-                             note: note, photoData: mode == .photo ? photoData : nil)
+                             note: finalNote, photoData: mode == .photo ? photoData : nil)
         store.addMeal(meal)
         if health.authorized {
             Task {
