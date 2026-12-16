@@ -66,6 +66,87 @@ struct SettingsView: View {
                             value: $store.profile.stepGoal, in: 1000...30000, step: 1000)
                 }
 
+                Section("定制化") {
+                    // 主题配色
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("主题配色").font(.subheadline.weight(.semibold))
+                        HStack(spacing: 12) {
+                            ForEach([("lime", "青柠", Color(red: 0.72, green: 0.96, blue: 0.20)),
+                                     ("ocean", "海洋", Color(red: 0.15, green: 0.75, blue: 0.95)),
+                                     ("sunset", "日落", Color(red: 1.00, green: 0.55, blue: 0.25)),
+                                     ("grape", "葡萄", Color(red: 0.62, green: 0.45, blue: 1.00)),
+                                     ("mono", "黑白", Color(red: 0.35, green: 0.35, blue: 0.37))],
+                                    id: \.0) { theme in
+                                Button { store.customization.theme = theme.0 } label: {
+                                    VStack(spacing: 4) {
+                                        Circle().fill(theme.2).frame(width: 36, height: 36)
+                                            .overlay(Circle().strokeBorder(
+                                                store.customization.theme == theme.0
+                                                    ? Color.primary : Color.clear, lineWidth: 3))
+                                        Text(theme.1).font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    Picker("外观", selection: $store.customization.appearance) {
+                        Text("跟随系统").tag("system")
+                        Text("浅色").tag("light")
+                        Text("深色").tag("dark")
+                    }.pickerStyle(.segmented)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("液态玻璃透明度")
+                            Spacer()
+                            Text("\(Int(store.customization.glassOpacity * 100))%")
+                                .foregroundStyle(.secondary).monospacedDigit()
+                        }
+                        Slider(value: $store.customization.glassOpacity, in: 0...1)
+                        Text("越小越透，卡片与底部选项栏实时变化。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Picker("数据瓷砖尺寸", selection: $store.customization.tileSize) {
+                        Text("小（三列）").tag("small")
+                        Text("中（两列）").tag("medium")
+                        Text("大（一列）").tag("large")
+                    }.pickerStyle(.segmented)
+                    Picker("卡片尺寸", selection: $store.customization.cardSize) {
+                        Text("紧凑").tag("compact")
+                        Text("标准").tag("regular")
+                        Text("大").tag("large")
+                    }.pickerStyle(.segmented)
+                }
+
+                Section {
+                    ForEach(store.customization.cardOrder, id: \.self) { key in
+                        HStack {
+                            Text(TodayView.cardNames.first { $0.key == key }?.name ?? key)
+                            Spacer()
+                            Toggle("", isOn: Binding(
+                                get: { !store.customization.hiddenCards.contains(key) },
+                                set: { show in
+                                    if show {
+                                        store.customization.hiddenCards.removeAll { $0 == key }
+                                    } else if !store.customization.hiddenCards.contains(key) {
+                                        store.customization.hiddenCards.append(key)
+                                    }
+                                })).labelsHidden()
+                        }
+                    }
+                    .onMove { from, to in
+                        store.customization.cardOrder.move(fromOffsets: from, toOffset: to)
+                    }
+                } header: {
+                    HStack {
+                        Text("今日页卡片排序与显隐")
+                        Spacer()
+                        EditButton().font(.subheadline)
+                    }
+                } footer: {
+                    Text("点「编辑」后拖动排序，开关控制显示；全部保存在本机。")
+                }
+
                 Section("外观与单位") {
                     HStack(spacing: 14) {
                         ForEach(AccentTheme.allCases) { theme in

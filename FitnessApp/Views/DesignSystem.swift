@@ -14,10 +14,38 @@ import SwiftUI
 
 extension DS {
     enum Palette {
-        /// 青柠：唯一主行动色
-        static let lime = Color(red: 0.72, green: 0.96, blue: 0.20)          // #B8F533
-        static let limeWash = Color(red: 0.84, green: 0.98, blue: 0.55)      // 页眉洗色
-        static let limeDeep = Color(red: 0.35, green: 0.55, blue: 0.05)
+        /// 当前主题（设置里可调，UserDefaults 实时读取；默认青柠 GYM Paper）
+        static var theme: String { UserDefaults.standard.string(forKey: "ui.theme") ?? "lime" }
+        /// 主行动色（随主题）
+        static var lime: Color {
+            switch theme {
+            case "ocean": return Color(red: 0.15, green: 0.75, blue: 0.95)
+            case "sunset": return Color(red: 1.00, green: 0.55, blue: 0.25)
+            case "grape": return Color(red: 0.62, green: 0.45, blue: 1.00)
+            case "mono": return Color(red: 0.92, green: 0.92, blue: 0.93)
+            default: return Color(red: 0.72, green: 0.96, blue: 0.20)       // #B8F533
+            }
+        }
+        /// 页眉洗色（随主题）
+        static var limeWash: Color {
+            switch theme {
+            case "ocean": return Color(red: 0.65, green: 0.90, blue: 1.00)
+            case "sunset": return Color(red: 1.00, green: 0.82, blue: 0.62)
+            case "grape": return Color(red: 0.85, green: 0.78, blue: 1.00)
+            case "mono": return Color(red: 0.90, green: 0.90, blue: 0.91)
+            default: return Color(red: 0.84, green: 0.98, blue: 0.55)
+            }
+        }
+        /// 深色版主色（浅底上的文字/图标，随主题）
+        static var limeDeep: Color {
+            switch theme {
+            case "ocean": return Color(red: 0.02, green: 0.45, blue: 0.70)
+            case "sunset": return Color(red: 0.85, green: 0.35, blue: 0.05)
+            case "grape": return Color(red: 0.42, green: 0.25, blue: 0.85)
+            case "mono": return Color(red: 0.25, green: 0.25, blue: 0.27)
+            default: return Color(red: 0.35, green: 0.55, blue: 0.05)
+            }
+        }
         /// 墨色大卡底（深浅色一致）
         static let ink = Color(red: 0.11, green: 0.11, blue: 0.12)           // #1C1C1E
         static let inkSoft = Color(red: 0.16, green: 0.16, blue: 0.17)
@@ -73,10 +101,16 @@ struct AppBackgroundModifier: ViewModifier {
 
 struct GlassBackground: ViewModifier {
     var cornerRadius: CGFloat = DS.Radius.card
+    @AppStorage("ui.glassOpacity") private var glassOpacity: Double = 1.0
     func body(content: Content) -> some View {
-        content.background(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(DS.Palette.card))
+        content.background {
+            ZStack {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(DS.Palette.card.opacity(0.55 + 0.45 * min(1, max(0, glassOpacity))))
+            }
+        }
     }
 }
 
@@ -471,6 +505,7 @@ struct DataTile: View {
     var status: TileStatus = .neutral
     var progress: Double? = nil
     var spark: [Double] = []
+    var minHeight: CGFloat = 150
     var action: () -> Void
 
     var body: some View {
@@ -504,7 +539,7 @@ struct DataTile: View {
                     Sparkline(values: [], color: color)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
             .glassCard(cornerRadius: DS.Radius.tile, padding: DS.Space.l)
         }
         .buttonStyle(.plain)

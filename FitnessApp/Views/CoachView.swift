@@ -11,9 +11,16 @@ struct CoachPlanExercise: Codable {
     var reps: Int = 12
 }
 
+/// 整周计划中的一天（dayIndex：周一=0 … 周日=6）
+struct CoachPlanDay: Codable {
+    var dayIndex: Int
+    var title: String
+    var exercises: [CoachPlanExercise] = []
+}
+
 struct CoachAction: Codable, Identifiable {
     var id = UUID()
-    var kind: String            // log_meal / add_exercise / set_targets / log_weight / set_today_plan
+    var kind: String            // log_meal / add_exercise / set_targets / log_weight / set_today_plan / set_week_plan / update_exercise
     var title: String
     var detail: String
     var name: String? = nil
@@ -29,6 +36,9 @@ struct CoachAction: Codable, Identifiable {
     var weightKg: Double? = nil
     var planTitle: String? = nil
     var exercises: [CoachPlanExercise]? = nil
+    var weekDays: [CoachPlanDay]? = nil
+    /// 指定日期（周一=0…周日=6），nil = 今天
+    var dayIndex: Int? = nil
 }
 
 struct CoachMessage: Codable, Identifiable {
@@ -58,6 +68,7 @@ struct CoachView: View {
         ("今天吃什么", "fork.knife"),
         ("我蛋白够吗", "bolt.fill"),
         ("帮我安排今天训练", "dumbbell.fill"),
+        ("帮我排一周计划", "calendar"),
         ("还能吃多少", "flame.fill"),
         ("记录体重", "scalemass.fill"),
         ("看看我的进度", "chart.line.uptrend.xyaxis")
@@ -99,6 +110,12 @@ struct CoachView: View {
                     .accessibilityLabel("清空对话")
                 }
             }
+            .onChange(of: inputFocused) { _, focused in
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                    store.keyboardUp = focused
+                }
+            }
+            .onDisappear { store.keyboardUp = false }
             .onAppear {
                 loadHistory()
                 if messages.isEmpty { seedGreeting() }
@@ -194,7 +211,8 @@ struct CoachView: View {
                         execute(action)
                         setActionState(msg.id, "done")
                     } label: {
-                        Text("确认执行").frame(maxWidth: .infinity)
+                        Text(action.kind == "set_week_plan" ? "一键应用整周" : "确认执行")
+                            .frame(maxWidth: .infinity)
                     }.buttonStyle(PrimaryButtonStyle(accent: accent))
                     Button("取消") { setActionState(msg.id, "cancelled") }
                         .buttonStyle(.bordered)
@@ -350,6 +368,8 @@ struct CoachView: View {
         今日餐食：\(meals.isEmpty ? "还没记录" : meals)。
         今日训练（\(day?.weekday ?? "")·\(day?.title ?? "")）：\(exText.isEmpty ? "休息日" : exText)；分化：\(p.split.rawValue)。
         健康数据：步数\(health.snapshot.steps)/\(p.stepGoal)，活动消耗\(health.snapshot.activeKcal)千卡，静息心率\(health.snapshot.restingHeartRate)，睡眠\(String(format: "%.1f", health.snapshot.sleepHours))小时。
+        整周训练日程（调整计划前先读这里）：
+        \(store.weekScheduleSummary)
         """
     }
 
@@ -365,7 +385,11 @@ struct CoachView: View {
         ACTION_JSON: {"type":"set_targets","kcal":整数或null,"protein":整数或null}
         ACTION_JSON: {"type":"log_weight","kg":公斤数}
         ACTION_JSON: {"type":"set_today_plan","title":"今日训练名","exercises":[{"name":"动作名","sets":4,"reps":12}]}
-        规则：一次最多一个 ACTION_JSON；只是咨询/聊天时不要输出；记餐时根据描述估算营养；体重若用户说的是斤，先除以2换成kg；安排训练时结合今日已有计划和恢复情况，动作从常见健身动作里选。
+        ACTION_JSON: {"type":"set_week_plan","days":[{"dayIndex":0,"title":"推（胸肩三头）","exercises":[{"name":"卧推","sets":4,"reps":10}]},{"dayIndex":1,"title":"拉（背二头）","exercises":[...]}]}
+        ACTION_JSON: {"type":"add_exercise","name":"动作名","sets":组数,"reps":次数,"dayIndex":0}
+        ACTION_JSON: {"type":"update_exercise","name":"已有动作名","sets":新组数或null,"reps":新次数或null,"dayIndex":0}
+        规则：一次最多一个 ACTION_JSON；只是咨询/聊天时不要输出；记餐时根据描述估算营养；体重若用户说的是斤，先除以2换成kg。
+        训练日程权限：dayIndex 周一=0…周日=6。用户要排一周/整周计划时用 set_week_plan 给出 7 天（休息日 exercises 为空数组、title 写休息），确认后整周写入训练日程；只改某天用 set_today_plan 或带 dayIndex 的 add_exercise；改已有动作组数次数用 update_exercise。排计划前先看整周日程，避免连续两天练同一肌群，结合恢复情况。
         """
     }
 
@@ -408,9 +432,45 @@ struct CoachView: View {
         case "add_exercise":
             guard let name = obj["name"] as? String, !name.isEmpty else { return nil }
             let sets = Int(num(obj, "sets") ?? 4), reps = Int(num(obj, "reps") ?? 12)
-            return CoachAction(kind: type, title: "加入今日训练",
+            let dayIndex = num(obj, "dayIndex").map(Int.init)
+            let dayName = dayIndex.flatMap { store.plan.indices.contains($0) ? store.plan[$0].weekday : nil } ?? "今日"
+            return CoachAction(kind: type, title: "加入\(dayName)训练",
                                detail: "\(name) · \(sets) 组 × \(reps) 次",
-                               name: name, sets: sets, reps: reps)
+                               name: name, sets: sets, reps: reps, dayIndex: dayIndex)
+        case "update_exercise":
+            guard let name = obj["name"] as? String, !name.isEmpty else { return nil }
+            let sets = num(obj, "sets").map(Int.init)
+            let reps = num(obj, "reps").map(Int.init)
+            guard sets != nil || reps != nil else { return nil }
+            let dayIndex = num(obj, "dayIndex").map(Int.init) ?? store.todayPlanIndex
+            let dayName = store.plan.indices.contains(dayIndex) ? store.plan[dayIndex].weekday : "今日"
+            var parts: [String] = []
+            if let sets { parts.append("\(sets) 组") }
+            if let reps { parts.append("\(reps) 次") }
+            return CoachAction(kind: type, title: "调整\(dayName)动作",
+                               detail: "\(name) 改为 " + parts.joined(separator: " × "),
+                               name: name, sets: sets, reps: reps, dayIndex: dayIndex)
+        case "set_week_plan":
+            guard let list = obj["days"] as? [[String: Any]], !list.isEmpty else { return nil }
+            let days: [CoachPlanDay] = list.compactMap { item in
+                guard let idx = num(item, "dayIndex").map(Int.init), (0...6).contains(idx) else { return nil }
+                let title = (item["title"] as? String) ?? "训练"
+                let exs = (item["exercises"] as? [[String: Any]] ?? []).compactMap { e -> CoachPlanExercise? in
+                    guard let name = e["name"] as? String, !name.isEmpty else { return nil }
+                    return CoachPlanExercise(name: name,
+                                             sets: Int(num(e, "sets") ?? 4),
+                                             reps: Int(num(e, "reps") ?? 12))
+                }
+                return CoachPlanDay(dayIndex: idx, title: title, exercises: exs)
+            }
+            guard !days.isEmpty else { return nil }
+            let detail = days.sorted { $0.dayIndex < $1.dayIndex }.map { d in
+                let weekday = store.plan.indices.contains(d.dayIndex) ? store.plan[d.dayIndex].weekday : "周\(d.dayIndex + 1)"
+                let ex = d.exercises.isEmpty ? "休息"
+                    : d.exercises.map { "\($0.name)\($0.sets)x\($0.reps)" }.joined(separator: "、")
+                return "\(weekday)·\(d.title)：\(ex)"
+            }.joined(separator: "\n") + "\n（确认后整周写入训练日程，覆盖对应日期）"
+            return CoachAction(kind: type, title: "整周训练计划", detail: detail, weekDays: days)
         case "set_targets":
             let kcal = num(obj, "kcal").map(Int.init)
             let protein = num(obj, "protein").map(Int.init)
@@ -511,6 +571,39 @@ struct CoachView: View {
                                          detail: "热量目标改为 \(value) 千卡", targetKcal: value))
             }
         }
+        // 整周计划（本地规则：按当前分化模板排一周）
+        if (text.contains("一周") || text.contains("整周") || text.contains("这周") || text.contains("下周"))
+            && (text.contains("计划") || text.contains("安排") || text.contains("排") || text.contains("练")) {
+            let template = DefaultPlans.plan(for: p.split)
+            let days = template.enumerated().map { idx, day in
+                CoachPlanDay(dayIndex: idx, title: day.title,
+                             exercises: day.exercises.map {
+                                 CoachPlanExercise(name: $0.name, sets: $0.sets, reps: $0.reps)
+                             })
+            }
+            let detail = template.map { day in
+                let ex = day.exercises.isEmpty ? "休息"
+                    : day.exercises.map { "\($0.name)\($0.sets)x\($0.reps)" }.joined(separator: "、")
+                return "\(day.weekday)·\(day.title)：\(ex)"
+            }.joined(separator: "\n") + "\n（确认后整周写入训练日程，覆盖对应日期）"
+            return coach("按你的「\(p.split.rawValue)」分化给你排了一整周，确认后一键写入日程，训练页按日期就能看。想换分化或微调某天，直接跟我说。",
+                         CoachAction(kind: "set_week_plan", title: "整周训练计划（\(p.split.rawValue)）",
+                                     detail: detail, weekDays: days))
+        }
+        // 调整已有动作组数/次数（本地规则：「卧推改成5组8次」）
+        if text.contains("改成") || text.contains("调整") {
+            if let lib = ExerciseLibrary.all.first(where: { text.contains($0.nameZh) }) {
+                let numbers = text.components(separatedBy: CharacterSet.decimalDigits.inverted)
+                    .compactMap { Int($0) }
+                if numbers.count >= 2 {
+                    return coach("把今天的「\(lib.nameZh)」改成 \(numbers[0]) 组 × \(numbers[1]) 次，确认一下。",
+                                 CoachAction(kind: "update_exercise", title: "调整今日动作",
+                                             detail: "\(lib.nameZh) 改为 \(numbers[0]) 组 × \(numbers[1]) 次",
+                                             name: lib.nameZh, sets: numbers[0], reps: numbers[1],
+                                             dayIndex: store.todayPlanIndex))
+                }
+            }
+        }
         // 安排训练
         if text.contains("安排") || text.contains("今天练") || text.contains("练什么") {
             let day = store.plan.indices.contains(store.todayPlanIndex)
@@ -598,9 +691,10 @@ struct CoachView: View {
                 }
             }
         case "add_exercise":
-            guard store.plan.indices.contains(store.todayPlanIndex) else { return }
+            let idx = action.dayIndex ?? store.todayPlanIndex
+            guard store.plan.indices.contains(idx) else { return }
             let name = action.name ?? "新动作"
-            store.addExercise(dayId: store.plan[store.todayPlanIndex].id,
+            store.addExercise(dayId: store.plan[idx].id,
                               exercise: Exercise(name: name,
                                                  sets: action.sets ?? 4,
                                                  reps: action.reps ?? 12,
@@ -621,6 +715,19 @@ struct CoachView: View {
                 Exercise(name: $0.name, sets: $0.sets, reps: $0.reps,
                          libraryId: ExerciseLibrary.match(name: $0.name)?.id)
             }
+        case "update_exercise":
+            guard let name = action.name else { return }
+            store.adjustExercise(dayIndex: action.dayIndex ?? store.todayPlanIndex,
+                                 name: name, sets: action.sets, reps: action.reps)
+        case "set_week_plan":
+            guard let days = action.weekDays else { return }
+            store.applyWeekPlan(days.map { d in
+                (index: d.dayIndex, title: d.title,
+                 exercises: d.exercises.map {
+                     Exercise(name: $0.name, sets: $0.sets, reps: $0.reps,
+                              libraryId: ExerciseLibrary.match(name: $0.name)?.id)
+                 })
+            })
         default:
             break
         }

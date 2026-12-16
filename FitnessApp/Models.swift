@@ -289,3 +289,44 @@ enum DefaultPlans {
         }
     }
 }
+
+// MARK: - 界面定制（主题/外观/玻璃透明度/今日卡片排序显隐尺寸，本地持久化）
+
+struct AppCustomization: Codable, Equatable {
+    /// 主题配色：lime 青柠（GYM Paper）/ ocean 海洋 / sunset 日落 / grape 葡萄 / mono 黑白
+    var theme: String = "lime"
+    /// 外观：system 跟随系统 / light 浅色 / dark 深色
+    var appearance: String = "system"
+    /// 液态玻璃透明度 0（最透）…1（最实），实时生效
+    var glassOpacity: Double = 1.0
+    /// 今日页卡片顺序（key 见 TodayView.CardKind）
+    var cardOrder: [String] = ["workout", "calories", "tiles", "coach", "water", "advice", "health", "meals"]
+    /// 今日页隐藏的卡片 key
+    var hiddenCards: [String] = []
+    /// 数据瓷砖尺寸：small 三列 / medium 两列 / large 一列
+    var tileSize: String = "medium"
+    /// 卡片尺寸：compact 紧凑 / regular 标准 / large 大
+    var cardSize: String = "regular"
+
+    var cardPadding: CGFloat {
+        switch cardSize {
+        case "compact": return 14
+        case "large": return 26
+        default: return 20
+        }
+    }
+    var tileColumns: Int {
+        switch tileSize {
+        case "small": return 3
+        case "large": return 1
+        default: return 2
+        }
+    }
+    var tileMinHeight: CGFloat {
+        switch tileSize {
+        case "small": return 118
+        case "large": return 168
+        default: return 150
+        }
+    }
+}

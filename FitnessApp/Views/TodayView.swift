@@ -72,6 +72,40 @@ struct TodayView: View {
                                accent: store.profile.accent.color)
                         .appearIn(0)
 
+                    // 定制化卡片：顺序/显隐/尺寸在设置里调，本地持久化
+                    ForEach(visibleCardKeys, id: \.self) { key in
+                        cardView(key)
+                    }
+                }.padding(.horizontal, DS.Space.pageH).padding(.bottom, DS.Space.xxl)
+            }
+            .appBackground(accent: store.profile.accent.color)
+            .navigationTitle("今日")
+            .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showAddMeal) { AddMealView() }
+            .sheet(item: $openTile) { kind in tileDetail(kind) }
+            .task { if advice.isEmpty { await loadAdvice() } }
+        }
+    }
+
+
+
+    /// 今日页卡片 key -> 中文名（设置里排序/显隐用）
+    static let cardNames: [(key: String, name: String)] = [
+        ("workout", "今日训练"), ("calories", "热量与宏量"), ("tiles", "数据瓷砖"),
+        ("coach", "AI 教练入口"), ("water", "喝水"), ("advice", "AI 每日建议"),
+        ("health", "苹果健康"), ("meals", "今日餐食")
+    ]
+    private var visibleCardKeys: [String] {
+        let order = store.customization.cardOrder
+        let known = Self.cardNames.map { $0.key }
+        let merged = order.filter { known.contains($0) } + known.filter { !order.contains($0) }
+        return merged.filter { !store.customization.hiddenCards.contains($0) }
+    }
+
+    @ViewBuilder
+    private func cardView(_ key: String) -> some View {
+        switch key {
+        case "workout":
                     // GYM Paper 式墨卡：今日训练（视觉锚点）+ 青柠主按钮
                     if store.plan.indices.contains(store.todayPlanIndex) {
                         let day = store.plan[store.todayPlanIndex]
@@ -107,7 +141,7 @@ struct TodayView: View {
                             }.buttonStyle(PrimaryButtonStyle())
                         }.inkCard().appearIn(1)
                     }
-
+        case "calories":
                     // GYM Paper 式白卡：剩余热量大数字 + 宏量三列 + 记一餐
                     VStack(alignment: .leading, spacing: 16) {
                         HStack(alignment: .top) {
@@ -142,13 +176,13 @@ struct TodayView: View {
                         Button { showAddMeal = true } label: {
                             Text("记一餐").frame(maxWidth: .infinity)
                         }.buttonStyle(PrimaryButtonStyle())
-                    }.glassCard(cornerRadius: DS.Radius.hero, padding: 22).appearIn(1)
-
+                    }.glassCard(cornerRadius: DS.Radius.hero, padding: store.customization.cardPadding + 2).appearIn(1)
+        case "tiles":
                     // Loopr 式数据瓷砖：状态色 + 小趋势，点开进详情
                     VStack(alignment: .leading, spacing: DS.Space.m) {
                         SectionTitle(title: "今日数据", systemImage: "square.grid.2x2.fill")
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.Space.m),
-                                            GridItem(.flexible(), spacing: DS.Space.m)],
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.m),
+                                                 count: store.customization.tileColumns),
                                   spacing: DS.Space.m) {
                             DataTile(title: "热量", systemImage: "flame.fill",
                                      value: remain >= 0 ? "剩 \(remain)" : "超 \(-remain)",
@@ -156,13 +190,13 @@ struct TodayView: View {
                                      color: DS.Semantic.calories,
                                      status: remain < 0 ? .bad
                                          : status(ratio: Double(totals.kcal) / Double(max(1, store.profile.calorieTarget)), good: 0.6, warn: 0.25),
-                                     spark: last7 { Double($0.kcal) }) { openTile = .calories }
+                                     spark: last7 { Double($0.kcal) }, minHeight: store.customization.tileMinHeight) { openTile = .calories }
                             DataTile(title: "蛋白质", systemImage: "fish.fill",
                                      value: "\(Int(totals.protein.rounded()))g",
                                      subtitle: "目标 \(store.profile.proteinTargetG)g，还差 \(max(0, store.profile.proteinTargetG - Int(totals.protein)))g",
                                      color: DS.Semantic.protein,
                                      status: status(ratio: totals.protein / Double(max(1, store.profile.proteinTargetG))),
-                                     spark: last7 { $0.protein }) { openTile = .protein }
+                                     spark: last7 { $0.protein }, minHeight: store.customization.tileMinHeight) { openTile = .protein }
                             DataTile(title: "步数", systemImage: "figure.walk",
                                      value: health.authorized ? "\(health.snapshot.steps)" : "--",
                                      subtitle: health.authorized
@@ -173,7 +207,8 @@ struct TodayView: View {
                                          ? status(ratio: Double(health.snapshot.steps) / Double(max(1, store.profile.stepGoal)))
                                          : .neutral,
                                      progress: health.authorized
-                                         ? Double(health.snapshot.steps) / Double(max(1, store.profile.stepGoal)) : nil) { openTile = .steps }
+                                         ? Double(health.snapshot.steps) / Double(max(1, store.profile.stepGoal)) : nil,
+                                     minHeight: store.customization.tileMinHeight) { openTile = .steps }
                             DataTile(title: "睡眠", systemImage: "moon.zzz.fill",
                                      value: health.authorized && health.snapshot.sleepHours > 0
                                          ? String(format: "%.1f 小时", health.snapshot.sleepHours) : "--",
@@ -182,7 +217,8 @@ struct TodayView: View {
                                      status: health.snapshot.sleepHours >= 7 ? .good
                                          : (health.snapshot.sleepHours >= 6 ? .warn
                                             : (health.snapshot.sleepHours > 0 ? .bad : .neutral)),
-                                     progress: health.snapshot.sleepHours > 0 ? health.snapshot.sleepHours / 7.5 : nil) { openTile = .sleep }
+                                     progress: health.snapshot.sleepHours > 0 ? health.snapshot.sleepHours / 7.5 : nil,
+                                     minHeight: store.customization.tileMinHeight) { openTile = .sleep }
                             DataTile(title: "恢复", systemImage: "heart.fill",
                                      value: recoveryScore.map { "\($0) 分" } ?? "--",
                                      subtitle: recoveryScore == nil
@@ -190,16 +226,17 @@ struct TodayView: View {
                                          : "估算 · 静息心率 \(health.snapshot.restingHeartRate) 次/分",
                                      color: DS.Semantic.recovery,
                                      status: recoveryScore.map { $0 >= 75 ? TileStatus.good : ($0 >= 55 ? .warn : .bad) } ?? .neutral,
-                                     progress: recoveryScore.map { Double($0) / 100 }) { openTile = .recovery }
+                                     progress: recoveryScore.map { Double($0) / 100 },
+                                     minHeight: store.customization.tileMinHeight) { openTile = .recovery }
                             DataTile(title: "体重", systemImage: "scalemass.fill",
                                      value: store.profile.displayWeight(store.latestWeightKg),
                                      subtitle: "目标 \(store.profile.displayWeight(store.profile.targetKg))，还差 \(store.profile.displayWeight(abs(store.latestWeightKg - store.profile.targetKg)))",
                                      color: DS.Semantic.weight,
                                      status: weightSpark.count >= 2 ? .good : .neutral,
-                                     spark: weightSpark) { openTile = .weight }
+                                     spark: weightSpark, minHeight: store.customization.tileMinHeight) { openTile = .weight }
                         }
                     }.appearIn(2)
-
+        case "coach":
                     // AI 教练入口
                     Button { selectedTab = 1 } label: {
                         HStack(spacing: 14) {
@@ -214,8 +251,8 @@ struct TodayView: View {
                                 .font(.subheadline.bold()).foregroundStyle(.secondary)
                         }
                     }.buttonStyle(.plain)
-                    .glassCard(cornerRadius: 28, padding: 18).appearIn(2)
-
+                    .glassCard(cornerRadius: 28, padding: store.customization.cardPadding).appearIn(2)
+        case "water":
                     // 喝水
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
@@ -228,8 +265,8 @@ struct TodayView: View {
                             .buttonStyle(SecondaryButtonStyle())
                         Button("+250") { store.waterMlToday += 250 }
                             .buttonStyle(SecondaryButtonStyle())
-                    }.glassCard().appearIn(4)
-
+                    }.glassCard(padding: store.customization.cardPadding).appearIn(4)
+        case "advice":
                     // AI 每日建议
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
@@ -241,8 +278,8 @@ struct TodayView: View {
                         }
                         Text(advice.isEmpty ? "点刷新生成建议；未配置 AI 接口时用本地规则，不联网。" : advice)
                             .foregroundStyle(.secondary)
-                    }.glassCard().appearIn(5)
-
+                    }.glassCard(padding: store.customization.cardPadding).appearIn(5)
+        case "health":
                     // 健康数据
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
@@ -262,8 +299,8 @@ struct TodayView: View {
                             Text("授权后读取步数/活动/心率/睡眠，并把饮食与体重写回苹果健康。\(health.statusMessage)")
                                 .foregroundStyle(.secondary).font(.subheadline)
                         }
-                    }.glassCard().appearIn(6)
-
+                    }.glassCard(padding: store.customization.cardPadding).appearIn(6)
+        case "meals":
                     // 今日餐食
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
@@ -298,18 +335,11 @@ struct TodayView: View {
                             }
                             if meal.id != meals.last?.id { Divider() }
                         }
-                    }.glassCard().appearIn(7)
-                }.padding(.horizontal, DS.Space.pageH).padding(.bottom, DS.Space.xxl)
-            }
-            .appBackground(accent: store.profile.accent.color)
-            .navigationTitle("今日")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $showAddMeal) { AddMealView() }
-            .sheet(item: $openTile) { kind in tileDetail(kind) }
-            .task { if advice.isEmpty { await loadAdvice() } }
+                    }.glassCard(padding: store.customization.cardPadding).appearIn(7)
+        default:
+            EmptyView()
         }
     }
-
 
     /// 瓷砖详情：大数字 + 趋势 + 说明 + 直达动作
     @ViewBuilder

@@ -11,6 +11,10 @@ final class AppStore: ObservableObject {
     /// 已完成动作 key："yyyy-MM-dd|exerciseUUID"
     @Published var doneExercises: Set<String> = [] { didSet { save() } }
     @Published var waterMlToday: Int = 0 { didSet { save() } }
+    @Published var customization = AppCustomization() { didSet { save(); syncUIKeys() } }
+    /// 底部选项栏状态（滚动收起 / 键盘弹出隐藏），不持久化
+    @Published var tabBarMinimized = false
+    @Published var keyboardUp = false
 
     private let key = "fitnessapp.store.v1"
     private var loading = false
@@ -26,6 +30,7 @@ final class AppStore: ObservableObject {
         var doneExercises: Set<String>
         var waterMlToday: Int
         var waterDate: Date
+        var customization: AppCustomization?
     }
 
     private func load() {
@@ -40,13 +45,22 @@ final class AppStore: ObservableObject {
         plan = snap.plan
         doneExercises = snap.doneExercises
         waterMlToday = Calendar.current.isDateInToday(snap.waterDate) ? snap.waterMlToday : 0
+        if let c = snap.customization { customization = c }
+        syncUIKeys()
+    }
+
+    /// 主题/玻璃透明度同步到 UserDefaults，供设计系统静态调色板实时读取
+    private func syncUIKeys() {
+        UserDefaults.standard.set(customization.theme, forKey: "ui.theme")
+        UserDefaults.standard.set(customization.glassOpacity, forKey: "ui.glassOpacity")
     }
 
     private func save() {
         guard !loading else { return }
         let snap = Snapshot(profile: profile, meals: meals, weights: weights,
                             foods: foods, plan: plan, doneExercises: doneExercises,
-                            waterMlToday: waterMlToday, waterDate: Date())
+                            waterMlToday: waterMlToday, waterDate: Date(),
+                            customization: customization)
         if let data = try? JSONEncoder().encode(snap) {
             UserDefaults.standard.set(data, forKey: key)
         }
@@ -112,6 +126,33 @@ final class AppStore: ObservableObject {
     func addExercise(dayId: UUID, exercise: Exercise) {
         guard let d = plan.firstIndex(where: { $0.id == dayId }) else { return }
         plan[d].exercises.append(exercise)
+    }
+
+    /// 教练整周计划写入日程：按周一=0…周日=6 覆盖对应日期的标题与动作
+    func applyWeekPlan(_ days: [(index: Int, title: String, exercises: [Exercise])]) {
+        for d in days where plan.indices.contains(d.index) {
+            plan[d.index].title = d.title
+            plan[d.index].exercises = d.exercises
+        }
+    }
+    /// 教练调整某日某个动作的组数/次数（按名匹配，找不到返回 false）
+    @discardableResult
+    func adjustExercise(dayIndex: Int, name: String, sets: Int?, reps: Int?) -> Bool {
+        guard plan.indices.contains(dayIndex),
+              let e = plan[dayIndex].exercises.firstIndex(where: {
+                  $0.name == name || $0.name.contains(name) || name.contains($0.name)
+              }) else { return false }
+        if let sets { plan[dayIndex].exercises[e].sets = max(1, sets) }
+        if let reps { plan[dayIndex].exercises[e].reps = max(1, reps) }
+        return true
+    }
+    /// 整周日程文本摘要（供教练读取后再调整）
+    var weekScheduleSummary: String {
+        plan.enumerated().map { idx, day in
+            let ex = day.exercises.isEmpty ? "休息"
+                : day.exercises.map { "\($0.name)\($0.sets)x\($0.reps)" }.joined(separator: "、")
+            return "\(day.weekday)(dayIndex=\(idx))·\(day.title)：\(ex)"
+        }.joined(separator: "\n")
     }
 
     /// 今天是计划里的第几天（周一=0）
