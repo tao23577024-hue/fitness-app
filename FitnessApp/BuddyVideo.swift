@@ -1,13 +1,12 @@
 import SwiftUI
-import AVFoundation
+import ImageIO
 import UIKit
 
 // MARK: - 22 支小人动画（编号与定稿动作图 1–22 一一对应）
 //
-// 素材打包在 FitnessApp/Resources/anim/ 下，实际以 base64 文本
-// （01-jingdeng.mp4.b64 等）进仓库；若同名 .mp4 直接打包则优先用它。
-// 加载顺序：Bundle 内同名 .mp4 → 同名 .mp4.b64 解码到 Caches/anim/ 后播放。
-// poster 不单独打包：用视频首帧，首帧出来前是灰白底。
+// 素材打包在 FitnessApp/Resources/anim/ 下，以 base64 文本进仓库
+// （文件名沿用 01-jingdeng.mp4.b64，内容为透明底 GIF，约 3MB/22支）。
+// 自带气泡已在素材里擦除，碎碎念只用云朵气泡一处，不再双气泡。
 
 /// 天气强度三档（雨/雪/风共用）
 enum BuddyIntensity: String, CaseIterable {
@@ -139,117 +138,50 @@ enum BuddyResources {
 
 // MARK: - 视频文件解析 / base64 解码缓存
 
-/// 负责把 BuddyAnim 解析成可播放的本地 mp4 URL：
-/// 1) Bundle 里有同名 .mp4 直接用；
-/// 2) 否则读同名 .mp4.b64，解码写入 Caches/anim/<同名>.mp4 后用，
-///    之后命中缓存不再解码。全部在 actor 后台执行，不卡主线程。
+/// 负责把 BuddyAnim 解析成透明 GIF 数据（actor 后台解码，不卡主线程）。
 actor BuddyVideoLoader {
     static let shared = BuddyVideoLoader()
+    private var cache: [BuddyAnim: Data] = [:]
 
-    private var resolved: [BuddyAnim: URL] = [:]
-    private var posters: [BuddyAnim: UIImage] = [:]
-
-    func resolve(_ anim: BuddyAnim) -> URL? {
-        if let cached = resolved[anim],
-           FileManager.default.fileExists(atPath: cached.path) {
-            return cached
-        }
-        // 1) 直接打包的 mp4
-        if let bundled = BuddyResources.url(named: "\(anim.fileBase).mp4") {
-            resolved[anim] = bundled
-            return bundled
-        }
-        // 2) Caches 里已解码过
-        let cacheURL = Self.cacheURL(for: anim)
-        if let size = try? FileManager.default.attributesOfItem(atPath: cacheURL.path)[.size] as? Int,
-           size > 0 {
-            resolved[anim] = cacheURL
-            return cacheURL
-        }
-        // 3) 读 .mp4.b64 解码写入 Caches
-        guard let b64URL = BuddyResources.url(named: "\(anim.fileBase).mp4.b64"),
-              let text = try? String(contentsOf: b64URL, encoding: .utf8),
+    /// 透明 GIF 数据：Resources/anim/<base>.mp4.b64 内实际为透明 GIF 的 base64
+    /// （沿用旧文件名以覆盖旧视频素材，不增包体积；22 支共约 3MB）
+    func data(for anim: BuddyAnim) -> Data? {
+        if let cached = cache[anim] { return cached }
+        guard let url = BuddyResources.url(named: "\(anim.fileBase).mp4.b64"),
+              let text = try? String(contentsOf: url, encoding: .utf8),
               let data = Data(base64Encoded: text,
                               options: [.ignoreUnknownCharacters]),
-              !data.isEmpty else {
-            return nil
-        }
-        do {
-            try FileManager.default.createDirectory(
-                at: cacheURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true)
-            try data.write(to: cacheURL, options: .atomic)
-        } catch {
-            return nil
-        }
-        resolved[anim] = cacheURL
-        return cacheURL
+              !data.isEmpty else { return nil }
+        cache[anim] = data
+        return data
     }
 
-    /// 后台预解码（当前支 + 下一支），切换时零等待
     nonisolated func prefetch(_ anims: [BuddyAnim]) {
         Task.detached(priority: .utility) {
-            for anim in anims { _ = await BuddyVideoLoader.shared.resolve(anim) }
+            for anim in anims { _ = await BuddyVideoLoader.shared.data(for: anim) }
         }
-    }
-
-    /// poster = 视频首帧（生成一次后内存缓存）
-    func poster(for anim: BuddyAnim) async -> UIImage? {
-        if let cached = posters[anim] { return cached }
-        guard let url = resolve(anim) else { return nil }
-        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: 480, height: 900)
-        guard let cg = try? await generator.image(at: CMTime(seconds: 0.5, preferredTimescale: 600)).image else { return nil }
-        let image = UIImage(cgImage: cg)
-        posters[anim] = image
-        return image
-    }
-
-    private static func cacheURL(for anim: BuddyAnim) -> URL {
-        let caches = FileManager.default.urls(for: .cachesDirectory,
-                                              in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        return caches.appendingPathComponent("anim-v212", isDirectory: true)
-            .appendingPathComponent("\(anim.fileBase).mp4")
     }
 }
 
-// MARK: - 循环播放视图（静音、cover 等效 resizeAspectFill）
+// MARK: - 透明 GIF 循环播放视图
 
 struct BuddyVideoView: View {
     var anim: BuddyAnim
     var isPlaying: Bool = true
-    /// 灰白底（夜间深灰由父级按 colorScheme 传入）
     var background: Color = Color(white: 0.96)
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
-    @State private var fileURL: URL?
-    @State private var poster: UIImage?
-    @State private var ready = false
+    @State private var frames: [UIImage] = []
+    @State private var duration: Double = 1
     @State private var loadFinished = false
 
     var body: some View {
         ZStack {
-            // 去框化：无底色，multiply/screen 混合融进页面纸纹
-            if let poster {
-                Image(uiImage: poster)
-                    .resizable()
-                    .scaledToFit()
-                    .modifier(InvertIfDark(dark: scheme == .dark))
-                    .opacity(ready ? 0 : 1)
-            }
-            if let fileURL {
-                BuddyPlayerLayerView(url: fileURL,
-                                     isPlaying: isPlaying && scenePhase == .active,
-                                     inverted: scheme == .dark) {
-                    withAnimation(.easeOut(duration: 0.25)) { ready = true }
-                }
-                .opacity(1) // 不等 ready：模板 item 状态永不就绪会让视频层永远透明
-            }
-            if loadFinished && fileURL == nil {
-                // 素材缺失兜底：灰白底 + 小字，不黑屏不崩
+            if !frames.isEmpty {
+                BuddyGifView(frames: frames, duration: duration,
+                             isPlaying: isPlaying && scenePhase == .active)
+            } else if loadFinished {
                 VStack(spacing: 6) {
                     Image(systemName: "figure.walk")
                         .font(.system(size: 34, weight: .semibold))
@@ -260,101 +192,82 @@ struct BuddyVideoView: View {
                 .padding()
             }
         }
-        .blendMode(scheme == .dark ? .screen : .multiply)
-        .mask(FeatherMask())
-        .task(id: anim) {
-            ready = false
+        .task(id: "\(anim.rawValue)-\(scheme == .dark)") {
             loadFinished = false
-            fileURL = nil
-            poster = await BuddyVideoLoader.shared.poster(for: anim)
-            fileURL = await BuddyVideoLoader.shared.resolve(anim)
+            frames = []
+            if let data = await BuddyVideoLoader.shared.data(for: anim) {
+                let decoded = Self.decode(data, invert: scheme == .dark)
+                frames = decoded.frames
+                duration = decoded.duration
+            }
             loadFinished = true
         }
         .accessibilityHidden(true)
     }
-}
 
-/// 夜间把浅底小人素材反色为深底白线
-private struct InvertIfDark: ViewModifier {
-    var dark: Bool
-    func body(content: Content) -> some View {
-        if dark { content.colorInvert() } else { content }
-    }
-}
-
-/// AVPlayerLayer 载体：AVQueuePlayer + AVPlayerLooper 无缝循环，静音
-private struct BuddyPlayerLayerView: UIViewRepresentable {
-    var url: URL
-    var isPlaying: Bool
-    var inverted: Bool = false
-    var onReady: () -> Void
-
-    final class PlayerUIView: UIView {
-        override static var layerClass: AnyClass { AVPlayerLayer.self }
-        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
-    }
-
-    final class Coordinator {
-        var player: AVQueuePlayer?
-        var looper: AVPlayerLooper?
-        var currentURL: URL?
-        var statusObservation: NSKeyValueObservation?
-
-        func load(url: URL, into view: PlayerUIView, onReady: @escaping () -> Void) {
-            guard currentURL != url else { return }
-            currentURL = url
-            statusObservation?.invalidate()
-            let item = AVPlayerItem(url: url)
-            let queue = AVQueuePlayer()
-            queue.isMuted = true
-            queue.volume = 0
-            queue.actionAtItemEnd = .advance
-            queue.preventsDisplaySleepDuringVideoPlayback = false
-            looper = AVPlayerLooper(player: queue, templateItem: item)
-            player = queue
-            view.playerLayer.player = queue
-            view.playerLayer.videoGravity = .resizeAspect // 全身完整小尺寸，不裁头脚
-            // 观察队列当前 item（Looper 复制件），模板 item 本身永不进播放器
-            statusObservation = queue.observe(\.currentItem?.status, options: [.new]) { player, _ in
-                if player.currentItem?.status == .readyToPlay {
-                    DispatchQueue.main.async { onReady() }
-                }
+    /// GIF 逐帧解码（保留 alpha 透明底）；夜间把黑线反为白线
+    private static func decode(_ data: Data, invert: Bool)
+        -> (frames: [UIImage], duration: Double) {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+            return ([], 1)
+        }
+        var frames: [UIImage] = []
+        var total: Double = 0
+        let ctx = CIContext()
+        for i in 0..<CGImageSourceGetCount(source) {
+            guard let cg = CGImageSourceCreateImageAtIndex(source, i, nil) else { continue }
+            if invert,
+               let f = CIFilter(name: "CIColorInvert",
+                                parameters: [kCIInputImageKey: CIImage(cgImage: cg)]),
+               let out = f.outputImage,
+               let rendered = ctx.createCGImage(out, from: out.extent) {
+                frames.append(UIImage(cgImage: rendered))
+            } else {
+                frames.append(UIImage(cgImage: cg))
             }
-            DispatchQueue.main.async { onReady() }
+            if let props = CGImageSourceCopyPropertiesAtIndex(source, i, nil)
+                as? [String: Any],
+               let gif = props[kCGImagePropertyGIFDictionary as String]
+                as? [String: Any],
+               let delay = gif[kCGImagePropertyGIFUnclampedDelayTime as String]
+                as? Double, delay > 0 {
+                total += delay
+            } else {
+                total += 0.1
+            }
         }
-
-        func setPlaying(_ playing: Bool) {
-            if playing { player?.play() } else { player?.pause() }
-        }
-
-        func teardown() {
-            statusObservation?.invalidate()
-            looper?.disableLooping()
-            player?.pause()
-            player = nil
-            looper = nil
-            currentURL = nil
-        }
+        return (frames, max(total, 0.1))
     }
+}
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+/// 透明 GIF 循环播放（UIImageView animatedImages，alpha 直接透出页面底）
+private struct BuddyGifView: UIViewRepresentable {
+    var frames: [UIImage]
+    var duration: Double
+    var isPlaying: Bool
 
-    func makeUIView(context: Context) -> PlayerUIView {
-        let view = PlayerUIView()
+    func makeUIView(context: Context) -> UIImageView {
+        let view = UIImageView()
         view.backgroundColor = .clear
+        view.isOpaque = false
+        view.contentMode = .scaleAspectFit
         view.isUserInteractionEnabled = false
         return view
     }
 
-    func updateUIView(_ view: PlayerUIView, context: Context) {
-        view.playerLayer.filters = inverted
-            ? [CIFilter(name: "CIColorInvert")].compactMap { $0 } : nil
-        context.coordinator.load(url: url, into: view, onReady: onReady)
-        context.coordinator.setPlaying(isPlaying)
-    }
-
-    static func dismantleUIView(_ view: PlayerUIView, coordinator: Coordinator) {
-        coordinator.teardown()
+    func updateUIView(_ view: UIImageView, context: Context) {
+        if view.animationImages?.count != frames.count
+            || view.animationImages?.first !== frames.first {
+            view.animationImages = frames
+            view.animationDuration = duration
+            view.animationRepeatCount = 0
+            view.image = frames.first
+        }
+        if isPlaying {
+            if !view.isAnimating { view.startAnimating() }
+        } else {
+            view.stopAnimating()
+        }
     }
 }
 
@@ -483,20 +396,3 @@ final class MurmurDeck {
 }
 
 
-/// 四边羽化遮罩：视频边缘渐隐到页面背景，无框感
-struct FeatherMask: View {
-    var body: some View {
-        LinearGradient(stops: [.init(color: .clear, location: 0),
-                               .init(color: .black, location: 0.18),
-                               .init(color: .black, location: 0.82),
-                               .init(color: .clear, location: 1)],
-                       startPoint: .leading, endPoint: .trailing)
-        .mask(
-            LinearGradient(stops: [.init(color: .clear, location: 0),
-                                   .init(color: .black, location: 0.14),
-                                   .init(color: .black, location: 0.86),
-                                   .init(color: .clear, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-        )
-    }
-}

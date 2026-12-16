@@ -1105,8 +1105,7 @@ struct AvatarBuddyBackdrop: View {
             // 视频层（切换时淡入淡出，poster 首帧兜底在 BuddyVideoView 内）
             BuddyVideoView(anim: shownAnim, isPlaying: isActive,
                            background: stageBackground)
-                .id(shownAnim)
-                .transition(.opacity)
+                .id(shownAnim) // 硬切无交叉淡入，避免双影残影
                 .frame(width: 252 * scale, height: 300 * scale) // 顶部小人铺满上部区域
                 .offset(x: runAway ? UIScreen.main.bounds.width * 1.1 : 0)
                 .animation(.easeIn(duration: 0.85), value: runAway)
@@ -1128,7 +1127,6 @@ struct AvatarBuddyBackdrop: View {
             .opacity(goRunning || runAway ? 0 : 1)
         }
         // 去框化：无边框无卡片底色，小人融进页面纸纹
-        .animation(.easeInOut(duration: 0.35), value: shownAnim)
     }
 
     /// 顶部天气：城市 · 天气 温度（定位中/不可用时显示状态）
@@ -1193,10 +1191,7 @@ struct AvatarBuddyBackdrop: View {
                                            lineJoin: .round)))
             }
             .rotationEffect(.degrees(-1.1))
-            .id(murmur)
-            .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .topLeading))
-                .combined(with: .offset(y: 6)))
-            .animation(.spring(response: 0.45, dampingFraction: 0.72), value: murmur)
+            .id(murmur) // 硬切，避免新旧气泡文字重叠残影
             .accessibilityHidden(true)
     }
 
@@ -1337,20 +1332,14 @@ struct BigGoButton: View {
             }
             action()
         } label: {
-            ZStack(alignment: .topLeading) {
-                // 只留手写 GO + 箭头，无小跑步图标；尺寸按屏宽比例适配
+            ZStack(alignment: .center) {
+                // 只留手写 GO 居中，无箭头无小跑步图标；尺寸按屏宽比例适配
                 Text("GO")
                     .font(.custom("HannotateSC-W5", size: 56 * scale))
                     .foregroundStyle(DS.Palette.ink)
                     .rotationEffect(.degrees(-5))
-                HandDrawnArrow()
-                    .stroke(DS.Palette.ink,
-                            style: StrokeStyle(lineWidth: 4, lineCap: .round,
-                                               lineJoin: .round))
-                    .frame(width: 84 * scale, height: 26 * scale)
-                    .offset(x: 4 * scale, y: 58 * scale)
             }
-            .frame(width: 104 * scale, height: 88 * scale, alignment: .topLeading)
+            .frame(width: 104 * scale, height: 72 * scale, alignment: .center)
             .scaleEffect(pressed ? 1.12 : 1, anchor: .center)
             .contentShape(Rectangle())
         }
@@ -1382,7 +1371,6 @@ struct TrainingBuddyRunner: View {
                 BuddyVideoView(anim: anim, isPlaying: true,
                                background: stageBackground)
                     .id(anim)
-                    .transition(.opacity)
 
                 Text(sportActive ? "陪你跑，节奏稳住！" : "待命热身，点开始再计时")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
@@ -1423,7 +1411,6 @@ struct TrainingBuddyRunner: View {
                 .padding(14)
             }
             .frame(width: geo.size.width, height: geo.size.width * 0.66)
-            .animation(.easeInOut(duration: 0.35), value: anim)
         }
         .frame(height: UIScreen.main.bounds.width * 0.60)
         .frame(maxWidth: .infinity)

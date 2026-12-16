@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 主框架：扁平黑白线条悬浮 Tab 栏（6 个入口，选中项墨胶囊反色字）。
+/// 主框架：Muse 式贴底菜单栏（6 个入口，选中黑字+小圆点）。
 /// 遮挡处理：
 /// - 内容底部预留足量安全区，滚动到底不被选项栏压住；
 /// - 向下滚动内容时选项栏收起为小胶囊（只剩图标），回滚/点按展开；
@@ -10,9 +10,6 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var store: AppStore
     @State private var selectedTab = 0
-    @Namespace private var tabBubble
-    /// 拖动 scrub 时选中胶囊的横向拉伸
-    @State private var bubbleStretch: CGFloat = 1
 
     private let tabs: [(title: String, icon: String)] = [
         ("今日", "flame.fill"),
@@ -23,11 +20,9 @@ struct ContentView: View {
         ("设置", "gearshape.fill")
     ]
 
-    private var minimized: Bool { store.tabBarMinimized && !store.keyboardUp }
-    /// 内容底部安全区：展开 96 / 收起 68 / 键盘时 0（输入框贴键盘）
+    /// 内容底部安全区：贴底菜单栏高约 58，键盘时输入框贴键盘
     private var bottomInset: CGFloat {
-        if store.keyboardUp { return 12 }
-        return minimized ? 76 : 112
+        store.keyboardUp ? 12 : 66
     }
 
     var body: some View {
@@ -46,20 +41,6 @@ struct ContentView: View {
                         }
                     }
                     .safeAreaPadding(.bottom, bottomInset)
-                    // 滚动手势：内容上滑收起选项栏，下滑展开（不拦截点按）
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 40)
-                            .onChanged { v in
-                                if v.translation.height < -50, !store.tabBarMinimized {
-                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                                        store.tabBarMinimized = true
-                                    }
-                                } else if v.translation.height > 50, store.tabBarMinimized {
-                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                                        store.tabBarMinimized = false
-                                    }
-                                }
-                            })
                     if !store.keyboardUp {
                         tabBar
                             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -91,70 +72,48 @@ struct ContentView: View {
             .zIndex(selectedTab == index ? 1 : 0)
     }
 
-    /// 扁平描边底栏：实色纸面胶囊 + 墨线描边 + 纸纹细影，
-    /// 选中项墨底反色字（夜间白底黑字），matchedGeometry 滑动，
-    /// 可按住拖动 scrub 切换，滚动时收缩为纯图标小胶囊（minimized）。
+    /// Muse 客户端式贴底菜单栏：全宽贴底、顶部细分隔线、无悬浮胶囊，
+    /// 图标+文字，选中黑实心+黑字+小圆点，其余灰色；教练头像保留。
     private var tabBar: some View {
-        GeometryReader { geo in
-            HStack(spacing: 2) {
+        VStack(spacing: 0) {
+            Rectangle().fill(PastelB.lineSoft).frame(height: 0.7)
+            HStack(spacing: 0) {
                 ForEach(Array(tabs.enumerated()), id: \.offset) { idx, tab in
                     Button {
-                        withAnimation(.spring(response: 0.42, dampingFraction: 0.72)) {
-                            selectedTab = idx
-                            if minimized { store.tabBarMinimized = false }
-                        }
+                        selectedTab = idx
                     } label: {
                         VStack(spacing: 3) {
                             if idx == 1 {
-                                CoachAvatarView(size: minimized ? 22 : 25)
+                                CoachAvatarView(size: 24)
                                     .overlay(Circle().strokeBorder(
-                                        selectedTab == idx ? PastelB.onInk
+                                        selectedTab == idx ? PastelB.ink
                                                            : PastelB.lineSoft,
                                         lineWidth: 1.6))
                             } else {
                                 Image(systemName: tab.icon)
-                                    .font(.system(size: minimized ? 16 : 18,
-                                                  weight: .semibold))
-                                    .frame(height: minimized ? 22 : 25)
-                                    .symbolEffect(.bounce, value: selectedTab == idx)
+                                    .font(.system(size: 19, weight: .semibold))
+                                    .frame(height: 24)
                             }
-                            if !minimized {
-                                Text(tab.title)
-                                    .font(.caption2.weight(selectedTab == idx
-                                                           ? .bold : .medium))
-                            }
+                            Text(tab.title)
+                                .font(.caption2.weight(selectedTab == idx
+                                                       ? .bold : .medium))
+                            Circle()
+                                .fill(selectedTab == idx ? PastelB.ink : Color.clear)
+                                .frame(width: 4, height: 4)
                         }
                         .foregroundStyle(selectedTab == idx
-                            ? PastelB.onInk : PastelB.ink.opacity(0.55))
-                        .scaleEffect(selectedTab == idx ? 1.04 : 1)
+                            ? PastelB.ink : PastelB.ink.opacity(0.45))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, minimized ? 6 : 7)
-                        .background {
-                            if selectedTab == idx {
-                                Capsule()
-                                    .fill(PastelB.ink)
-                                    .overlay(Capsule().strokeBorder(
-                                        PastelB.line, lineWidth: 1.2))
-                                    .shadow(color: DS.Palette.softShadow,
-                                            radius: 4, y: 2)
-                                    .scaleEffect(x: bubbleStretch, y: 2 - bubbleStretch > 0.82 ? 2 - bubbleStretch : 0.82)
-                                    .matchedGeometryEffect(id: "tabBubble",
-                                                           in: tabBubble)
-                            }
-                        }
-                        .contentShape(Capsule())
+                        .padding(.top, 7).padding(.bottom, 2)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(tab.title)
                 }
             }
-            .padding(.horizontal, 8).padding(.vertical, 5)
-            .modifier(LiquidGlassBackground(cornerRadius: 999))
+            .padding(.horizontal, 6)
         }
-        .frame(height: minimized ? 46 : 62)
-        .padding(.horizontal, minimized ? 52 : 18)
-        .padding(.bottom, 8)
-        .animation(.spring(response: 0.45, dampingFraction: 0.78), value: minimized)
+        .background(DS.Palette.paper.ignoresSafeArea(edges: .bottom))
     }
 }
 
