@@ -26,8 +26,8 @@ struct ContentView: View {
     private var minimized: Bool { store.tabBarMinimized && !store.keyboardUp }
     /// 内容底部安全区：展开 96 / 收起 68 / 键盘时 0（输入框贴键盘）
     private var bottomInset: CGFloat {
-        if store.keyboardUp { return 0 }
-        return minimized ? 68 : 96
+        if store.keyboardUp { return 12 }
+        return minimized ? 76 : 112
     }
 
     var body: some View {

@@ -1120,14 +1120,7 @@ struct AvatarBuddyBackdrop: View {
             .padding(14)
             .opacity(goRunning || runAway ? 0 : 1)
         }
-        .background(stageBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(inkColor.opacity(scheme == .dark ? 0.55 : 0.9),
-                              lineWidth: 2)
-        )
-        .shadow(color: DS.Palette.softShadow, radius: 16, y: 8)
+        // 去框化：无边框无卡片底色，小人融进页面纸纹
         .animation(.easeInOut(duration: 0.35), value: shownAnim)
     }
 
@@ -1182,14 +1175,14 @@ struct AvatarBuddyBackdrop: View {
     /// 碎碎念云朵气泡：大字加粗（19pt），宽度自适应上限不溢出，长句自动换行
     private var murmurBubble: some View {
         Text(murmur)
-            .font(.system(size: 18, weight: .bold, design: .rounded))
+            .font(.system(size: 16, weight: .bold, design: .rounded))
             .foregroundStyle(inkColor)
             .multilineTextAlignment(.center)
             .lineSpacing(4)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 34)
-            .padding(.vertical, 24)
-            .frame(maxWidth: 238, minHeight: 96, alignment: .center)
+            .padding(.horizontal, 26)
+            .padding(.vertical, 18)
+            .frame(maxWidth: 196, minHeight: 78, alignment: .center)
             .background {
                 HandDrawnCloud()
                     .fill(scheme == .dark ? Color.black.opacity(0.62)
@@ -1395,13 +1388,13 @@ struct TrainingBuddyRunner: View {
                     .transition(.opacity)
 
                 Text(sportActive ? "陪你跑，节奏稳住！" : "待命热身，点开始再计时")
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
                     .foregroundStyle(inkColor)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 22)
-                    .frame(maxWidth: 232, minHeight: 92)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: 196, minHeight: 74)
                     .background {
                         HandDrawnCloud()
                             .fill(scheme == .dark ? Color.black.opacity(0.62)
@@ -1433,14 +1426,6 @@ struct TrainingBuddyRunner: View {
                 .padding(14)
             }
             .frame(width: geo.size.width, height: geo.size.width / 1.08)
-            .background(stageBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .strokeBorder(inkColor.opacity(scheme == .dark ? 0.55 : 0.9),
-                                  lineWidth: 2)
-            )
-            .shadow(color: DS.Palette.softShadow, radius: 16, y: 8)
             .animation(.easeInOut(duration: 0.35), value: anim)
         }
         .aspectRatio(1.08, contentMode: .fit)

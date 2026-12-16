@@ -200,7 +200,7 @@ actor BuddyVideoLoader {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 480, height: 900)
-        guard let cg = try? await generator.image(at: .zero).image else { return nil }
+        guard let cg = try? await generator.image(at: CMTime(seconds: 0.5, preferredTimescale: 600)).image else { return nil }
         let image = UIImage(cgImage: cg)
         posters[anim] = image
         return image
@@ -210,7 +210,7 @@ actor BuddyVideoLoader {
         let caches = FileManager.default.urls(for: .cachesDirectory,
                                               in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        return caches.appendingPathComponent("anim", isDirectory: true)
+        return caches.appendingPathComponent("anim-v212", isDirectory: true)
             .appendingPathComponent("\(anim.fileBase).mp4")
     }
 }
@@ -232,11 +232,11 @@ struct BuddyVideoView: View {
 
     var body: some View {
         ZStack {
-            background
+            // 去框化：无底色，multiply/screen 混合融进页面纸纹
             if let poster {
                 Image(uiImage: poster)
                     .resizable()
-                    .scaledToFit() // 全身完整显示，不裁头脚
+                    .scaledToFill()
                     .modifier(InvertIfDark(dark: scheme == .dark))
                     .opacity(ready ? 0 : 1)
             }
@@ -260,7 +260,8 @@ struct BuddyVideoView: View {
                 .padding()
             }
         }
-        .clipped()
+        .blendMode(scheme == .dark ? .screen : .multiply)
+        .mask(FeatherMask())
         .task(id: anim) {
             ready = false
             loadFinished = false
@@ -312,7 +313,7 @@ private struct BuddyPlayerLayerView: UIViewRepresentable {
             looper = AVPlayerLooper(player: queue, templateItem: item)
             player = queue
             view.playerLayer.player = queue
-            view.playerLayer.videoGravity = .resizeAspect // 全身完整居中
+            view.playerLayer.videoGravity = .resizeAspectFill // 统一画布填满舞台
             statusObservation = item.observe(\.status, options: [.new]) { item, _ in
                 if item.status == .readyToPlay {
                     DispatchQueue.main.async { onReady() }
@@ -480,5 +481,24 @@ final class MurmurDeck {
             let lo = min(third * 2 + (all.count % 3 == 2 ? 1 : 0), all.count)
             return Array(all[lo..<all.count])
         }
+    }
+}
+
+
+/// 四边羽化遮罩：视频边缘渐隐到页面背景，无框感
+struct FeatherMask: View {
+    var body: some View {
+        LinearGradient(stops: [.init(color: .clear, location: 0),
+                               .init(color: .black, location: 0.10),
+                               .init(color: .black, location: 0.90),
+                               .init(color: .clear, location: 1)],
+                       startPoint: .leading, endPoint: .trailing)
+        .mask(
+            LinearGradient(stops: [.init(color: .clear, location: 0),
+                                   .init(color: .black, location: 0.08),
+                                   .init(color: .black, location: 0.92),
+                                   .init(color: .clear, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        )
     }
 }

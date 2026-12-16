@@ -500,7 +500,7 @@ struct CoachView: View {
             .opacity(input.trimmingCharacters(in: .whitespaces).isEmpty ? 0.45 : 1)
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 10)
+        .padding(.bottom, 18)
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {
