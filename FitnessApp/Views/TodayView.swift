@@ -9,6 +9,10 @@ struct TodayView: View {
     @State private var showTimer = false
     @State private var openTile: TileKind? = nil
     @State private var buddyTapTick = 0
+    /// 点 GO 弹窗确认
+    @State private var showGoConfirm = false
+    /// 确认后小人沿跑道跑出屏幕
+    @State private var buddyRunAway = false
 
     /// Loopr 式数据瓷砖种类，点开进对应详情
     enum TileKind: String, Identifiable {
@@ -78,27 +82,36 @@ struct TodayView: View {
                             .appearIn(0)
 
                         // 左上舞台区（约左半屏）：小人完整显示、自动变化，
-                        // 手指点人物触发互动；右侧放阶段卡，留白不拥挤
+                        // 手指点人物触发互动；右侧留白，大字 GO 在热量卡上方
                         if !store.customization.hiddenCards.contains("buddy") {
                             GeometryReader { geo in
                                 HStack(alignment: .top, spacing: 12) {
-                                    AvatarBuddyBackdrop(tapTick: $buddyTapTick)
+                                    AvatarBuddyBackdrop(tapTick: $buddyTapTick,
+                                                        runAway: buddyRunAway)
                                         .frame(width: geo.size.width * 0.54)
                                         .contentShape(Rectangle())
                                         .onTapGesture { buddyTapTick += 1 }
                                         .accessibilityLabel("小人舞台，点按互动换动作")
                                         .accessibilityAddTraits(.isButton)
-                                    BuddyStageBar()
-                                        .frame(maxWidth: .infinity)
+                                    Spacer(minLength: 0)
                                 }
                             }
                             .frame(height: 316)
+                            .zIndex(5) // 跑出屏幕时压过 GO 与下方模块
                             .appearIn(1)
+                        }
+                        // 热量卡被隐藏时 GO 仍要在舞台下方出现
+                        if !visibleCardKeys.contains("calories") {
+                            goRow
                         }
 
                         // 液态玻璃模块三尺寸：一行一个大卡 / 一行两个中卡 /
                         // 一行三个小卡（数据瓷砖），顺序/显隐仍由设置驱动
                         ForEach(moduleRows, id: \.self) { row in
+                            // 夸张大字 GO：今日热量卡正上方右侧
+                            if row.contains("calories") {
+                                goRow
+                            }
                             if row.count == 2 {
                                 HStack(alignment: .top, spacing: 14) {
                                     cardView(row[0]).frame(maxWidth: .infinity)
@@ -120,6 +133,20 @@ struct TodayView: View {
             .sheet(isPresented: $showAddMeal) { AddMealView() }
             .sheet(isPresented: $showTimer) { WorkoutTimerView(dayIndex: store.todayPlanIndex) }
             .sheet(item: $openTile) { kind in tileDetail(kind) }
+            .alert("是否进入训练？", isPresented: $showGoConfirm) {
+                Button("取消", role: .cancel) { }
+                Button("进入训练") { confirmGo() }
+            } message: {
+                Text("小人会沿跑道跑进训练界面陪你练。")
+            }
+            .onChange(of: selectedTab) { _, tab in
+                // 返回今日页：小人原路跑回舞台
+                if tab == 0 && buddyRunAway {
+                    withAnimation(.spring(response: 0.85, dampingFraction: 0.8)) {
+                        buddyRunAway = false
+                    }
+                }
+            }
             .task { if advice.isEmpty { await loadAdvice() } }
         }
     }
@@ -140,6 +167,30 @@ struct TodayView: View {
         }
         if let p = pending { rows.append([p]) }
         return rows
+    }
+
+    /// 夸张扁平大字 GO 行（右对齐，无按钮框）：点一下弹窗确认
+    private var goRow: some View {
+        HStack {
+            Spacer()
+            BigGoButton { showGoConfirm = true }
+        }
+        .padding(.top, -34)
+        .padding(.bottom, -6)
+        .appearIn(1)
+    }
+
+    /// 确认进入：开启运动状态，小人沿马路/箭头方向加速跑出屏幕，
+    /// 消失后跳转训练界面（训练页里小人在跑）
+    private func confirmGo() {
+        store.manualSportMode = true
+        withAnimation(.easeIn(duration: 0.8)) {
+            buddyRunAway = true
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(850))
+            selectedTab = 2
+        }
     }
 
     /// 右上角圆形悬浮健身入口：点开训练板块，长按开计时器

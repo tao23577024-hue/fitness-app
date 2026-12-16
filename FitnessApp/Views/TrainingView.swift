@@ -40,6 +40,9 @@ struct TrainingView: View {
                                subtitle: "点动作名看演示与要领，勾选按日期记录。",
                                eyebrowColor: PastelB.blue).appearIn(0)
 
+                    // 小人从今日页跑进来后，在训练页继续跑（运动状态）
+                    TrainingBuddyRunner().appearIn(1)
+
                     // 一周日期条：套粉彩卡（WeekStrip 本体保留）
                     WeekStrip(days: weekDays, selected: $selectedDay)
                         .pastelBCard(PastelB.cream, padding: 14).appearIn(1)

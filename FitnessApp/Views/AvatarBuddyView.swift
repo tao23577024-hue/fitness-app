@@ -9,7 +9,7 @@ import SwiftUI
 //   青柠只作小点缀（发带/条纹/道具），对齐 GYM Paper 语言。
 // - 女性长发 + 裙子，男性短发 + T 恤长裤。
 // - BuddyFigure 内部 TimelineView(.animation) 驱动循环动效；
-//   AvatarBuddyCard 负责场景轮换（每 8 秒随机、点按切换）与想法气泡。
+//   AvatarBuddyBackdrop 负责场景轮换（每 8 秒随机、点按切换）与想法气泡。
 
 /// 小人场景
 enum BuddyScene: String, CaseIterable {
@@ -1006,6 +1006,8 @@ enum BuddyEvent: CaseIterable {
 /// tapTick 由舞台区点按递增，触发弹跳 + 换动作 + 气泡反应。
 struct AvatarBuddyBackdrop: View {
     @Binding var tapTick: Int
+    /// 点 GO 确认后：小人切跑步姿态，沿斜向跑道加速跑出屏幕（父级动画驱动 offset）
+    var runAway: Bool = false
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var health: HealthKitManager
 
@@ -1024,6 +1026,8 @@ struct AvatarBuddyBackdrop: View {
     private var sportActive: Bool {
         store.workoutModeOn || store.manualSportMode || health.snapshot.isWorkoutActive
     }
+    /// 实际显示场景：跑出屏幕时强制跑步姿态
+    private var shownScene: BuddyScene { runAway ? .running : scene }
     /// 当前允许出现的动作池（运动门控）
     private var allowedScenes: [BuddyScene] {
         BuddyScene.allCases.filter { sportActive || !$0.isSport }
@@ -1032,10 +1036,13 @@ struct AvatarBuddyBackdrop: View {
     var body: some View {
         VStack(spacing: 0) {
             thoughtBubble
+                .opacity(runAway ? 0 : 1)
             buddyImage
         }
         .frame(maxWidth: .infinity)
         .scaleEffect(tapBounceScale, anchor: .bottom)
+        // 沿马路/GO 箭头同方向（右上斜向）跑出屏幕；返回时原路跑回
+        .offset(x: runAway ? 640 : 0, y: runAway ? -210 : 0)
         .task(id: cycleTick) {
             try? await Task.sleep(for: .seconds(8))
             guard !Task.isCancelled else { return }
@@ -1081,13 +1088,14 @@ struct AvatarBuddyBackdrop: View {
             let t = timeline.date.timeIntervalSinceReferenceDate
             let speed = sportActive ? 2.8 : 1.15
             let breath = 1 + sin(t * speed) * (sportActive ? 0.020 : 0.011)
-            let bob: CGFloat = scene == .running
+            let bob: CGFloat = shownScene == .running
                 ? abs(sin(t * 7)) * -7
                 : sin(t * speed) * (sportActive ? 3.0 : 2.0)
-            let sway = sin(t * speed * 0.7) * (scene == .sitting ? 1.6 : 0.7)
-            let runX: CGFloat = scene == .running ? sin(t * 3.5) * 14 : 0
+            let sway = sin(t * speed * 0.7) * (shownScene == .sitting ? 1.6 : 0.7)
+            let runX: CGFloat = shownScene == .running && !runAway ? sin(t * 3.5) * 14 : 0
             ZStack {
-                if let img = BuddyAssets.image(scene.assetKey) {
+                BuddyRoad()
+                if let img = BuddyAssets.image(shownScene.assetKey) {
                     Image(uiImage: img)
                         .resizable().scaledToFit()
                         .frame(maxWidth: .infinity)
@@ -1096,11 +1104,11 @@ struct AvatarBuddyBackdrop: View {
                         .scaleEffect(x: (1 + fatness * 0.26) * breath, y: breath, anchor: .bottom)
                         .rotationEffect(.degrees(sway), anchor: .bottom)
                         .offset(x: runX, y: bob)
-                        .id(scene)
+                        .id(shownScene)
                         .transition(.opacity.combined(with: .scale(scale: 0.88, anchor: .bottom))
                             .combined(with: .offset(y: 14)))
                 } else {
-                    BuddyFigure(scene: scene, fatness: fatness,
+                    BuddyFigure(scene: shownScene, fatness: fatness,
                                 gender: store.profile.gender, height: 216)
                 }
                 sceneMotion(t: t)
@@ -1120,7 +1128,7 @@ struct AvatarBuddyBackdrop: View {
                     .transition(.scale.combined(with: .opacity))
             }
         }
-        .animation(.spring(response: 0.5, dampingFraction: 0.62), value: scene)
+        .animation(.spring(response: 0.5, dampingFraction: 0.62), value: shownScene)
         .animation(.spring(response: 0.8, dampingFraction: 0.85), value: fatness)
         .animation(.spring(response: 0.4, dampingFraction: 0.6), value: activeEvent)
     }
@@ -1128,7 +1136,7 @@ struct AvatarBuddyBackdrop: View {
     /// 各场景专属动效层（线条感小元素，叠在素材上让小人「活」起来）
     @ViewBuilder
     private func sceneMotion(t: Double) -> some View {
-        switch scene {
+        switch shownScene {
         case .typing:
             // 键盘敲击点：三颗小点轮流跳 + 偶尔冒星
             VStack {
@@ -1184,21 +1192,18 @@ struct AvatarBuddyBackdrop: View {
                 Spacer()
             }
         case .running:
-            // 马路只用两条线示意，线段向后流动
+            // 马路中线虚线沿跑道方向流动（两条边线见 roadLines）
             VStack {
                 Spacer()
-                VStack(spacing: 9) {
-                    ForEach(0..<2, id: \.self) { row in
-                        HStack(spacing: 16) {
-                            ForEach(0..<5, id: \.self) { _ in
-                                Capsule().fill(DS.Palette.ink.opacity(row == 0 ? 0.8 : 0.45))
-                                    .frame(width: 26, height: 3.5)
-                            }
-                        }
-                        .offset(x: -CGFloat((t * 1.6).truncatingRemainder(dividingBy: 1)) * 42)
+                HStack(spacing: 16) {
+                    ForEach(0..<6, id: \.self) { _ in
+                        Capsule().fill(DS.Palette.ink.opacity(0.55))
+                            .frame(width: 26, height: 3.5)
                     }
                 }
-                .padding(.bottom, 10)
+                .offset(x: -CGFloat((t * 1.6).truncatingRemainder(dividingBy: 1)) * 42)
+                .rotationEffect(.degrees(BuddyRoad.angle))
+                .padding(.bottom, 16)
             }
             .clipped()
         case .dumbbell, .rest:
@@ -1532,104 +1537,146 @@ struct HandDrawnCloud: Shape {
     }
 }
 
-/// 阶段卡（液态玻璃）：舞台右侧竖排，4 阶段缩略 + 已减/还差 + 开运动整行按钮
-struct BuddyStageBar: View {
-    @EnvironmentObject var store: AppStore
-    @EnvironmentObject var health: HealthKitManager
-
-    private var sportActive: Bool {
-        store.workoutModeOn || store.manualSportMode || health.snapshot.isWorkoutActive
-    }
-    private var currentKg: Double { store.latestWeightKg }
-    private var initialKg: Double {
-        store.weights.sorted { $0.date < $1.date }.first?.kg ?? store.latestWeightKg
-    }
-    private var lostJin: Double { (initialKg - currentKg) * 2 }
-    private var remainJin: Double { max(0, (currentKg - store.profile.targetKg) * 2) }
-    private var targetProgress: Double {
-        let total = initialKg - store.profile.targetKg
-        if total > 0.01 { return min(1, max(0, (initialKg - currentKg) / total)) }
-        return currentKg <= store.profile.targetKg ? 1 : 0
-    }
-    private var stageIndex: Int { min(3, max(0, Int(targetProgress * 4))) }
-    private var stage: Int { lostJin > 0 ? Int(lostJin / 5) + 1 : 1 }
+/// 斜向跑道：两条线示意马路，方向与 GO 下方手绘箭头一致（右上斜向）
+struct BuddyRoad: View {
+    /// 跑道倾角（度，负 = 右上斜），GO 箭头与跑出方向都对齐它
+    static let angle: Double = -18
+    var width: CGFloat = 330
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // 4 阶段小图等宽完整显示（scaledToFit + 内边距，不裁切）
-            HStack(spacing: 6) {
-                ForEach(0..<4, id: \.self) { i in
-                    Group {
-                        if let img = BuddyAssets.image("stage\(i)") {
-                            Image(uiImage: img).resizable().scaledToFit()
-                                .blendMode(.multiply)
-                                .padding(3)
-                        } else { Color.clear }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(Color.white.opacity(i == stageIndex ? 0.55 : 0.28)))
-                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(i == stageIndex ? DS.Palette.ink
-                                        : Color.black.opacity(0.10),
-                                      lineWidth: i == stageIndex ? 2 : 1))
-                }
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("第\(stage)阶段 · \(["圆肚子", "微胖", "正常", "清瘦"][stageIndex])")
-                    .font(.subheadline.weight(.bold))
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                Text(lostJin >= 0 ? "已减 \(fmt(lostJin)) 斤 · 还差 \(fmt(remainJin)) 斤"
-                                  : "比初始重 \(fmt(-lostJin)) 斤 · 还差 \(fmt(remainJin)) 斤")
-                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.75)
-            }
-            PaperBar(ratio: targetProgress, color: DS.Palette.ink, height: 6,
-                     trackColor: Color.white.opacity(0.45))
-            // 开运动按钮整行横排完整显示，不竖排挤压
-            Button {
-                withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) {
-                    store.manualSportMode.toggle()
-                }
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: sportActive ? "flame.fill" : "flame")
-                        .font(.caption.weight(.bold))
-                    Text(sportActive ? "运动中" : "开运动")
-                        .font(.caption.weight(.bold))
-                        .lineLimit(1).fixedSize()
-                }
-                .foregroundStyle(sportActive ? Color.white : DS.Palette.ink)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 9)
-                .background(Capsule().fill(sportActive ? DS.Palette.ink
-                                            : Color.white.opacity(0.55)))
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.7), lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(sportActive ? "关闭运动模式" : "开启运动模式")
+        VStack(spacing: 15) {
+            Capsule().fill(DS.Palette.ink.opacity(0.85))
+                .frame(width: width, height: 3.5)
+            Capsule().fill(DS.Palette.ink.opacity(0.5))
+                .frame(width: width, height: 3.5)
         }
-        .liquidGlassCard(tint: DS.Palette.cream, cornerRadius: 26, padding: 14)
-        .animation(.spring(response: 0.6, dampingFraction: 0.8), value: stageIndex)
-    }
-
-    private func fmt(_ v: Double) -> String {
-        let r = (v * 10).rounded() / 10
-        return r == r.rounded() ? String(Int(r)) : String(format: "%.1f", r)
+        .rotationEffect(.degrees(Self.angle))
+        .offset(y: 92)
+        .accessibilityHidden(true)
     }
 }
 
-/// 兼容旧调用：底层小人 + 阶段条（今日页已改用分层布局）
-struct AvatarBuddyCard: View {
-    @State private var tapTick = 0
+/// 手绘箭头（GO 下方）：弯曲箭身 + 箭头，方向与跑道一致
+struct HandDrawnArrow: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let w = rect.width, h = rect.height
+        // 箭身：左下到右上的弯线
+        path.move(to: CGPoint(x: w * 0.04, y: h * 0.86))
+        path.addQuadCurve(to: CGPoint(x: w * 0.94, y: h * 0.30),
+                          control: CGPoint(x: w * 0.52, y: h * 0.78))
+        // 箭头两翼
+        path.move(to: CGPoint(x: w * 0.94, y: h * 0.30))
+        path.addLine(to: CGPoint(x: w * 0.66, y: h * 0.34))
+        path.move(to: CGPoint(x: w * 0.94, y: h * 0.30))
+        path.addLine(to: CGPoint(x: w * 0.88, y: h * 0.62))
+        return path
+    }
+}
+
+/// 夸张扁平大字 GO：手绘涂鸦粗黑字 + 运动小图标 + 手绘箭头，
+/// 无按钮框、无阴影，直接排在界面上（今日热量卡正上方右侧）。
+struct BigGoButton: View {
+    var action: () -> Void
+    @State private var pressed = false
+
     var body: some View {
-        VStack(spacing: 12) {
-            AvatarBuddyBackdrop(tapTick: $tapTick)
-                .contentShape(Rectangle())
-                .onTapGesture { tapTick += 1 }
-            BuddyStageBar()
+        Button {
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.45)) {
+                pressed = true
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(150))
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) {
+                    pressed = false
+                }
+            }
+            action()
+        } label: {
+            ZStack(alignment: .topLeading) {
+                Text("GO")
+                    .font(.custom("HannotateSC-W5", size: 104))
+                    .foregroundStyle(DS.Palette.ink)
+                    .rotationEffect(.degrees(-5))
+                Image(systemName: "figure.run")
+                    .font(.system(size: 30, weight: .black))
+                    .foregroundStyle(DS.Palette.ink)
+                    .rotationEffect(.degrees(-8))
+                    .offset(x: -16, y: 2)
+                HandDrawnArrow()
+                    .stroke(DS.Palette.ink,
+                            style: StrokeStyle(lineWidth: 7, lineCap: .round,
+                                               lineJoin: .round))
+                    .frame(width: 150, height: 44)
+                    .offset(x: 6, y: 104)
+            }
+            .frame(width: 168, height: 152, alignment: .topLeading)
+            .scaleEffect(pressed ? 1.12 : 1, anchor: .center)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("GO，进入训练")
+    }
+}
+
+/// 训练界面里在跑的小人：跑步素材 + 斜向跑道 + 云朵气泡「跑起来！」
+struct TrainingBuddyRunner: View {
+    @EnvironmentObject var store: AppStore
+
+    private var fatness: Double {
+        let heightM = store.profile.heightCm / 100
+        guard heightM > 0.5 else { return 0.35 }
+        let bmi = store.latestWeightKg / (heightM * heightM)
+        return min(1, max(0, (bmi - 18.5) / (32 - 18.5)))
+    }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            ZStack {
+                BuddyRoad(width: 360)
+                if let img = BuddyAssets.image(BuddyScene.running.assetKey) {
+                    Image(uiImage: img)
+                        .resizable().scaledToFit()
+                        .frame(height: 168)
+                        .blendMode(.multiply)
+                        .scaleEffect(x: 1 + fatness * 0.26, y: 1, anchor: .bottom)
+                        .offset(x: sin(t * 3.5) * 16, y: abs(sin(t * 7)) * -7)
+                } else {
+                    BuddyFigure(scene: .running, fatness: fatness,
+                                gender: store.profile.gender, height: 168)
+                }
+                // 跑道中线虚线流动
+                HStack(spacing: 16) {
+                    ForEach(0..<6, id: \.self) { _ in
+                        Capsule().fill(DS.Palette.ink.opacity(0.55))
+                            .frame(width: 26, height: 3.5)
+                    }
+                }
+                .offset(x: -CGFloat((t * 1.6).truncatingRemainder(dividingBy: 1)) * 42,
+                        y: 92)
+                .rotationEffect(.degrees(BuddyRoad.angle))
+                // 云朵气泡
+                Text("跑起来！")
+                    .font(.custom("HannotateSC-W5", size: 17))
+                    .foregroundStyle(DS.Palette.ink)
+                    .padding(.horizontal, 20).padding(.vertical, 13)
+                    .background {
+                        HandDrawnCloud()
+                            .fill(Color.white.opacity(0.42))
+                            .background(HandDrawnCloud().fill(.ultraThinMaterial))
+                            .overlay(HandDrawnCloud().stroke(
+                                DS.Palette.ink.opacity(0.82),
+                                style: StrokeStyle(lineWidth: 1.9, lineCap: .round,
+                                                   lineJoin: .round)))
+                    }
+                    .rotationEffect(.degrees(-1.1))
+                    .offset(x: 74, y: -88)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 196)
+        }
+        .accessibilityLabel("小人在跑步，运动中")
     }
 }
 
