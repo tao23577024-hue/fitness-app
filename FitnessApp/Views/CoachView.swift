@@ -105,6 +105,7 @@ struct CoachView: View {
                 }
                 chipsRow
                 inputBar
+                    .padding(.bottom, store.keyboardUp ? 0 : 30) // dock 上方留白，不遮挡
             }
             .appBackground(accent: accent)
             .navigationBarHidden(true)

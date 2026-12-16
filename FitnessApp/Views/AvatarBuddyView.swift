@@ -1047,13 +1047,17 @@ struct AvatarBuddyBackdrop: View {
                 Spacer(minLength: 0)
                 bellButton
             }
-            stage
-                .aspectRatio(1.08, contentMode: .fit)
+            GeometryReader { geo in
+                let scale = min(max(geo.size.width / 390, 0.82), 1.12)
+                stage(scale: scale)
+                    .frame(width: geo.size.width, height: 252 * scale)
+            }
+            .frame(height: 252 * min(max(UIScreen.main.bounds.width / 390, 0.82), 1.12))
         }
         .frame(maxWidth: .infinity)
         .scaleEffect(tapScale)
         // GO 确认后整框向右加速跑出（动画曲线由 TodayView 的 withAnimation 驱动）
-        .offset(x: runAway ? 640 : 0)
+
         .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .onTapGesture { tapBuddy() }
         .accessibilityElement(children: .contain)
@@ -1096,16 +1100,19 @@ struct AvatarBuddyBackdrop: View {
 
     // MARK: 舞台本体
 
-    private var stage: some View {
+    private func stage(scale: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             // 视频层（切换时淡入淡出，poster 首帧兜底在 BuddyVideoView 内）
             BuddyVideoView(anim: shownAnim, isPlaying: isActive,
                            background: stageBackground)
                 .id(shownAnim)
                 .transition(.opacity)
+                .frame(width: 230 * scale, height: 252 * scale)
+                .offset(x: runAway ? UIScreen.main.bounds.width * 1.1 : 0)
+                .animation(.easeIn(duration: 0.85), value: runAway)
 
             VStack(alignment: .leading, spacing: 10) {
-                murmurBubble
+                HStack { Spacer(); murmurBubble(scale: scale) }
                 Spacer(minLength: 0)
                 if case .unavailable(let hint) = weather.state {
                     Text(hint)
@@ -1117,7 +1124,7 @@ struct AvatarBuddyBackdrop: View {
                                             : Color.white.opacity(0.8)))
                 }
             }
-            .padding(14)
+            .padding(.horizontal, 6).padding(.top, 2)
             .opacity(goRunning || runAway ? 0 : 1)
         }
         // 去框化：无边框无卡片底色，小人融进页面纸纹
@@ -1143,9 +1150,6 @@ struct AvatarBuddyBackdrop: View {
         .foregroundStyle(inkColor)
         .lineLimit(1)
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Capsule().fill(
-            scheme == .dark ? Color.black.opacity(0.5) : Color.white.opacity(0.88)))
-        .overlay(Capsule().strokeBorder(inkColor.opacity(0.25), lineWidth: 1))
         .accessibilityLabel(weather.snapshot.map { "天气 \($0.headline)" } ?? "天气定位中")
     }
 
@@ -1156,10 +1160,6 @@ struct AvatarBuddyBackdrop: View {
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(inkColor)
                 .frame(width: 38, height: 38)
-                .background(Circle().fill(
-                    scheme == .dark ? Color.black.opacity(0.5)
-                                    : Color.white.opacity(0.88)))
-                .overlay(Circle().strokeBorder(inkColor.opacity(0.25), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("提醒")
@@ -1173,16 +1173,16 @@ struct AvatarBuddyBackdrop: View {
     }
 
     /// 碎碎念云朵气泡：大字加粗（19pt），宽度自适应上限不溢出，长句自动换行
-    private var murmurBubble: some View {
+    private func murmurBubble(scale: CGFloat) -> some View {
         Text(murmur)
-            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .font(.system(size: 15 * scale, weight: .bold, design: .rounded))
             .foregroundStyle(inkColor)
             .multilineTextAlignment(.center)
             .lineSpacing(4)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 26)
             .padding(.vertical, 18)
-            .frame(maxWidth: 196, minHeight: 78, alignment: .center)
+            .frame(width: 168 * scale, height: 104 * scale, alignment: .center)
             .background {
                 HandDrawnCloud()
                     .fill(scheme == .dark ? Color.black.opacity(0.62)
@@ -1338,22 +1338,22 @@ struct BigGoButton: View {
         } label: {
             ZStack(alignment: .topLeading) {
                 Text("GO")
-                    .font(.custom("HannotateSC-W5", size: 104))
+                    .font(.custom("HannotateSC-W5", size: 56))
                     .foregroundStyle(DS.Palette.ink)
                     .rotationEffect(.degrees(-5))
                 Image(systemName: "figure.run")
-                    .font(.system(size: 30, weight: .black))
+                    .font(.system(size: 18, weight: .black))
                     .foregroundStyle(DS.Palette.ink)
                     .rotationEffect(.degrees(-8))
-                    .offset(x: -16, y: 2)
+                    .offset(x: -10, y: 0)
                 HandDrawnArrow()
                     .stroke(DS.Palette.ink,
-                            style: StrokeStyle(lineWidth: 7, lineCap: .round,
+                            style: StrokeStyle(lineWidth: 4, lineCap: .round,
                                                lineJoin: .round))
-                    .frame(width: 150, height: 44)
-                    .offset(x: 6, y: 104)
+                    .frame(width: 84, height: 26)
+                    .offset(x: 4, y: 58)
             }
-            .frame(width: 168, height: 152, alignment: .topLeading)
+            .frame(width: 104, height: 88, alignment: .topLeading)
             .scaleEffect(pressed ? 1.12 : 1, anchor: .center)
             .contentShape(Rectangle())
         }
@@ -1425,10 +1425,10 @@ struct TrainingBuddyRunner: View {
                 }
                 .padding(14)
             }
-            .frame(width: geo.size.width, height: geo.size.width / 1.08)
+            .frame(width: geo.size.width, height: geo.size.width * 0.66)
             .animation(.easeInOut(duration: 0.35), value: anim)
         }
-        .aspectRatio(1.08, contentMode: .fit)
+        .frame(height: UIScreen.main.bounds.width * 0.60)
         .frame(maxWidth: .infinity)
         .onAppear {
             BuddyVideoLoader.shared.prefetch([.daiming, .peipao, .zanting])

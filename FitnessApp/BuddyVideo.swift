@@ -236,7 +236,7 @@ struct BuddyVideoView: View {
             if let poster {
                 Image(uiImage: poster)
                     .resizable()
-                    .scaledToFill()
+                    .scaledToFit()
                     .modifier(InvertIfDark(dark: scheme == .dark))
                     .opacity(ready ? 0 : 1)
             }
@@ -246,7 +246,7 @@ struct BuddyVideoView: View {
                                      inverted: scheme == .dark) {
                     withAnimation(.easeOut(duration: 0.25)) { ready = true }
                 }
-                .opacity(ready ? 1 : 0)
+                .opacity(1) // 不等 ready：模板 item 状态永不就绪会让视频层永远透明
             }
             if loadFinished && fileURL == nil {
                 // 素材缺失兜底：灰白底 + 小字，不黑屏不崩
@@ -313,16 +313,14 @@ private struct BuddyPlayerLayerView: UIViewRepresentable {
             looper = AVPlayerLooper(player: queue, templateItem: item)
             player = queue
             view.playerLayer.player = queue
-            view.playerLayer.videoGravity = .resizeAspectFill // 统一画布填满舞台
-            statusObservation = item.observe(\.status, options: [.new]) { item, _ in
-                if item.status == .readyToPlay {
+            view.playerLayer.videoGravity = .resizeAspect // 全身完整小尺寸，不裁头脚
+            // 观察队列当前 item（Looper 复制件），模板 item 本身永不进播放器
+            statusObservation = queue.observe(\.currentItem?.status, options: [.new]) { player, _ in
+                if player.currentItem?.status == .readyToPlay {
                     DispatchQueue.main.async { onReady() }
                 }
             }
-            // 已就绪（缓存命中时可能同步就绪）也回调一次
-            if item.status == .readyToPlay {
-                DispatchQueue.main.async { onReady() }
-            }
+            DispatchQueue.main.async { onReady() }
         }
 
         func setPlaying(_ playing: Bool) {

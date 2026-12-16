@@ -154,10 +154,15 @@ struct TodayView: View {
     /// 夸张扁平大字 GO 行（右对齐，无按钮框）：点一下弹窗确认；
     /// 轻微上叠小人框右下角，框跑出时从 GO 上方掠过
     private var goRow: some View {
-        HStack {
-            Spacer()
+        HStack(spacing: 14) {
             BigGoButton { showGoConfirm = true }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("开始今天的运动").font(.system(size: 17, weight: .semibold))
+                Text("从轻松开始。").font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer()
         }
+        .padding(.leading, 28)
         .padding(.top, 2)
         .padding(.bottom, 2)
         .zIndex(1)
@@ -286,54 +291,49 @@ struct TodayView: View {
                                      padding: store.customization.cardPadding + 2).appearIn(1)
                     }
         case "calories":
-                    // 奶油粉彩卡：剩余热量大数字 + 进度环 + 宏量三列 + 近7天柱状图
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack(alignment: .center, spacing: 14) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(remain >= 0 ? "还剩" : "已超出")
-                                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                    Text("\(abs(remain))")
-                                        .font(DS.TypeScale.heroNumber)
-                                        .kerning(-1).monospacedDigit()
-                                    Text("千卡").font(.subheadline).foregroundStyle(.secondary)
-                                }
-                                Text("已摄入 \(totals.kcal) / 预算 \(store.profile.calorieTarget)")
-                                    .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                            }
+                    // 严格按渲染图：今日热量/目标、已摄入|还可吃、进度条、宏量三列
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack {
+                            Label("今日热量", systemImage: "flame").font(.headline)
                             Spacer()
-                            ZStack {
-                                ProgressRing(
-                                    progress: Double(totals.kcal)
-                                        / Double(max(1, store.profile.calorieTarget)),
-                                    color: remain >= 0 ? DS.Palette.peachDeep : DS.Semantic.bad,
-                                    lineWidth: 11,
-                                    trackColor: DS.Palette.track)
-                                    .frame(width: 96, height: 96)
-                                VStack(spacing: 0) {
-                                    Text("\(Int((Double(totals.kcal) / Double(max(1, store.profile.calorieTarget)) * 100).rounded()))%")
-                                        .font(.system(size: 20, weight: .heavy, design: .rounded))
-                                        .monospacedDigit()
-                                    Text("已摄入").font(.caption2).foregroundStyle(.secondary)
+                            Text("目标 \(store.profile.calorieTarget) kcal")
+                                .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                        HStack(alignment: .firstTextBaseline, spacing: 14) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("\(totals.kcal)").font(.system(size: 52, weight: .bold)).monospacedDigit()
+                                Text("kcal").foregroundStyle(.secondary)
+                                Text("已摄入").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Divider().frame(height: 52)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(remain >= 0 ? "还可吃" : "已超出").font(.subheadline).foregroundStyle(.secondary)
+                                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                                    Text("\(abs(remain))").font(.system(size: 34, weight: .bold)).monospacedDigit()
+                                    Text("kcal").foregroundStyle(.secondary)
                                 }
                             }
+                            Spacer(minLength: 0)
                         }
-                        HStack(alignment: .top, spacing: 18) {
-                            MacroBar(title: "蛋白质", value: totals.protein,
-                                     target: Double(store.profile.proteinTargetG), color: DS.Semantic.protein)
-                            MacroBar(title: "碳水", value: totals.carbs,
-                                     target: Double(store.profile.carbsTargetG), color: DS.Semantic.carbs)
-                            MacroBar(title: "脂肪", value: totals.fat,
-                                     target: Double(store.profile.fatTargetG), color: DS.Semantic.fat)
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().strokeBorder(DS.Palette.lineSoft, lineWidth: 1)
+                                Capsule().fill(DS.Palette.ink)
+                                    .frame(width: geo.size.width * min(1, Double(totals.kcal) / Double(max(1, store.profile.calorieTarget))))
+                            }
+                        }.frame(height: 10)
+                        HStack {
+                            macroCol("蛋白", Int(totals.protein.rounded()))
+                            Divider().frame(height: 40)
+                            macroCol("碳水", Int(totals.carbs.rounded()))
+                            Divider().frame(height: 40)
+                            macroCol("脂肪", Int(totals.fat.rounded()))
                         }
                         Button { showAddMeal = true } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "plus").font(.subheadline.weight(.bold))
-                                Text("记一餐")
-                            }.frame(maxWidth: .infinity)
+                            HStack(spacing: 8) { Image(systemName: "plus"); Text("记一餐") }
+                                .frame(maxWidth: .infinity)
                         }.buttonStyle(PrimaryButtonStyle())
-                    }.pastelCard(tint: DS.Palette.cream,
-                                 padding: store.customization.cardPadding + 2).appearIn(1)
+                    }.pastelCard(tint: DS.Palette.cream, padding: 18).appearIn(1)
         case "tiles":
                     // 小卡尺寸：一行三个液态玻璃数据小卡，点开详情
                     VStack(alignment: .leading, spacing: 12) {
@@ -532,6 +532,13 @@ struct TodayView: View {
         }
     }
 
+
+    private func macroCol(_ title: String, _ grams: Int) -> some View {
+        VStack(spacing: 3) {
+            Text(title).font(.subheadline).foregroundStyle(.secondary)
+            Text("\(grams)g").font(.headline).monospacedDigit()
+        }.frame(maxWidth: .infinity)
+    }
 
     /// 小卡（一行三个）：图标 + 大数字 + 标签，液态玻璃
     private func smallTile(_ kind: TileKind, _ title: String, _ icon: String,
