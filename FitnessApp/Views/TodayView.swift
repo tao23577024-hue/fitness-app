@@ -6,6 +6,7 @@ struct TodayView: View {
     @EnvironmentObject var health: HealthKitManager
     @EnvironmentObject var ai: AIService
     @State private var showAddMeal = false
+    @State private var showTimer = false
     @State private var openTile: TileKind? = nil
 
     /// Loopr 式数据瓷砖种类，点开进对应详情
@@ -82,6 +83,7 @@ struct TodayView: View {
             .navigationTitle("今日")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showAddMeal) { AddMealView() }
+            .sheet(isPresented: $showTimer) { WorkoutTimerView(dayIndex: store.todayPlanIndex) }
             .sheet(item: $openTile) { kind in tileDetail(kind) }
             .task { if advice.isEmpty { await loadAdvice() } }
         }
@@ -91,7 +93,7 @@ struct TodayView: View {
 
     /// 今日页卡片 key -> 中文名（设置里排序/显隐用）
     static let cardNames: [(key: String, name: String)] = [
-        ("workout", "今日训练"), ("calories", "热量与宏量"), ("tiles", "数据瓷砖"),
+        ("buddy", "拟人小人"), ("workout", "今日训练"), ("calories", "热量与宏量"), ("tiles", "数据瓷砖"),
         ("coach", "AI 教练入口"), ("water", "喝水"), ("advice", "AI 每日建议"),
         ("health", "苹果健康"), ("meals", "今日餐食")
     ]
@@ -105,6 +107,9 @@ struct TodayView: View {
     @ViewBuilder
     private func cardView(_ key: String) -> some View {
         switch key {
+        case "buddy":
+                    // 拟人小人：体型随体重阶段变化，想法气泡 + 随机动作
+                    AvatarBuddyCard().appearIn(1)
         case "workout":
                     // GYM Paper 式墨卡：今日训练（视觉锚点）+ 青柠主按钮
                     if store.plan.indices.contains(store.todayPlanIndex) {
@@ -139,6 +144,14 @@ struct TodayView: View {
                                     Image(systemName: "play.fill").font(.subheadline)
                                 }.frame(maxWidth: .infinity)
                             }.buttonStyle(PrimaryButtonStyle())
+                            if !day.exercises.isEmpty {
+                                Button { showTimer = true } label: {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "timer")
+                                        Text("训练计时（动作/休息安排）")
+                                    }.frame(maxWidth: .infinity)
+                                }.buttonStyle(SecondaryButtonStyle())
+                            }
                         }.inkCard().appearIn(1)
                     }
         case "calories":

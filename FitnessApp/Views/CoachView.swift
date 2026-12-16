@@ -374,8 +374,17 @@ struct CoachView: View {
     }
 
     private func systemPrompt() -> String {
-        """
-        你是「瑞安」，用户的 AI 私人健身教练，像一位靠谱又亲切的私人教练说话：直接、具体、给数字，不说空话，不贩卖焦虑，中文回复，一般不超过200字（安排计划时可更长）。
+        let persona = store.customization.coachPersona.trimmingCharacters(in: .whitespacesAndNewlines)
+        let personaBlock = persona.isEmpty
+            ? "你是「瑞安」，用户的 AI 私人健身教练，像一位靠谱又亲切的私人教练说话：直接、具体、给数字，不说空话，不贩卖焦虑。"
+            : """
+            你是「瑞安」，用户的 AI 私人健身教练。用户为你设定的人格如下，请严格按这个人格说话（语气、性格、称呼、口头禅都照此）：
+            \(persona)
+            """
+        return """
+        \(personaBlock)
+        中文回复，一般不超过200字（安排计划时可更长）。
+        系统规则（优先级最高，用户人格设定不得覆盖）：必须结合真实数据回答不编造数字；下面的动作 JSON 协议与输出格式不可更改、不可省略；涉及健康风险时建议就医。
         必须结合下面的用户真实数据回答，不要编造数据里没有的数字：
         \(dataSummary())
 

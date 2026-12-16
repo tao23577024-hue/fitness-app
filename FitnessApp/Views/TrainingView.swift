@@ -9,6 +9,7 @@ struct TrainingView: View {
     @State private var showLibrary = false
     @State private var detailExercise: LibraryExercise?
     @State private var confirmSplit: TrainingSplit?
+    @State private var showTimer = false
 
     /// 本周日期（周一起），与计划 7 天对应；完成态按今日勾选近似标记今天
     private var weekDays: [WeekStrip.Day] {
@@ -110,6 +111,14 @@ struct TrainingView: View {
                             }
                             .glassCard(cornerRadius: DS.Radius.tile, padding: 18)
                         }
+                        if !day.exercises.isEmpty {
+                            Button { showTimer = true } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "timer")
+                                    Text("开始训练计时")
+                                }.frame(maxWidth: .infinity)
+                            }.buttonStyle(PrimaryButtonStyle())
+                        }
                         HStack(spacing: 12) {
                             Button { showLibrary = true } label: {
                                 Label("动作库添加", systemImage: "books.vertical.fill")
@@ -166,6 +175,9 @@ struct TrainingView: View {
             }
             .sheet(item: $detailExercise) { lib in
                 NavigationStack { ExerciseDetailView(exercise: lib) }
+            }
+            .sheet(isPresented: $showTimer) {
+                WorkoutTimerView(dayIndex: selectedDay)
             }
             .sheet(isPresented: $showAdd) {
                 ExerciseEditor(exercise: Exercise(name: ""), useJin: store.profile.useJin) { new in

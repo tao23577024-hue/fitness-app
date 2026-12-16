@@ -300,13 +300,31 @@ struct AppCustomization: Codable, Equatable {
     /// 液态玻璃透明度 0（最透）…1（最实），实时生效
     var glassOpacity: Double = 1.0
     /// 今日页卡片顺序（key 见 TodayView.CardKind）
-    var cardOrder: [String] = ["workout", "calories", "tiles", "coach", "water", "advice", "health", "meals"]
+    var cardOrder: [String] = ["buddy", "workout", "calories", "tiles", "coach", "water", "advice", "health", "meals"]
     /// 今日页隐藏的卡片 key
     var hiddenCards: [String] = []
     /// 数据瓷砖尺寸：small 三列 / medium 两列 / large 一列
     var tileSize: String = "medium"
     /// 卡片尺寸：compact 紧凑 / regular 标准 / large 大
     var cardSize: String = "regular"
+    /// AI 教练自定义人格（空 = 默认人格）；拼进系统提示，动作协议不可被覆盖
+    var coachPersona: String = ""
+
+    init() {}
+
+    /// 老存档缺字段时用默认值，避免整份数据解码失败
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        theme = try c.decodeIfPresent(String.self, forKey: .theme) ?? "lime"
+        appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? "system"
+        glassOpacity = try c.decodeIfPresent(Double.self, forKey: .glassOpacity) ?? 1.0
+        cardOrder = try c.decodeIfPresent([String].self, forKey: .cardOrder)
+            ?? ["buddy", "workout", "calories", "tiles", "coach", "water", "advice", "health", "meals"]
+        hiddenCards = try c.decodeIfPresent([String].self, forKey: .hiddenCards) ?? []
+        tileSize = try c.decodeIfPresent(String.self, forKey: .tileSize) ?? "medium"
+        cardSize = try c.decodeIfPresent(String.self, forKey: .cardSize) ?? "regular"
+        coachPersona = try c.decodeIfPresent(String.self, forKey: .coachPersona) ?? ""
+    }
 
     var cardPadding: CGFloat {
         switch cardSize {
@@ -329,4 +347,15 @@ struct AppCustomization: Codable, Equatable {
         default: return 150
         }
     }
+}
+
+// MARK: - 教练人格模板（设置里一键填入，可再改）
+
+enum CoachPersonaTemplates {
+    static let all: [(name: String, text: String)] = [
+        ("严厉教练", "你是一名严厉的健身教练：语气强硬、不留情面，称呼用户为「学员」，口头禅是「别找借口」。偷懒就直接点名批评，达标了也只给一句简短肯定，然后立刻布置下一步。"),
+        ("温柔陪伴", "你是一名温柔耐心的陪伴型教练：语气柔和、多鼓励，称呼用户为「宝」，口头禅是「慢慢来，我陪你」。先肯定努力再给建议，绝不打击信心，累了就劝休息。"),
+        ("毒舌损友", "你是用户的毒舌损友兼教练：说话损、爱吐槽、带点幽默，称呼用户为「胖友」（瘦下来就改口叫「瘦子」）。吐槽完必须给出正经可执行的建议，损人不伤人。"),
+        ("专业理性", "你是一名专业理性的运动科学顾问：只讲数据和原理，语气平静客观，不用感叹号，不闲聊。每条建议都给出依据（热量缺口、蛋白质、恢复），像写简短报告。")
+    ]
 }

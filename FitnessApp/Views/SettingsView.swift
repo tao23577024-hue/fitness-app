@@ -5,6 +5,13 @@ struct SettingsView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var health: HealthKitManager
 
+    /// 卡片顺序合并新卡片（如拟人小人），老存档也能排序/显隐
+    private var mergedCardOrder: [String] {
+        let known = TodayView.cardNames.map { $0.key }
+        let order = store.customization.cardOrder.filter { known.contains($0) }
+        return order + known.filter { !order.contains($0) }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -119,7 +126,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    ForEach(store.customization.cardOrder, id: \.self) { key in
+                    ForEach(mergedCardOrder, id: \.self) { key in
                         HStack {
                             Text(TodayView.cardNames.first { $0.key == key }?.name ?? key)
                             Spacer()
@@ -135,7 +142,9 @@ struct SettingsView: View {
                         }
                     }
                     .onMove { from, to in
-                        store.customization.cardOrder.move(fromOffsets: from, toOffset: to)
+                        var order = mergedCardOrder
+                        order.move(fromOffsets: from, toOffset: to)
+                        store.customization.cardOrder = order
                     }
                 } header: {
                     HStack {
@@ -165,6 +174,38 @@ struct SettingsView: View {
                     }.pickerStyle(.segmented)
                 }
 
+                Section {
+                    TextEditor(text: $store.customization.coachPersona)
+                        .frame(minHeight: 110)
+                        .overlay(alignment: .topLeading) {
+                            if store.customization.coachPersona.isEmpty {
+                                Text("自己编写教练人格：语气、性格、怎么称呼你、口头禅、严厉还是温柔……留空为默认人格。")
+                                    .foregroundStyle(.secondary)
+                                    .padding(.top, 8).padding(.leading, 5)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(CoachPersonaTemplates.all, id: \.name) { tpl in
+                                ChipButton(title: tpl.name,
+                                           selected: store.customization.coachPersona == tpl.text) {
+                                    store.customization.coachPersona = tpl.text
+                                }
+                            }
+                        }
+                    }
+                    if !store.customization.coachPersona.isEmpty {
+                        Button("恢复默认人格", role: .destructive) {
+                            store.customization.coachPersona = ""
+                        }
+                    }
+                } header: {
+                    Text("教练人格")
+                } footer: {
+                    Text("点模板一键填入，可再改；保存后教练按这个人格说话。数据与动作执行规则由系统保证，不会被人格覆盖。")
+                }
+
                 Section("AI 与数据") {
                     NavigationLink("AI 接口设置（自带 Key）") { AISettingsView() }
                     NavigationLink("食物库管理") { FoodLibraryView() }
@@ -179,6 +220,12 @@ struct SettingsView: View {
                 }
 
                 Section("其他") {
+                    HStack {
+                        Text("版本")
+                        Spacer()
+                        Text("1.1（\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "2")）")
+                            .foregroundStyle(.secondary).monospacedDigit()
+                    }
                     Button("重新填写引导档案") { store.profile.onboarded = false }
                     Text("本 App 为开源定制版，AI 思路借鉴 fud-ai（MIT，作者 Apoorv Darshan），详见仓库 THIRD_PARTY_NOTICES.md。所有数据只存本机与你的苹果健康，不上传开发者服务器。")
                         .font(.footnote).foregroundStyle(.secondary)
