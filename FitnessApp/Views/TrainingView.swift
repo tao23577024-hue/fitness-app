@@ -173,7 +173,7 @@ struct TrainingView: View {
                 }.padding(.horizontal, 20).padding(.bottom, 24)
             }
             .pastelBBackground()
-            .navigationTitle("训练")
+            .navigationBarHidden(true)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 selectedDay = store.todayPlanIndex

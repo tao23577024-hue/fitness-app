@@ -34,13 +34,16 @@ struct ContentView: View {
         Group {
             if store.profile.onboarded {
                 ZStack(alignment: .bottom) {
-                    ZStack {
-                        page(0) { TodayView(selectedTab: $selectedTab) }
-                        page(1) { CoachView(selectedTab: $selectedTab) }
-                        page(2) { TrainingView() }
-                        page(3) { ExerciseLibraryView() }
-                        page(4) { WeightView() }
-                        page(5) { SettingsView() }
+                    // 只渲染当前页：六页常驻叠放会互相穿透（视频层/标题重叠）
+                    Group {
+                        switch selectedTab {
+                        case 1: CoachView(selectedTab: $selectedTab)
+                        case 2: TrainingView()
+                        case 3: ExerciseLibraryView()
+                        case 4: WeightView()
+                        case 5: SettingsView()
+                        default: TodayView(selectedTab: $selectedTab)
+                        }
                     }
                     .safeAreaPadding(.bottom, bottomInset)
                     // 滚动手势：内容上滑收起选项栏，下滑展开（不拦截点按）
@@ -62,7 +65,6 @@ struct ContentView: View {
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                .animation(.spring(response: 0.45, dampingFraction: 0.85), value: selectedTab)
                 .animation(.spring(response: 0.4, dampingFraction: 0.85), value: store.keyboardUp)
                 .animation(.spring(response: 0.4, dampingFraction: 0.85), value: bottomInset)
             } else {
@@ -148,25 +150,6 @@ struct ContentView: View {
             }
             .padding(.horizontal, 8).padding(.vertical, 5)
             .modifier(LiquidGlassBackground(cornerRadius: 999))
-            .gesture(
-                DragGesture(minimumDistance: 12)
-                    .onChanged { v in
-                        let w = geo.size.width - 16
-                        let idx = min(tabs.count - 1,
-                                      max(0, Int((v.location.x - 8) / max(1, w)
-                                                 * CGFloat(tabs.count))))
-                        withAnimation(.spring(response: 0.35,
-                                              dampingFraction: 0.68)) {
-                            bubbleStretch = 1.16
-                            if idx != selectedTab { selectedTab = idx }
-                        }
-                    }
-                    .onEnded { _ in
-                        withAnimation(.spring(response: 0.45,
-                                              dampingFraction: 0.6)) {
-                            bubbleStretch = 1
-                        }
-                    })
         }
         .frame(height: minimized ? 46 : 62)
         .padding(.horizontal, minimized ? 52 : 18)

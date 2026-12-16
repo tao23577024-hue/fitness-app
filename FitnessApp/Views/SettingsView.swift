@@ -269,7 +269,7 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .tint(PastelB.ink)
             .pastelBBackground()
-            .navigationTitle("设置")
+            .navigationBarHidden(true)
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: coachAvatarItem) { _, item in
                 guard let item else { return }

@@ -153,7 +153,7 @@ struct WeightView: View {
                 }.padding(.horizontal, 20).padding(.bottom, 24)
             }
             .pastelBBackground()
-            .navigationTitle("体重")
+            .navigationBarHidden(true)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { weightInput = store.profile.kgToInput(store.latestWeightKg) }
         }

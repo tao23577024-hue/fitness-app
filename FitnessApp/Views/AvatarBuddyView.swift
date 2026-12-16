@@ -1041,11 +1041,15 @@ struct AvatarBuddyBackdrop: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 8) {
+                weatherPill
+                Spacer(minLength: 0)
+                bellButton
+            }
             stage
-                .frame(width: geo.size.width, height: geo.size.width / 0.84)
+                .aspectRatio(1.08, contentMode: .fit)
         }
-        .aspectRatio(0.84, contentMode: .fit)
         .frame(maxWidth: .infinity)
         .scaleEffect(tapScale)
         // GO 确认后整框向右加速跑出（动画曲线由 TodayView 的 withAnimation 驱动）
@@ -1101,11 +1105,6 @@ struct AvatarBuddyBackdrop: View {
                 .transition(.opacity)
 
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 8) {
-                    weatherPill
-                    Spacer(minLength: 0)
-                    bellButton
-                }
                 murmurBubble
                 Spacer(minLength: 0)
                 if case .unavailable(let hint) = weather.state {
@@ -1183,14 +1182,14 @@ struct AvatarBuddyBackdrop: View {
     /// 碎碎念云朵气泡：大字加粗（19pt），宽度自适应上限不溢出，长句自动换行
     private var murmurBubble: some View {
         Text(murmur)
-            .font(.system(size: 19, weight: .bold, design: .rounded))
+            .font(.system(size: 18, weight: .bold, design: .rounded))
             .foregroundStyle(inkColor)
-            .multilineTextAlignment(.leading)
-            .lineSpacing(3)
+            .multilineTextAlignment(.center)
+            .lineSpacing(4)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 17)
-            .frame(maxWidth: 262, alignment: .leading)
+            .padding(.horizontal, 34)
+            .padding(.vertical, 24)
+            .frame(maxWidth: 238, minHeight: 96, alignment: .center)
             .background {
                 HandDrawnCloud()
                     .fill(scheme == .dark ? Color.black.opacity(0.62)
@@ -1400,9 +1399,9 @@ struct TrainingBuddyRunner: View {
                     .foregroundStyle(inkColor)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 15)
-                    .frame(maxWidth: 240)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 22)
+                    .frame(maxWidth: 232, minHeight: 92)
                     .background {
                         HandDrawnCloud()
                             .fill(scheme == .dark ? Color.black.opacity(0.62)
@@ -1433,7 +1432,7 @@ struct TrainingBuddyRunner: View {
                 }
                 .padding(14)
             }
-            .frame(width: geo.size.width, height: geo.size.width / 0.92)
+            .frame(width: geo.size.width, height: geo.size.width / 1.08)
             .background(stageBackground)
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             .overlay(
@@ -1444,7 +1443,7 @@ struct TrainingBuddyRunner: View {
             .shadow(color: DS.Palette.softShadow, radius: 16, y: 8)
             .animation(.easeInOut(duration: 0.35), value: anim)
         }
-        .aspectRatio(0.92, contentMode: .fit)
+        .aspectRatio(1.08, contentMode: .fit)
         .frame(maxWidth: .infinity)
         .onAppear {
             BuddyVideoLoader.shared.prefetch([.daiming, .peipao, .zanting])

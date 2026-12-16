@@ -224,6 +224,7 @@ struct BuddyVideoView: View {
     var background: Color = Color(white: 0.96)
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var scheme
     @State private var fileURL: URL?
     @State private var poster: UIImage?
     @State private var ready = false
@@ -235,12 +236,14 @@ struct BuddyVideoView: View {
             if let poster {
                 Image(uiImage: poster)
                     .resizable()
-                    .scaledToFill() // cover
+                    .scaledToFit() // 全身完整显示，不裁头脚
+                    .modifier(InvertIfDark(dark: scheme == .dark))
                     .opacity(ready ? 0 : 1)
             }
             if let fileURL {
                 BuddyPlayerLayerView(url: fileURL,
-                                     isPlaying: isPlaying && scenePhase == .active) {
+                                     isPlaying: isPlaying && scenePhase == .active,
+                                     inverted: scheme == .dark) {
                     withAnimation(.easeOut(duration: 0.25)) { ready = true }
                 }
                 .opacity(ready ? 1 : 0)
@@ -270,10 +273,19 @@ struct BuddyVideoView: View {
     }
 }
 
+/// 夜间把浅底小人素材反色为深底白线
+private struct InvertIfDark: ViewModifier {
+    var dark: Bool
+    func body(content: Content) -> some View {
+        if dark { content.colorInvert() } else { content }
+    }
+}
+
 /// AVPlayerLayer 载体：AVQueuePlayer + AVPlayerLooper 无缝循环，静音
 private struct BuddyPlayerLayerView: UIViewRepresentable {
     var url: URL
     var isPlaying: Bool
+    var inverted: Bool = false
     var onReady: () -> Void
 
     final class PlayerUIView: UIView {
@@ -300,7 +312,7 @@ private struct BuddyPlayerLayerView: UIViewRepresentable {
             looper = AVPlayerLooper(player: queue, templateItem: item)
             player = queue
             view.playerLayer.player = queue
-            view.playerLayer.videoGravity = .resizeAspectFill // object-fit: cover
+            view.playerLayer.videoGravity = .resizeAspect // 全身完整居中
             statusObservation = item.observe(\.status, options: [.new]) { item, _ in
                 if item.status == .readyToPlay {
                     DispatchQueue.main.async { onReady() }
@@ -336,6 +348,8 @@ private struct BuddyPlayerLayerView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: PlayerUIView, context: Context) {
+        view.playerLayer.filters = inverted
+            ? [CIFilter(name: "CIColorInvert")].compactMap { $0 } : nil
         context.coordinator.load(url: url, into: view, onReady: onReady)
         context.coordinator.setPlaying(isPlaying)
     }

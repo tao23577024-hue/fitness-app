@@ -100,7 +100,8 @@ struct ExerciseLibraryView: View {
             }
             .pastelBBackground()
             .tint(PastelB.ink)
-            .navigationTitle(onPick == nil ? "动作库" : "选择动作")
+            .navigationTitle("选择动作")
+            .navigationBarHidden(onPick == nil)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "搜动作 / 肌群，如 卧推、背阔")
             .toolbar {

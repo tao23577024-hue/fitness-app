@@ -107,7 +107,7 @@ struct CoachView: View {
                 inputBar
             }
             .appBackground(accent: accent)
-            .navigationTitle("\(coachName)教练")
+            .navigationBarHidden(true)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -170,6 +170,12 @@ struct CoachView: View {
                 }
                 .padding(.horizontal, 11).padding(.vertical, 6)
                 .background(Capsule().fill(DS.Palette.miniCard))
+                Button(role: .destructive) {
+                    messages = []
+                    saveHistory()
+                    seedGreeting()
+                } label: { Image(systemName: "trash") }
+                .accessibilityLabel("清空对话")
             }
             Text("问我吃什么、练什么，或者直接让我帮你记一餐、排训练、改目标——我会结合你今天的真实数据回答，动手前先让你确认。")
                 .foregroundStyle(.secondary)

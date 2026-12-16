@@ -75,12 +75,6 @@ struct TodayView: View {
                 // 限定在首页左上专属舞台区内完整显示
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        PageHeader(eyebrow: greetingEyebrow,
-                                   title: "今日",
-                                   subtitle: "\(greetingTitle) 当前 \(store.profile.displayWeight(store.latestWeightKg))，目标 \(store.profile.displayWeight(store.profile.targetKg))",
-                                   accent: store.profile.accent.color)
-                            .appearIn(0)
-
                         // 全宽小人框：灰白/夜间深灰圆角描边，22 支动画视频循环，
                         // 顶部城市天气 + 右上角铃铛，碎碎念云朵气泡叠加；
                         // 点小人换动作，大字 GO 在框下方热量卡上方
@@ -92,18 +86,15 @@ struct TodayView: View {
                                 .zIndex(5) // 跑出屏幕时压过 GO 与下方模块
                                 .appearIn(1)
                         }
-                        // 热量卡被隐藏时 GO 仍要在舞台下方出现
-                        if !visibleCardKeys.contains("calories") {
-                            goRow
+                        // 顺序定死：小人框 → GO → 今日热量卡 → 其余模块
+                        goRow
+                        if visibleCardKeys.contains("calories") {
+                            cardView("calories")
                         }
 
                         // 液态玻璃模块三尺寸：一行一个大卡 / 一行两个中卡 /
                         // 一行三个小卡（数据瓷砖），顺序/显隐仍由设置驱动
                         ForEach(moduleRows, id: \.self) { row in
-                            // 夸张大字 GO：今日热量卡正上方右侧
-                            if row.contains("calories") {
-                                goRow
-                            }
                             if row.count == 2 {
                                 HStack(alignment: .top, spacing: 14) {
                                     cardView(row[0]).frame(maxWidth: .infinity)
@@ -119,9 +110,7 @@ struct TodayView: View {
                 }
             }
             .appBackground(accent: store.profile.accent.color)
-            .overlay(alignment: .topTrailing) { fitnessCircleButton }
-            .navigationTitle("今日")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarHidden(true)
             .sheet(isPresented: $showAddMeal) { AddMealView() }
             .sheet(isPresented: $showTimer) { WorkoutTimerView(dayIndex: store.todayPlanIndex) }
             .sheet(item: $openTile) { kind in tileDetail(kind) }
@@ -149,7 +138,7 @@ struct TodayView: View {
         let medium: Set<String> = ["coach", "water", "health"]
         var rows: [[String]] = []
         var pending: String? = nil
-        for key in visibleCardKeys where key != "buddy" {
+        for key in visibleCardKeys where key != "buddy" && key != "calories" {
             if medium.contains(key) {
                 if let p = pending { rows.append([p, key]); pending = nil }
                 else { pending = key }
@@ -169,8 +158,8 @@ struct TodayView: View {
             Spacer()
             BigGoButton { showGoConfirm = true }
         }
-        .padding(.top, -52)
-        .padding(.bottom, -6)
+        .padding(.top, 2)
+        .padding(.bottom, 2)
         .zIndex(1)
         .appearIn(1)
     }
