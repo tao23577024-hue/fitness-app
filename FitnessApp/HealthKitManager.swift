@@ -147,21 +147,51 @@ final class HealthKitManager: ObservableObject {
                                        configuration: configuration,
                                        device: .local())
         do {
-            try await builder.beginCollection(withStart: start)
-            try await builder.addMetadata([
-                HKMetadataKeySyncIdentifier: UUID().uuidString,
-                HKMetadataKeySyncVersion: 1
-            ])
+            // HKWorkoutBuilder 各步只有 completion 版，无 async 版，逐个桥接
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                builder.beginCollection(withStart: start) { ok, error in
+                    if let error { cont.resume(throwing: error) }
+                    else if ok { cont.resume() }
+                    else { cont.resume(throwing: NSError(domain: "HealthKit", code: -1)) }
+                }
+            }
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                builder.addMetadata([
+                    HKMetadataKeySyncIdentifier: UUID().uuidString,
+                    HKMetadataKeySyncVersion: 1
+                ]) { ok, error in
+                    if let error { cont.resume(throwing: error) }
+                    else if ok { cont.resume() }
+                    else { cont.resume(throwing: NSError(domain: "HealthKit", code: -1)) }
+                }
+            }
             if energyKcal > 0,
                let energyType = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
                 let sample = HKQuantitySample(
                     type: energyType,
                     quantity: HKQuantity(unit: .kilocalorie(), doubleValue: energyKcal),
                     start: start, end: end)
-                try await builder.add([sample])
+                try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                    builder.add([sample]) { ok, error in
+                        if let error { cont.resume(throwing: error) }
+                        else if ok { cont.resume() }
+                        else { cont.resume(throwing: NSError(domain: "HealthKit", code: -1)) }
+                    }
+                }
             }
-            try await builder.endCollection(withEnd: end)
-            _ = try await builder.finishWorkout()
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                builder.endCollection(withEnd: end) { ok, error in
+                    if let error { cont.resume(throwing: error) }
+                    else if ok { cont.resume() }
+                    else { cont.resume(throwing: NSError(domain: "HealthKit", code: -1)) }
+                }
+            }
+            _ = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<HKWorkout?, Error>) in
+                builder.finishWorkout { workout, error in
+                    if let error { cont.resume(throwing: error) }
+                    else { cont.resume(returning: workout) }
+                }
+            }
         } catch {
             builder.discardWorkout()
             throw error
@@ -184,29 +214,28 @@ final class HealthKitManager: ObservableObject {
         let start = cal.startOfDay(for: Date())
         let end = Date()
 
-        async let steps = sum(.stepCount, unit: .count(), start: start, end: end)
-        async let active = sum(.activeEnergyBurned, unit: .kilocalorie(), start: start, end: end)
-        async let rhr = latest(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
-        async let weight = latest(.bodyMass, unit: .gramUnit(with: .kilo))
-        async let sleep = sleepHours()
+        // 不用 async let：@MainActor 类里 async let 捕获 self 不被支持，顺序 await
+        let steps = await sum(.stepCount, unit: .count(), start: start, end: end)
+        let active = await sum(.activeEnergyBurned, unit: .kilocalorie(), start: start, end: end)
+        let rhr = await latest(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
+        let weight = await latest(.bodyMass, unit: .gramUnit(with: .kilo))
+        let sleep = await sleepHours()
         // 锻炼分钟 / 站立分钟的单位都是 minute
-        async let exercise = sum(.appleExerciseTime, unit: .minute(), start: start, end: end)
-        async let standMinutes = sum(.appleStandTime, unit: .minute(), start: start, end: end)
-        async let standHourCount = standHoursToday(start: start, end: end)
-        async let workouts = recentWorkouts(dayStart: start, now: end)
+        let exercise = await sum(.appleExerciseTime, unit: .minute(), start: start, end: end)
+        let standMinutes = await sum(.appleStandTime, unit: .minute(), start: start, end: end)
+        let standHoursValue = await standHoursToday(start: start, end: end)
+        let workoutInfo = await recentWorkouts(dayStart: start, now: end)
 
-        let standHoursValue = await standHourCount
-        let workoutInfo = await workouts
         snapshot = HealthSnapshot(
-            steps: Int(await steps),
-            activeKcal: Int(await active),
-            restingHeartRate: Int(await rhr),
-            sleepHours: await sleep,
-            weightKg: await weight,
-            exerciseMinutes: Int((await exercise).rounded()),
+            steps: Int(steps),
+            activeKcal: Int(active),
+            restingHeartRate: Int(rhr),
+            sleepHours: sleep,
+            weightKg: weight,
+            exerciseMinutes: Int(exercise.rounded()),
             // 优先站立达标小时数；没有 appleStandHour 数据（如没戴手表）
             // 时退回站立总分钟/60 的近似值，口径不同但聊胜于无。
-            standHours: standHoursValue ?? Int((await standMinutes) / 60),
+            standHours: standHoursValue ?? Int(standMinutes / 60),
             todayWorkouts: workoutInfo.today,
             isWorkoutActive: workoutInfo.isActive)
     }

@@ -41,7 +41,7 @@ struct FitnessAppApp: App {
     private func wireWatchSync() {
         let store = self.store
         watchSync.summaryProvider = { [weak store] in
-            guard let store else { return nil }
+            guard let store else { return [:] }
             let totals = store.totals(on: Date())
             let initialKg = store.weights.sorted { $0.date < $1.date }.first?.kg
                 ?? store.latestWeightKg
