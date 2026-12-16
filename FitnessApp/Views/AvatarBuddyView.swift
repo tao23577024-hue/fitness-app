@@ -1002,8 +1002,8 @@ enum BuddyEvent: CaseIterable {
     }
 }
 
-/// 小人底层舞台：固定在首页界面最底层（ZStack 底部），悬浮液态玻璃模块
-/// 滚动覆盖上来时仍能透过玻璃看到他。tapTick 由上层 hero 透明区点按递增。
+/// 小人舞台：限定在首页左上区域（约左半屏）内完整显示，自动轮换动作；
+/// tapTick 由舞台区点按递增，触发弹跳 + 换动作 + 气泡反应。
 struct AvatarBuddyBackdrop: View {
     @Binding var tapTick: Int
     @EnvironmentObject var store: AppStore
@@ -1017,6 +1017,8 @@ struct AvatarBuddyBackdrop: View {
     @State private var activeEvent: BuddyEvent?
     /// 事件小图标弹跳相位
     @State private var eventBounce = false
+    /// 点按互动弹跳缩放
+    @State private var tapBounceScale: CGFloat = 1
 
     /// 运动状态：计时器进行中 / 手动运动模式 / 苹果健身检测到锻炼
     private var sportActive: Bool {
@@ -1028,17 +1030,34 @@ struct AvatarBuddyBackdrop: View {
     }
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 0) {
             thoughtBubble
             buddyImage
         }
         .frame(maxWidth: .infinity)
+        .scaleEffect(tapBounceScale, anchor: .bottom)
         .task(id: cycleTick) {
             try? await Task.sleep(for: .seconds(8))
             guard !Task.isCancelled else { return }
             advance()
         }
-        .onChange(of: tapTick) { _, _ in advance() }
+        .onChange(of: tapTick) { _, _ in
+            // 点人物互动：先压一下再弹起，同时换动作 + 气泡反应
+            withAnimation(.spring(response: 0.16, dampingFraction: 0.55)) {
+                tapBounceScale = 0.93
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(130))
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.42)) {
+                    tapBounceScale = 1.05
+                }
+                try? await Task.sleep(for: .milliseconds(190))
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+                    tapBounceScale = 1
+                }
+            }
+            advance()
+        }
         .onChange(of: sportActive) { _, active in
             if !active && scene.isSport {
                 withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
@@ -1071,7 +1090,8 @@ struct AvatarBuddyBackdrop: View {
                 if let img = BuddyAssets.image(scene.assetKey) {
                     Image(uiImage: img)
                         .resizable().scaledToFit()
-                        .frame(height: 272)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 216)
                         .blendMode(.multiply)
                         .scaleEffect(x: (1 + fatness * 0.26) * breath, y: breath, anchor: .bottom)
                         .rotationEffect(.degrees(sway), anchor: .bottom)
@@ -1081,7 +1101,7 @@ struct AvatarBuddyBackdrop: View {
                             .combined(with: .offset(y: 14)))
                 } else {
                     BuddyFigure(scene: scene, fatness: fatness,
-                                gender: store.profile.gender, height: 272)
+                                gender: store.profile.gender, height: 216)
                 }
                 sceneMotion(t: t)
             }
@@ -1096,7 +1116,7 @@ struct AvatarBuddyBackdrop: View {
                     .background(Circle().fill(.ultraThinMaterial))
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.2))
                     .scaleEffect(eventBounce ? 1.18 : 0.9)
-                    .offset(x: -18, y: 6)
+                    .offset(x: -2, y: 2)
                     .transition(.scale.combined(with: .opacity))
             }
         }
@@ -1120,7 +1140,7 @@ struct AvatarBuddyBackdrop: View {
                             .offset(y: -abs(sin(t * 9 + Double(i) * 2.1)) * 7)
                     }
                 }
-                .padding(.bottom, 64).padding(.leading, 70)
+                .padding(.bottom, 46).padding(.leading, 34)
             }
         case .sitting:
             // 沙发晃腿弧线 + 手机微光呼吸
@@ -1140,7 +1160,7 @@ struct AvatarBuddyBackdrop: View {
                         .offset(x: sin(t * 3.2) * 6)
                         .opacity(0.35 + 0.3 * sin(t * 3.2))
                 }
-                .padding(.bottom, 42)
+                .padding(.bottom, 30)
             }
         case .lying:
             // Zzz 飘升
@@ -1159,7 +1179,7 @@ struct AvatarBuddyBackdrop: View {
                                 .offset(x: CGFloat(phase) * 22, y: -CGFloat(phase) * 44)
                         }
                     }
-                    .padding(.trailing, 74).padding(.top, 26)
+                    .padding(.trailing, 30).padding(.top, 18)
                 }
                 Spacer()
             }
@@ -1169,22 +1189,22 @@ struct AvatarBuddyBackdrop: View {
                 Spacer()
                 VStack(spacing: 9) {
                     ForEach(0..<2, id: \.self) { row in
-                        HStack(spacing: 22) {
-                            ForEach(0..<7, id: \.self) { _ in
+                        HStack(spacing: 16) {
+                            ForEach(0..<5, id: \.self) { _ in
                                 Capsule().fill(DS.Palette.ink.opacity(row == 0 ? 0.8 : 0.45))
-                                    .frame(width: 34, height: 3.5)
+                                    .frame(width: 26, height: 3.5)
                             }
                         }
-                        .offset(x: -CGFloat((t * 1.6).truncatingRemainder(dividingBy: 1)) * 56)
+                        .offset(x: -CGFloat((t * 1.6).truncatingRemainder(dividingBy: 1)) * 42)
                     }
                 }
-                .padding(.bottom, 16)
+                .padding(.bottom, 10)
             }
             .clipped()
         case .dumbbell, .rest:
             // 汗滴下落 + 呼气
             VStack {
-                HStack(spacing: 30) {
+                HStack(spacing: 16) {
                     ForEach(0..<3, id: \.self) { i in
                         let phase = (t * 0.9 + Double(i) * 0.33)
                             .truncatingRemainder(dividingBy: 1)
@@ -1200,13 +1220,13 @@ struct AvatarBuddyBackdrop: View {
                         .opacity(0.4 + 0.6 * abs(sin(t * 2.6)))
                         .offset(x: abs(sin(t * 2.6)) * 8)
                 }
-                .padding(.top, 30)
+                .padding(.top, 18)
                 Spacer()
             }
         case .stretch, .wave, .cheer, .water:
             // 挥手/拉伸/庆祝/喝水：小星星环绕闪烁
             VStack {
-                HStack(spacing: 44) {
+                HStack(spacing: 24) {
                     ForEach(0..<3, id: \.self) { i in
                         Image(systemName: "sparkle")
                             .font(.system(size: 14 + CGFloat(i) * 3, weight: .bold))
@@ -1216,7 +1236,7 @@ struct AvatarBuddyBackdrop: View {
                             .rotationEffect(.degrees(sin(t * 1.8 + Double(i)) * 24))
                     }
                 }
-                .padding(.top, 22)
+                .padding(.top, 14)
                 Spacer()
             }
         }
@@ -1233,14 +1253,16 @@ struct AvatarBuddyBackdrop: View {
     private var thoughtBubble: some View {
         VStack(spacing: 2) {
             Text(currentThought)
-                .font(.custom("HannotateSC-W5", size: 18))
+                .font(.custom("HannotateSC-W5", size: 16))
                 .foregroundStyle(DS.Palette.ink)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 22)
-                .padding(.vertical, 13)
-                .frame(minHeight: 46)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                // 限宽成正常云朵比例（不再扁长椭圆），长句自动换行不溢出
+                .frame(width: 168)
+                .frame(minHeight: 64)
                 .background {
                     HandDrawnCloud()
                         .fill(Color.white.opacity(0.42))
@@ -1257,12 +1279,12 @@ struct AvatarBuddyBackdrop: View {
             // 气泡小尾巴：两个线条空心圆
             Circle().strokeBorder(DS.Palette.ink.opacity(0.75), lineWidth: 1.6)
                 .background(Circle().fill(Color.white.opacity(0.4)))
-                .frame(width: 11, height: 11).offset(x: 30)
+                .frame(width: 11, height: 11).offset(x: 14)
             Circle().strokeBorder(DS.Palette.ink.opacity(0.65), lineWidth: 1.4)
                 .background(Circle().fill(Color.white.opacity(0.35)))
-                .frame(width: 7, height: 7).offset(x: 40)
+                .frame(width: 7, height: 7).offset(x: 22)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .center)
         .animation(.spring(response: 0.45, dampingFraction: 0.72), value: currentThought)
     }
 
@@ -1450,6 +1472,7 @@ struct AvatarBuddyBackdrop: View {
                     activeEvent = event
                     scene = event.preferredScene
                     eventBounce = false
+                    thoughtIndex += 1
                 }
             } else {
                 activeEvent = nil
@@ -1509,7 +1532,7 @@ struct HandDrawnCloud: Shape {
     }
 }
 
-/// 阶段条（液态玻璃小模块）：4 阶段缩略 + 已减/还差 + 开运动开关
+/// 阶段卡（液态玻璃）：舞台右侧竖排，4 阶段缩略 + 已减/还差 + 开运动整行按钮
 struct BuddyStageBar: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var health: HealthKitManager
@@ -1533,53 +1556,61 @@ struct BuddyStageBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+            // 4 阶段小图等宽完整显示（scaledToFit + 内边距，不裁切）
+            HStack(spacing: 6) {
                 ForEach(0..<4, id: \.self) { i in
                     Group {
                         if let img = BuddyAssets.image("stage\(i)") {
                             Image(uiImage: img).resizable().scaledToFit()
                                 .blendMode(.multiply)
+                                .padding(3)
                         } else { Color.clear }
                     }
-                    .frame(width: 34, height: 44)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(Color.white.opacity(i == stageIndex ? 0.55 : 0.28)))
                     .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .strokeBorder(i == stageIndex ? DS.Palette.ink
                                         : Color.black.opacity(0.10),
                                       lineWidth: i == stageIndex ? 2 : 1))
-                    .scaleEffect(i == stageIndex ? 1.1 : 1)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("第\(stage)阶段 · \(["圆肚子", "微胖", "正常", "清瘦"][stageIndex])")
-                        .font(.subheadline.weight(.bold))
-                    Text(lostJin >= 0 ? "已减 \(fmt(lostJin)) 斤 · 还差 \(fmt(remainJin)) 斤"
-                                      : "比初始重 \(fmt(-lostJin)) 斤 · 还差 \(fmt(remainJin)) 斤")
-                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                }
-                Spacer(minLength: 0)
-                Button {
-                    withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) {
-                        store.manualSportMode.toggle()
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: sportActive ? "flame.fill" : "flame")
-                            .font(.caption.weight(.bold))
-                        Text(sportActive ? "运动中" : "开运动")
-                            .font(.caption.weight(.bold))
-                    }
-                    .foregroundStyle(sportActive ? Color.white : DS.Palette.ink)
-                    .padding(.horizontal, 13).padding(.vertical, 8)
-                    .background(Capsule().fill(sportActive ? DS.Palette.ink
-                                                : Color.white.opacity(0.55)))
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.7), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(sportActive ? "关闭运动模式" : "开启运动模式")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("第\(stage)阶段 · \(["圆肚子", "微胖", "正常", "清瘦"][stageIndex])")
+                    .font(.subheadline.weight(.bold))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                Text(lostJin >= 0 ? "已减 \(fmt(lostJin)) 斤 · 还差 \(fmt(remainJin)) 斤"
+                                  : "比初始重 \(fmt(-lostJin)) 斤 · 还差 \(fmt(remainJin)) 斤")
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.75)
             }
             PaperBar(ratio: targetProgress, color: DS.Palette.ink, height: 6,
                      trackColor: Color.white.opacity(0.45))
+            // 开运动按钮整行横排完整显示，不竖排挤压
+            Button {
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) {
+                    store.manualSportMode.toggle()
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: sportActive ? "flame.fill" : "flame")
+                        .font(.caption.weight(.bold))
+                    Text(sportActive ? "运动中" : "开运动")
+                        .font(.caption.weight(.bold))
+                        .lineLimit(1).fixedSize()
+                }
+                .foregroundStyle(sportActive ? Color.white : DS.Palette.ink)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 9)
+                .background(Capsule().fill(sportActive ? DS.Palette.ink
+                                            : Color.white.opacity(0.55)))
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.7), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(sportActive ? "关闭运动模式" : "开启运动模式")
         }
-        .liquidGlassCard(tint: DS.Palette.cream, cornerRadius: 26, padding: 16)
+        .liquidGlassCard(tint: DS.Palette.cream, cornerRadius: 26, padding: 14)
         .animation(.spring(response: 0.6, dampingFraction: 0.8), value: stageIndex)
     }
 

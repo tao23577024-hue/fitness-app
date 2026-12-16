@@ -1,13 +1,5 @@
 import SwiftUI
 
-/// 首页滚动偏移（小人视差用）
-private struct ScrollOffsetKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
-
 struct TodayView: View {
     @Binding var selectedTab: Int
     @EnvironmentObject var store: AppStore
@@ -17,7 +9,6 @@ struct TodayView: View {
     @State private var showTimer = false
     @State private var openTile: TileKind? = nil
     @State private var buddyTapTick = 0
-    @State private var scrollOffset: CGFloat = 0
 
     /// Loopr 式数据瓷砖种类，点开进对应详情
     enum TileKind: String, Identifiable {
@@ -76,14 +67,8 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .top) {
-                // 人物 UI 在整个界面最底层：固定舞台，滚动时视差慢移，
-                // 悬浮液态玻璃模块盖上来仍能透过玻璃看到小人
-                AvatarBuddyBackdrop(tapTick: $buddyTapTick)
-                    .padding(.top, 128)
-                    .offset(y: -min(max(scrollOffset, 0), 420) * 0.32)
-                    .opacity(1 - min(max(scrollOffset - 260, 0), 260) / 260 * 0.35)
-                    .allowsHitTesting(false)
-
+                // 背景为主题粉彩渐变（appBackground）；小人不再当全屏背景，
+                // 限定在首页左上专属舞台区内完整显示
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         PageHeader(eyebrow: greetingEyebrow,
@@ -92,15 +77,23 @@ struct TodayView: View {
                                    accent: store.profile.accent.color)
                             .appearIn(0)
 
-                        // hero 透明区：露出底层小人，点按换动作/触发随机事件
-                        Color.clear.frame(height: 318)
-                            .contentShape(Rectangle())
-                            .onTapGesture { buddyTapTick += 1 }
-                            .accessibilityLabel("小人舞台，点按换动作")
-                            .accessibilityAddTraits(.isButton)
-
+                        // 左上舞台区（约左半屏）：小人完整显示、自动变化，
+                        // 手指点人物触发互动；右侧放阶段卡，留白不拥挤
                         if !store.customization.hiddenCards.contains("buddy") {
-                            BuddyStageBar().appearIn(1)
+                            GeometryReader { geo in
+                                HStack(alignment: .top, spacing: 12) {
+                                    AvatarBuddyBackdrop(tapTick: $buddyTapTick)
+                                        .frame(width: geo.size.width * 0.54)
+                                        .contentShape(Rectangle())
+                                        .onTapGesture { buddyTapTick += 1 }
+                                        .accessibilityLabel("小人舞台，点按互动换动作")
+                                        .accessibilityAddTraits(.isButton)
+                                    BuddyStageBar()
+                                        .frame(maxWidth: .infinity)
+                                }
+                            }
+                            .frame(height: 316)
+                            .appearIn(1)
                         }
 
                         // 液态玻璃模块三尺寸：一行一个大卡 / 一行两个中卡 /
@@ -118,14 +111,7 @@ struct TodayView: View {
                     }
                     .padding(.horizontal, DS.Space.pageH)
                     .padding(.bottom, DS.Space.xxl)
-                    .background(GeometryReader { geo in
-                        Color.clear.preference(
-                            key: ScrollOffsetKey.self,
-                            value: -geo.frame(in: .named("todayScroll")).minY)
-                    })
                 }
-                .coordinateSpace(name: "todayScroll")
-                .onPreferenceChange(ScrollOffsetKey.self) { scrollOffset = $0 }
             }
             .appBackground(accent: store.profile.accent.color)
             .overlay(alignment: .topTrailing) { fitnessCircleButton }
@@ -215,7 +201,7 @@ struct TodayView: View {
     private func cardView(_ key: String) -> some View {
         switch key {
         case "buddy":
-                    EmptyView() // 小人已在界面最底层，见 AvatarBuddyBackdrop
+                    EmptyView() // 小人在左上舞台区，见 AvatarBuddyBackdrop
         case "workout":
                     // 粉彩紫卡：今日训练（视觉锚点）+ 黑胶囊主按钮
                     if store.plan.indices.contains(store.todayPlanIndex) {
