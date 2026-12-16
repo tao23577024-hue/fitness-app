@@ -25,74 +25,88 @@ struct WeightView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    PageHeader(eyebrow: "Body", title: "体重",
+                    PastelBHeader(eyebrow: "Body", title: "体重",
                                subtitle: "每天同一时间称，一周看一次趋势，别被单日波动带偏。",
-                               accent: store.profile.accent.color).appearIn(0)
+                               eyebrowColor: PastelB.pink).appearIn(0)
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Text("当前体重").font(.subheadline)
-                                .foregroundStyle(Color.white.opacity(0.55))
+                            Text("当前体重").font(.subheadline.weight(.semibold))
+                                .foregroundStyle(PastelB.ink.opacity(0.60))
                             Spacer()
                             if sorted.count > 1 {
                                 Text("\(changeKg <= 0 ? "↓" : "↑") \(String(format: "%.1f", abs(store.profile.kgToInput(changeKg))))\(store.profile.weightUnitName) · 累计")
-                                    .font(.subheadline.weight(.semibold)).monospacedDigit()
-                                    .foregroundStyle(DS.Palette.lime)
+                                    .font(.subheadline.weight(.bold)).monospacedDigit()
+                                    .foregroundStyle(PastelB.ink)
                                     .padding(.horizontal, 12).padding(.vertical, 6)
-                                    .background(Capsule().fill(Color.white.opacity(0.10)))
+                                    .background(Capsule().fill(Color.white.opacity(0.70)))
                             }
                         }
                         Text(store.profile.displayWeight(store.latestWeightKg))
-                            .font(DS.TypeScale.heroNumber).kerning(-1).monospacedDigit()
-                        PaperBar(ratio: weightProgress, color: DS.Palette.lime, height: 7,
-                                 trackColor: Color.white.opacity(0.16))
+                            .font(.system(size: 56, weight: .heavy, design: .rounded))
+                            .kerning(-1).monospacedDigit().foregroundStyle(PastelB.ink)
+                        PastelBBar(ratio: weightProgress)
                         HStack {
                             Text("目标 \(store.profile.displayWeight(store.profile.targetKg))")
-                                .foregroundStyle(Color.white.opacity(0.55))
+                                .foregroundStyle(PastelB.ink.opacity(0.60))
                             Spacer()
                             Text("还差 \(store.profile.displayWeight(abs(store.latestWeightKg - store.profile.targetKg)))")
-                                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                                .font(.subheadline.weight(.bold)).monospacedDigit()
                             Spacer()
                             Text(store.profile.goal.rawValue)
-                                .foregroundStyle(Color.white.opacity(0.55))
+                                .foregroundStyle(PastelB.ink.opacity(0.60))
                         }.font(.subheadline)
-                    }.inkCard().appearIn(1)
+                    }.pastelBCard(PastelB.pink, padding: 22).appearIn(1)
 
                     if sorted.count >= 2 {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("体重趋势（\(store.profile.weightUnitName)）").font(.headline)
+                            Text("体重趋势（\(store.profile.weightUnitName)）")
+                                .font(.system(size: 20, weight: .heavy, design: .rounded))
                             Chart {
                                 ForEach(sorted) { entry in
                                     LineMark(x: .value("日期", entry.date),
                                              y: .value("体重", store.profile.kgToInput(entry.kg)))
-                                        .foregroundStyle(DS.Palette.limeDeep)
+                                        .foregroundStyle(Color(red: 0.45, green: 0.32, blue: 0.95))
+                                        .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                                         .interpolationMethod(.catmullRom)
                                     PointMark(x: .value("日期", entry.date),
                                               y: .value("体重", store.profile.kgToInput(entry.kg)))
-                                        .foregroundStyle(DS.Palette.limeDeep)
+                                        .foregroundStyle(Color(red: 0.95, green: 0.35, blue: 0.55))
                                 }
                                 RuleMark(y: .value("目标", store.profile.kgToInput(store.profile.targetKg)))
-                                    .foregroundStyle(.red.opacity(0.6))
+                                    .foregroundStyle(Color(red: 0.95, green: 0.35, blue: 0.55).opacity(0.7))
                                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 4]))
                                     .annotation(position: .top, alignment: .leading) {
-                                        Text("目标").font(.caption2).foregroundStyle(.red)
+                                        Text("目标").font(.caption2.weight(.bold))
+                                            .foregroundStyle(Color(red: 0.95, green: 0.35, blue: 0.55))
                                     }
                             }
                             .frame(height: 220)
                             .chartYScale(domain: .automatic(includesZero: false))
-                        }.glassCard()
+                        }.pastelBCard(PastelB.cream)
                     } else {
                         Text("记录至少两次体重后，这里会画出趋势曲线。")
-                            .foregroundStyle(.secondary).glassCard()
+                            .font(.subheadline.weight(.medium))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .pastelBCard(PastelB.cream)
                     }
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("记录今天体重").font(.headline)
-                        HStack {
+                        Text("记录今天体重")
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        HStack(spacing: 10) {
                             TextField("体重", value: $weightInput, format: .number)
-                                .keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                            Text(store.profile.weightUnitName).foregroundStyle(.secondary)
+                                .keyboardType(.decimalPad)
+                                .padding(.horizontal, 14).padding(.vertical, 12)
+                                .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .fill(Color.white.opacity(0.80)))
+                            Text(store.profile.weightUnitName)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(PastelB.ink.opacity(0.60))
                             TextField("体脂%（可选）", text: $bodyFatInput)
-                                .keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
+                                .keyboardType(.decimalPad)
+                                .padding(.horizontal, 14).padding(.vertical, 12)
+                                .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .fill(Color.white.opacity(0.80)))
                         }
                         Button {
                             let kg = store.profile.inputToKg(weightInput)
@@ -103,32 +117,42 @@ struct WeightView: View {
                             }
                         } label: {
                             Text("保存并更新目标公式")
-                        }.buttonStyle(PrimaryButtonStyle())
+                        }.buttonStyle(PastelBPrimaryButtonStyle())
                         Text("保存后档案当前体重同步更新，热量/蛋白质公式随之重算。")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }.glassCard()
+                            .font(.footnote).foregroundStyle(PastelB.ink.opacity(0.60))
+                    }.pastelBCard(PastelB.purple)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("历史记录").font(.headline)
-                        if sorted.isEmpty { Text("暂无记录").foregroundStyle(.secondary) }
+                        Text("历史记录")
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        if sorted.isEmpty {
+                            Text("暂无记录").foregroundStyle(PastelB.ink.opacity(0.60))
+                        }
                         ForEach(sorted.reversed()) { entry in
                             HStack {
                                 Text(entry.date, style: .date)
+                                    .font(.subheadline.weight(.medium))
                                 if let bf = entry.bodyFatPercent {
                                     Text("体脂 \(String(format: "%.1f", bf))%")
-                                        .font(.caption).foregroundStyle(.secondary)
+                                        .font(.caption.weight(.bold))
+                                        .padding(.horizontal, 9).padding(.vertical, 4)
+                                        .background(Capsule().fill(Color.white.opacity(0.65)))
                                 }
                                 Spacer()
                                 Text(store.profile.displayWeight(entry.kg))
+                                    .font(.subheadline.weight(.heavy)).monospacedDigit()
                                 Button(role: .destructive) { store.deleteWeight(id: entry.id) } label: {
-                                    Image(systemName: "trash")
-                                }
+                                    PastelBCircleIcon(systemName: "trash", size: 32)
+                                }.buttonStyle(.plain)
                             }
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(Color.white.opacity(0.45)))
                         }
-                    }.glassCard().appearIn(4)
+                    }.pastelBCard(PastelB.blue).appearIn(4)
                 }.padding(.horizontal, 20).padding(.bottom, 24)
             }
-            .appBackground(accent: store.profile.accent.color)
+            .pastelBBackground()
             .navigationTitle("体重")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { weightInput = store.profile.kgToInput(store.latestWeightKg) }

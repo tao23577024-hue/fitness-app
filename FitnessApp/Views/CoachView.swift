@@ -129,38 +129,62 @@ struct CoachView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                CoachAvatarView(size: 64)
-                VStack(alignment: .leading, spacing: 3) {
+                CoachAvatarView(size: 68)
+                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
+                    .shadow(color: DS.Palette.softShadow, radius: 12, y: 5)
+                VStack(alignment: .leading, spacing: 4) {
                     Text("瑞安").font(DS.TypeScale.cardTitle).kerning(-0.5)
-                    Text("你的 AI 私人教练").foregroundStyle(Color.white.opacity(0.55))
+                    Text("你的 AI 私人教练").foregroundStyle(.secondary)
                 }
                 Spacer()
+                HStack(spacing: 5) {
+                    Circle().fill(DS.Palette.mintDeep).frame(width: 8, height: 8)
+                    Text("在线").font(.caption.weight(.bold))
+                }
+                .padding(.horizontal, 11).padding(.vertical, 6)
+                .background(Capsule().fill(DS.Palette.miniCard))
             }
             Text("问我吃什么、练什么，或者直接让我帮你记一餐、排训练、改目标——我会结合你今天的真实数据回答，动手前先让你确认。")
-                .foregroundStyle(Color.white.opacity(0.65))
-            HStack(spacing: 12) {
+                .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
                 StatTile(value: "\(max(0, store.profile.calorieTarget - store.totals(on: Date()).kcal))",
-                         label: "今日剩余千卡", onInk: true)
+                         label: "今日剩余千卡", accent: DS.Palette.peachDeep)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(DS.Palette.miniCard))
                 StatTile(value: "\(max(0, store.profile.proteinTargetG - Int(store.totals(on: Date()).protein)))g",
-                         label: "蛋白还差", onInk: true)
-                StatTile(value: store.profile.displayWeight(store.latestWeightKg), label: "当前体重", onInk: true)
+                         label: "蛋白还差", accent: DS.Palette.pinkDeep)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(DS.Palette.miniCard))
+                StatTile(value: store.profile.displayWeight(store.latestWeightKg),
+                         label: "当前体重", accent: DS.Palette.lavenderDeep)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(DS.Palette.miniCard))
             }
         }
-        .inkCard().appearIn(0)
+        .pastelCard(tint: DS.Palette.lavender).appearIn(0)
     }
 
     private var noKeyBanner: some View {
         HStack(spacing: 12) {
             Image(systemName: "key.fill")
+                .font(.headline.weight(.bold))
+                .foregroundStyle(DS.Palette.creamDeep)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(DS.Palette.miniCard))
             VStack(alignment: .leading, spacing: 2) {
-                Text("还没配置 AI 接口").font(.subheadline.weight(.semibold))
+                Text("还没配置 AI 接口").font(.subheadline.weight(.bold))
                 Text("现在用本地规则回答；填上硅基流动/百炼等免费额度的 Key 后，我能真正聊天理解你。")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("去设置") { selectedTab = 5 }.font(.subheadline.weight(.semibold))
+            ChipButton(title: "去设置", accent: DS.Palette.cream, selected: true) {
+                selectedTab = 5
+            }
         }
-        .glassCard(cornerRadius: 24, padding: 16)
+        .pastelCard(tint: DS.Palette.cream, cornerRadius: 28, padding: 16)
     }
 
     @ViewBuilder
@@ -170,9 +194,10 @@ struct CoachView: View {
                 Spacer(minLength: 56)
                 Text(msg.text)
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 16).padding(.vertical, 11)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .padding(.horizontal, 17).padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .fill(DS.Palette.ink))
+                    .shadow(color: Color.black.opacity(0.18), radius: 12, y: 5)
             }
         } else {
             HStack(alignment: .top, spacing: 10) {
@@ -180,9 +205,9 @@ struct CoachView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     if !msg.text.isEmpty {
                         Text(msg.text)
-                            .padding(.horizontal, 16).padding(.vertical, 11)
+                            .padding(.horizontal, 17).padding(.vertical, 12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .modifier(GlassBackground(cornerRadius: 22))
+                            .modifier(GlassBackground(cornerRadius: 24))
                     }
                     if let action = msg.action {
                         actionCard(msg: msg, action: action)
@@ -195,8 +220,15 @@ struct CoachView: View {
 
     private func actionCard(msg: CoachMessage, action: CoachAction) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(action.title, systemImage: "wand.and.stars")
-                .font(.headline)
+            HStack(spacing: 9) {
+                Image(systemName: "wand.and.stars")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(DS.Palette.pinkDeep)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(DS.Palette.miniCard))
+                Text(action.title)
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+            }
             Text(action.detail).font(.subheadline).foregroundStyle(.secondary)
             switch msg.actionState ?? "pending" {
             case "done":
@@ -215,12 +247,11 @@ struct CoachView: View {
                             .frame(maxWidth: .infinity)
                     }.buttonStyle(PrimaryButtonStyle(accent: accent))
                     Button("取消") { setActionState(msg.id, "cancelled") }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
+                        .buttonStyle(SecondaryButtonStyle())
                 }
             }
         }
-        .glassCard(cornerRadius: 24, padding: 16)
+        .pastelCard(tint: DS.Palette.pink, cornerRadius: 28, padding: 16)
     }
 
     private var thinkingRow: some View {
@@ -228,15 +259,16 @@ struct CoachView: View {
             CoachAvatarView(size: 34)
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
-                    Circle().fill(DS.Palette.limeDeep).frame(width: 7, height: 7)
+                    Circle().fill(DS.Palette.pastelDeepCycle[i % DS.Palette.pastelDeepCycle.count])
+                        .frame(width: 8, height: 8)
                         .scaleEffect(thinking ? 1 : 0.6)
                         .animation(.easeInOut(duration: 0.45).repeatForever()
                             .delay(Double(i) * 0.15), value: thinking)
                 }
                 Text("瑞安正在想…").font(.subheadline).foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 16).padding(.vertical, 11)
-            .modifier(GlassBackground(cornerRadius: 22))
+            .padding(.horizontal, 17).padding(.vertical, 12)
+            .modifier(GlassBackground(cornerRadius: 24))
             Spacer()
         }
     }
@@ -244,8 +276,9 @@ struct CoachView: View {
     private var chipsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                    ChipButton(title: chip.0, systemImage: chip.1, accent: accent) {
+                ForEach(Array(chips.enumerated()), id: \.offset) { idx, chip in
+                    ChipButton(title: chip.0, systemImage: chip.1,
+                               accent: DS.Palette.pastelCycle[idx % DS.Palette.pastelCycle.count]) {
                         send(chip.0)
                     }
                 }
@@ -258,14 +291,15 @@ struct CoachView: View {
             TextField("跟瑞安说点什么…比如：刚吃了鸡胸肉和米饭", text: $input, axis: .vertical)
                 .lineLimit(1...4)
                 .focused($inputFocused)
-                .padding(.horizontal, 16).padding(.vertical, 11)
-                .modifier(GlassBackground(cornerRadius: 24))
+                .padding(.horizontal, 18).padding(.vertical, 13)
+                .modifier(GlassBackground(cornerRadius: 999))
                 .onSubmit { send(input) }
             Button { send(input) } label: {
                 Image(systemName: "arrow.up")
-                    .font(.headline.bold()).foregroundStyle(DS.Palette.ink)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(DS.Palette.lime))
+                    .font(.headline.weight(.bold)).foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(Circle().fill(DS.Palette.ink))
+                    .shadow(color: Color.black.opacity(0.20), radius: 12, y: 5)
             }
             .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty || thinking)
             .opacity(input.trimmingCharacters(in: .whitespaces).isEmpty ? 0.45 : 1)

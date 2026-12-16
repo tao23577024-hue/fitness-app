@@ -15,6 +15,11 @@ final class AppStore: ObservableObject {
     /// 底部选项栏状态（滚动收起 / 键盘弹出隐藏），不持久化
     @Published var tabBarMinimized = false
     @Published var keyboardUp = false
+    /// 运动模式：训练计时器进行中自动开；也可手动开关。
+    /// 小人运动动作（跑步/举哑铃等）只在此模式或检测到苹果健身锻炼时显示。
+    @Published var workoutModeOn = false
+    /// 手动开启的运动模式（与计时器自动开启区分，关计时器不误关手动）
+    @Published var manualSportMode = false
 
     private let key = "fitnessapp.store.v1"
     private var loading = false

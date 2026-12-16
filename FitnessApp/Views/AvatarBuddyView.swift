@@ -27,7 +27,7 @@ enum BuddyScene: String, CaseIterable {
     var label: String {
         switch self {
         case .typing: return "电脑打字"
-        case .sitting: return "坐着晃腿"
+        case .sitting: return "沙发玩手机"
         case .lying: return "躺平睡觉"
         case .running: return "跑步"
         case .dumbbell: return "举哑铃"
@@ -36,6 +36,23 @@ enum BuddyScene: String, CaseIterable {
         case .wave: return "挥手打招呼"
         case .rest: return "喘口气"
         case .cheer: return "庆祝一下"
+        }
+    }
+
+    /// 定稿素材 key（rest/cheer 复用坐着/挥手图）
+    var assetKey: String {
+        switch self {
+        case .rest: return "sitting"
+        case .cheer: return "wave"
+        default: return rawValue
+        }
+    }
+
+    /// 运动动作：只在开启运动时显示（计时器/手动运动模式/苹果健身锻炼中）
+    var isSport: Bool {
+        switch self {
+        case .running, .dumbbell, .stretch, .rest, .cheer: return true
+        case .typing, .sitting, .lying, .water, .wave: return false
         }
     }
 
@@ -937,20 +954,81 @@ struct BuddyFigure: View {
 
 // MARK: - 首页卡片
 
+/// 小人随机事件：克制频率触发，气泡文案 + 小图标配合
+enum BuddyEvent: CaseIterable {
+    case yawn        // 打哈欠
+    case stretchUp   // 伸懒腰
+    case sipWater    // 喝口水
+    case phone       // 看手机
+    case daydream    // 发呆
+    case celebrate   // 小庆祝
+    case resistFood  // 被食物诱惑又忍住
+    case mirror      // 照镜子
+
+    var symbol: String {
+        switch self {
+        case .yawn: return "zzz"
+        case .stretchUp: return "figure.flexibility"
+        case .sipWater: return "drop.fill"
+        case .phone: return "iphone"
+        case .daydream: return "cloud"
+        case .celebrate: return "party.popper.fill"
+        case .resistFood: return "hand.raised.fill"
+        case .mirror: return "person.crop.circle"
+        }
+    }
+    var thought: String {
+        switch self {
+        case .yawn: return "哈——欠…昨晚睡够了吗？"
+        case .stretchUp: return "伸个懒腰，肩颈都松了"
+        case .sipWater: return "咕咚咕咚，补水打卡"
+        case .phone: return "刷一下手机…就一下下"
+        case .daydream: return "发会儿呆，脑子放空一下"
+        case .celebrate: return "小小庆祝，今天没摆烂！"
+        case .resistFood: return "炸鸡在向我招手…我忍住了！"
+        case .mirror: return "照照镜子，好像瘦了一点？"
+        }
+    }
+    /// 事件偏好的动作（运动事件只在运动时触发，见触发逻辑）
+    var preferredScene: BuddyScene {
+        switch self {
+        case .yawn, .daydream: return .lying
+        case .stretchUp: return .stretch
+        case .sipWater: return .water
+        case .phone, .mirror: return .sitting
+        case .celebrate: return .cheer
+        case .resistFood: return .wave
+        }
+    }
+}
+
 struct AvatarBuddyCard: View {
     @EnvironmentObject var store: AppStore
+    @EnvironmentObject var health: HealthKitManager
 
-    @State private var scene: BuddyScene = BuddyScene.allCases.randomElement() ?? .wave
+    @State private var scene: BuddyScene = .wave
     @State private var thoughtIndex = 0
     /// 轮换计时器 id：每次切换递增，.task(id:) 重启，点按也重置 8 秒
     @State private var cycleTick = 0
+    /// 当前随机事件（触发时气泡文案配合事件，几秒后自动消失）
+    @State private var activeEvent: BuddyEvent?
+    /// 事件小图标弹跳相位
+    @State private var eventBounce = false
+
+    /// 运动状态：计时器进行中 / 手动运动模式 / 苹果健身检测到锻炼
+    private var sportActive: Bool {
+        store.workoutModeOn || store.manualSportMode || health.snapshot.isWorkoutActive
+    }
+    /// 当前允许出现的动作池（运动门控）
+    private var allowedScenes: [BuddyScene] {
+        BuddyScene.allCases.filter { sportActive || !$0.isSport }
+    }
 
     var body: some View {
         VStack(spacing: DS.Space.s) {
             thoughtBubble
-            BuddyFigure(scene: scene, fatness: fatness,
-                        gender: store.profile.gender, height: 178)
-                .frame(maxWidth: .infinity)
+            buddyImage
+            stageStrip
             stageInfo
         }
         .frame(maxWidth: .infinity)
@@ -962,9 +1040,137 @@ struct AvatarBuddyCard: View {
             guard !Task.isCancelled else { return }
             advance()
         }
+        .onChange(of: sportActive) { _, active in
+            // 关掉运动后若正显示运动动作，立刻切回日常动作
+            if !active && scene.isSport {
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
+                    scene = allowedScenes.randomElement() ?? .wave
+                }
+            }
+            if active && !scene.isSport {
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) {
+                    scene = [.running, .dumbbell].randomElement() ?? .dumbbell
+                }
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("拟人小人，\(stageLine)，\(currentThought)。点按换动作")
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// 定稿素材图：动作随机切换淡入弹跳，横向缩放随体脂胖瘦，阶段图在下方条
+    private var buddyImage: some View {
+        // 待机微动：呼吸缩放 + 轻微上下浮动，运动时节奏加快
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let speed = sportActive ? 2.6 : 1.1
+            let breath = 1 + sin(t * speed) * (sportActive ? 0.018 : 0.010)
+            let bob = sin(t * speed) * (sportActive ? 3.0 : 1.6)
+            Group {
+                if let img = BuddyAssets.image(scene.assetKey) {
+                    Image(uiImage: img)
+                        .resizable().scaledToFit()
+                        .frame(height: 178)
+                        .scaleEffect(x: (1 + fatness * 0.30) * breath, y: breath, anchor: .bottom)
+                        .offset(y: bob)
+                        .id(scene)
+                        .transition(.opacity.combined(with: .scale(scale: 0.90, anchor: .bottom))
+                            .combined(with: .offset(y: 10)))
+                } else {
+                    BuddyFigure(scene: scene, fatness: fatness,
+                                gender: store.profile.gender, height: 178)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .fill(Color.white))
+        .overlay(alignment: .bottom) {
+            // 跑步路面动效：斑马线条纹向后流动
+            if scene == .running {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                    let t = timeline.date.timeIntervalSinceReferenceDate
+                    HStack(spacing: 18) {
+                        ForEach(0..<8, id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(Color.black.opacity(0.75))
+                                .frame(width: 26, height: 5)
+                        }
+                    }
+                    .offset(x: -CGFloat(t.truncatingRemainder(dividingBy: 1)) * 44)
+                    .padding(.bottom, 10)
+                }
+                .clipped()
+            }
+        }
+        .overlay(alignment: .top) {
+            // 举哑铃汗滴 + 呼气气泡
+            if scene == .dumbbell {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                    let t = timeline.date.timeIntervalSinceReferenceDate
+                    HStack(spacing: 26) {
+                        ForEach(0..<3, id: \.self) { i in
+                            let phase = (t * 0.9 + Double(i) * 0.33).truncatingRemainder(dividingBy: 1)
+                            Image(systemName: "drop.fill")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Color.cyan)
+                                .opacity(1 - phase)
+                                .offset(y: CGFloat(phase) * 26)
+                        }
+                        Text("呼——")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .opacity(0.5 + 0.5 * sin(t * 2.6))
+                    }
+                    .padding(.top, 14)
+                }
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if let event = activeEvent {
+                Image(systemName: event.symbol)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(DS.Palette.ink)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(DS.Palette.lime))
+                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                    .scaleEffect(eventBounce ? 1.15 : 0.9)
+                    .offset(x: -10, y: 10)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.45, dampingFraction: 0.68), value: scene)
+        .animation(.spring(response: 0.8, dampingFraction: 0.85), value: fatness)
+        .animation(.spring(response: 0.4, dampingFraction: 0.6), value: activeEvent)
+    }
+
+    /// 当前体型阶段序号 0…3（按目标进度）
+    private var stageIndex: Int {
+        min(3, max(0, Int(targetProgress * 4)))
+    }
+
+    /// 4 阶段小图条：当前阶段青柠圈高亮，体重变化时高亮平滑移动
+    private var stageStrip: some View {
+        HStack(spacing: 10) {
+            ForEach(0..<4, id: \.self) { i in
+                Group {
+                    if let img = BuddyAssets.image("stage\(i)") {
+                        Image(uiImage: img).resizable().scaledToFit()
+                    } else { Color.clear }
+                }
+                .frame(width: 44, height: 56)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.white))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(i == stageIndex ? DS.Palette.lime : Color.black.opacity(0.08),
+                                  lineWidth: i == stageIndex ? 2.5 : 1))
+                .scaleEffect(i == stageIndex ? 1.08 : 1)
+            }
+            Spacer()
+            Text(["圆肚子", "微胖", "正常", "清瘦"][stageIndex])
+                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        }
+        .animation(.spring(response: 0.6, dampingFraction: 0.8), value: stageIndex)
     }
 
     // MARK: 想法气泡
@@ -1014,6 +1220,24 @@ struct AvatarBuddyCard: View {
                 .padding(.horizontal, 11)
                 .padding(.vertical, 6)
                 .background(Capsule().fill(DS.Palette.fill))
+                // 手动运动模式开关（计时器/苹果健身也会自动开启运动状态）
+                Button {
+                    withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) {
+                        store.manualSportMode.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: sportActive ? "flame.fill" : "flame")
+                            .font(.caption2.weight(.bold))
+                        Text(sportActive ? "运动中" : "开运动")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(sportActive ? DS.Palette.ink : Color.secondary)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(sportActive ? DS.Palette.lime : DS.Palette.fill))
+                }
+                .buttonStyle(.plain)
             }
             PaperBar(ratio: targetProgress, color: DS.Palette.limeDeep, height: 7)
             HStack(spacing: 4) {
@@ -1092,6 +1316,40 @@ struct AvatarBuddyCard: View {
     // MARK: 想法文案（结合真实数据轮换）
 
     private var currentThought: String {
+        if let event = activeEvent { return event.thought }
+        if scene == .typing {
+            // 碎碎念池（65 句）：画图日常 / 久坐提醒 / 减脂自嘲 / 打气
+            let mutter = [
+                "这图还没画完…", "甲方爸爸又改需求了…", "这个柜子再挪两公分",
+                "灯光再调亮一点点", "材质贴错了，重来", "渲染排队中，等等吧",
+                "户型图越看越顺眼", "这个背景墙有点意思", "尺寸对上了，舒服",
+                "保存一下，别白画", "快捷键又忘了…", "鼠标点得手都酸了",
+                "这版效果图能交了", "再改最后一版，真的", "灵感来了，赶紧记下",
+                "参考图翻到眼花", "配色纠结中…", "这个角度最出片",
+                "腰酸了，起来动动", "眼睛好干，看看远处", "久坐一小时了，站起来！",
+                "脖子转一转，咔咔响", "肩膀沉下去，别耸着", "起来倒杯水再画",
+                "坐姿坐姿，挺直腰背", "远眺二十秒，护眼", "手腕甩一甩放松",
+                "深呼吸，氧气跟上", "站起来伸个懒腰", "活动活动脚踝",
+                "画完这张就去练背", "今天的训练别想逃", "蛋白还差一点，记着",
+                "奶茶忍住，换美式", "肚子上的肉在抗议", "减脂期，嘴要管住",
+                "一斤一斤往下掉", "裤腰松了就是胜利", "称重前先深呼吸",
+                "今天步数还不够", "晚上散步半小时", "肌肉在悄悄生长",
+                "汗水不会骗人", "自律使我自由", "管住嘴，迈开腿",
+                "咖啡续命，灵感快来", "再坐一会儿就起来走走", "专注模式，勿扰",
+                "键盘敲出火星子", "思路顺了，手速跟上", "这活儿干得漂亮",
+                "慢慢来，比较快", "今天也要稳稳推进", "小目标先完成一个",
+                "状态不错，继续保持", "累了就歇五分钟", "喝口水，润润嗓子",
+                "窗外天气不错啊", "想想晚饭吃什么", "周末去哪儿走走呢",
+                "新技能又学了一招", "这图发抖音能火吗", "粉丝又涨了，开心",
+                "收工前检查一遍", "明天也要加油鸭",
+            ]
+            // 乘数与句数互质：跳着轮换，看起来随机且一轮内不重复
+            let idx = ((thoughtIndex * 37 + 11) % mutter.count + mutter.count) % mutter.count
+            return mutter[idx]
+        }
+        if scene == .sitting { return "沙发上刷刷手机，放松一下" }
+        if scene == .lying { return "躺平充电，恢复也是训练" }
+        if sportActive { return "运动模式开启，燃起来！" }
         let list = thoughts
         guard !list.isEmpty else { return "今天也要加油！" }
         return list[((thoughtIndex % list.count) + list.count) % list.count]
@@ -1169,13 +1427,32 @@ struct AvatarBuddyCard: View {
     // MARK: 轮换
 
     private func advance() {
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) {
-            var next = BuddyScene.allCases.randomElement() ?? .wave
-            while next == scene {
-                next = BuddyScene.allCases.randomElement() ?? .wave
+        // 随机事件：约 1/4 概率触发，克制不刷屏；运动事件遵守门控
+        let pool = allowedScenes
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.68)) {
+            if Int.random(in: 0..<4) == 0 {
+                let events = BuddyEvent.allCases.filter {
+                    sportActive || !$0.preferredScene.isSport
+                }
+                if let event = events.randomElement() {
+                    activeEvent = event
+                    scene = event.preferredScene
+                    eventBounce = false
+                }
+            } else {
+                activeEvent = nil
+                var next = pool.randomElement() ?? .wave
+                while next == scene && pool.count > 1 {
+                    next = pool.randomElement() ?? .wave
+                }
+                scene = next
+                thoughtIndex += 1
             }
-            scene = next
-            thoughtIndex += 1
+        }
+        if activeEvent != nil {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.45).repeatCount(3, autoreverses: true)) {
+                eventBounce = true
+            }
         }
         cycleTick += 1
     }

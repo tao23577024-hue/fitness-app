@@ -1,107 +1,158 @@
 import SwiftUI
 
-/// 设计系统：对齐 GYM Paper（designermetehan-coder/gym-paper，MIT）的视觉语言，
-/// 独立实现、未复制其品牌资产，署名见 THIRD_PARTY_NOTICES.md。
-/// 其招牌特征（对照仓库截图与 DESIGN.md 提炼）：
-/// - 青柠绿（lime）只标记主行动：页眉一层青柠渐变洗色向下化开到纸灰底，主按钮青柠胶囊
-/// - 墨色（ink #1C1C1E，无纯黑纯白）承载大卡与文字；卡片不透明纸白，深色无描边
-/// - 标题 SF Bold Italic、数字 SF Heavy Italic 等宽数字；标签小灰字在上、数字在下
-/// - 卡片大圆角（约 28）、内边距 20、卡间距紧凑；玻璃只给悬浮层（Tab 栏/弹层）
-/// - 宏量营养固定色：蛋白玫红、碳水橄榄、脂肪蓝；进度条细而平、无渐变无阴影
-/// Loopr 式数据瓷砖保留（状态点 + 小趋势，点开进详情），外观并入上述语言。
+/// 设计系统：粉彩多巴胺 UI（小红书「前沿 UI」式语言，独立实现）。
+/// 招牌特征：
+/// - 浅蓝 / 粉 / 紫 / 橙 / 奶油黄粉彩底与卡片，背景多色柔光晕染，卡片大圆角 + 柔和阴影
+/// - 粗黑大标题（Heavy 圆体、无斜体）、黑色胶囊主按钮、白胶囊次按钮
+/// - Chips 为粉彩胶囊、选中态黑底白字；圆形图标按钮承载次级动作
+/// - 进度环粗环圆头、柱状图圆头粉彩柱、宏量条加粗
+/// 定制化保留：主题键不变（lime 为存档默认值，现渲染为粉彩多巴胺默认语言；
+/// ocean/sunset/grape/mono 为粉彩色系变体），玻璃透明度继续作用于卡片底，
+/// 卡片排序/显隐/尺寸仍由 TodayView + 设置驱动。
+/// 兼容说明：lime/limeWash/limeDeep、glassCard、inkCard 等旧名保留，
+/// 其它页面无需改动即可换装；inkCard 改为深紫粉彩锚点，兼容其上的白字。
+
+// MARK: - 动态色（浅色粉彩 / 深色沉降版，保证两端可读）
+
+private func dyn(_ light: (Double, Double, Double),
+                 _ dark: (Double, Double, Double)) -> Color {
+    Color(uiColor: UIColor { t in
+        let c = t.userInterfaceStyle == .dark ? dark : light
+        return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+    })
+}
 
 // MARK: - 调色板
 
 extension DS {
     enum Palette {
-        /// 当前主题（设置里可调，UserDefaults 实时读取；默认青柠 GYM Paper）
+        /// 当前主题（设置里可调，UserDefaults 实时读取；默认 lime = 粉彩多巴胺）
         static var theme: String { UserDefaults.standard.string(forKey: "ui.theme") ?? "lime" }
-        /// 主行动色（随主题）
-        static var lime: Color {
+
+        // 粉彩底色（卡片/光晕/图标底）
+        static let sky      = dyn((0.82, 0.92, 1.00), (0.13, 0.23, 0.32))   // 浅蓝
+        static let pink     = dyn((1.00, 0.85, 0.90), (0.32, 0.18, 0.24))   // 粉
+        static let lavender = dyn((0.89, 0.85, 1.00), (0.24, 0.20, 0.38))   // 紫
+        static let peach    = dyn((1.00, 0.89, 0.78), (0.34, 0.23, 0.15))   // 橙
+        static let cream    = dyn((1.00, 0.95, 0.80), (0.33, 0.28, 0.15))   // 奶油黄
+        static let mint     = dyn((0.82, 0.96, 0.88), (0.14, 0.28, 0.22))   // 薄荷
+        static let greyPastel = dyn((0.93, 0.92, 0.95), (0.20, 0.19, 0.23))
+
+        // 粉彩深色版（浅底上的文字/图标/柱体；深色模式自动转亮）
+        static let skyDeep      = dyn((0.05, 0.45, 0.85), (0.55, 0.80, 1.00))
+        static let pinkDeep     = dyn((0.92, 0.30, 0.48), (1.00, 0.62, 0.72))
+        static let lavenderDeep = dyn((0.45, 0.35, 0.90), (0.75, 0.68, 1.00))
+        static let peachDeep    = dyn((0.92, 0.48, 0.12), (1.00, 0.70, 0.45))
+        static let creamDeep    = dyn((0.78, 0.58, 0.05), (1.00, 0.85, 0.45))
+        static let mintDeep     = dyn((0.05, 0.62, 0.38), (0.45, 0.90, 0.65))
+
+        /// 粉彩轮换（Chips / 瓷砖 / 装饰按序取色）
+        static let pastelCycle: [Color] = [pink, sky, lavender, peach, cream, mint]
+        static let pastelDeepCycle: [Color] = [pinkDeep, skyDeep, lavenderDeep,
+                                               peachDeep, creamDeep, mintDeep]
+
+        /// 主题强调色（随主题变色系；默认粉）
+        static var accent: Color {
             switch theme {
-            case "ocean": return Color(red: 0.15, green: 0.75, blue: 0.95)
-            case "sunset": return Color(red: 1.00, green: 0.55, blue: 0.25)
-            case "grape": return Color(red: 0.62, green: 0.45, blue: 1.00)
-            case "mono": return Color(red: 0.92, green: 0.92, blue: 0.93)
-            default: return Color(red: 0.72, green: 0.96, blue: 0.20)       // #B8F533
+            case "ocean":  return Color(red: 0.35, green: 0.75, blue: 1.00)
+            case "sunset": return Color(red: 1.00, green: 0.62, blue: 0.35)
+            case "grape":  return Color(red: 0.66, green: 0.55, blue: 1.00)
+            case "mono":   return dyn((0.85, 0.84, 0.87), (0.55, 0.54, 0.58))
+            default:       return Color(red: 1.00, green: 0.56, blue: 0.66)   // 粉彩粉
             }
         }
-        /// 页眉洗色（随主题）
-        static var limeWash: Color {
+        /// 深色版强调色（浅底文字/图标，随主题）
+        static var accentDeep: Color {
             switch theme {
-            case "ocean": return Color(red: 0.65, green: 0.90, blue: 1.00)
-            case "sunset": return Color(red: 1.00, green: 0.82, blue: 0.62)
-            case "grape": return Color(red: 0.85, green: 0.78, blue: 1.00)
-            case "mono": return Color(red: 0.90, green: 0.90, blue: 0.91)
-            default: return Color(red: 0.84, green: 0.98, blue: 0.55)
+            case "ocean":  return skyDeep
+            case "sunset": return peachDeep
+            case "grape":  return lavenderDeep
+            case "mono":   return dyn((0.25, 0.25, 0.28), (0.85, 0.84, 0.87))
+            default:       return pinkDeep
             }
         }
-        /// 深色版主色（浅底上的文字/图标，随主题）
-        static var limeDeep: Color {
+        /// 背景光晕四色（随主题轮换主次，粉彩多色始终在场）
+        static var washes: [Color] {
             switch theme {
-            case "ocean": return Color(red: 0.02, green: 0.45, blue: 0.70)
-            case "sunset": return Color(red: 0.85, green: 0.35, blue: 0.05)
-            case "grape": return Color(red: 0.42, green: 0.25, blue: 0.85)
-            case "mono": return Color(red: 0.25, green: 0.25, blue: 0.27)
-            default: return Color(red: 0.35, green: 0.55, blue: 0.05)
+            case "ocean":  return [sky, mint, lavender, pink]
+            case "sunset": return [peach, cream, pink, lavender]
+            case "grape":  return [lavender, pink, sky, cream]
+            case "mono":   return [cream, greyPastel, lavender, sky]
+            default:       return [sky, pink, lavender, cream]
             }
         }
-        /// 墨色大卡底（深浅色一致）
-        static let ink = Color(red: 0.11, green: 0.11, blue: 0.12)           // #1C1C1E
-        static let inkSoft = Color(red: 0.16, green: 0.16, blue: 0.17)
-        /// 纸面卡片：浅色纯白、深色墨灰，不透明
-        static let card = Color(uiColor: UIColor { t in
-            t.userInterfaceStyle == .dark
-                ? UIColor(red: 0.11, green: 0.11, blue: 0.12, alpha: 1)
-                : .white
-        })
-        /// 页面纸灰底
-        static let paper = Color(uiColor: UIColor { t in
-            t.userInterfaceStyle == .dark
-                ? UIColor(red: 0.02, green: 0.03, blue: 0.01, alpha: 1)
-                : UIColor(red: 0.95, green: 0.95, blue: 0.96, alpha: 1)
-        })
-        /// 浅灰填充（图标底、次按钮、选中胶囊）
+
+        // 旧名兼容（其它页面仍在引用，语义已并入粉彩语言）
+        static var lime: Color { accent }
+        static var limeWash: Color { washes[0] }
+        static var limeDeep: Color { accentDeep }
+
+        /// 墨黑（粗黑标题 / 黑胶囊按钮 / 选中态）
+        static let ink = Color(red: 0.09, green: 0.09, blue: 0.11)
+        static let inkSoft = Color(red: 0.16, green: 0.15, blue: 0.20)
+        /// 卡片底：浅色白、深色深紫灰
+        static let card = dyn((1.00, 1.00, 1.00), (0.16, 0.15, 0.20))
+        /// 页面底：奶油白 / 深紫近黑
+        static let paper = dyn((1.00, 0.98, 0.94), (0.08, 0.07, 0.12))
+        /// 浅填充（图标底、次按钮、选中胶囊）
         static let fill = Color(uiColor: UIColor { t in
             t.userInterfaceStyle == .dark
                 ? UIColor(white: 1, alpha: 0.10)
-                : UIColor(red: 0.93, green: 0.93, blue: 0.94, alpha: 1)
+                : UIColor(red: 0.96, green: 0.94, blue: 0.97, alpha: 1)
         })
-        /// 进度条轨道
+        /// 进度轨道
         static let track = Color(uiColor: UIColor { t in
             t.userInterfaceStyle == .dark
                 ? UIColor(white: 1, alpha: 0.14)
-                : UIColor(red: 0.90, green: 0.90, blue: 0.91, alpha: 1)
+                : UIColor(red: 0.92, green: 0.90, blue: 0.95, alpha: 1)
         })
+        /// 粉彩卡上的白透小卡（深色模式自动沉降，保证白字可读）
+        static let miniCard = Color(uiColor: UIColor { t in
+            UIColor(white: 1, alpha: t.userInterfaceStyle == .dark ? 0.12 : 0.55)
+        })
+        /// 柔和阴影色（粉紫调，非纯黑）
+        static let softShadow = Color(red: 0.45, green: 0.35, blue: 0.75).opacity(0.16)
     }
 }
 
-// MARK: - 背景：青柠洗色页眉 → 纸灰（深色：深橄榄 → 近黑）
+// MARK: - 背景：奶油底 + 粉彩多色柔光晕染
 
 struct AppBackgroundModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.background {
+        let w = DS.Palette.washes
+        let glow = scheme == .dark ? 0.55 : 0.95
+        return content.background {
             ZStack {
                 DS.Palette.paper
-                LinearGradient(
-                    colors: scheme == .dark
-                        ? [Color(red: 0.16, green: 0.22, blue: 0.04), .clear]
-                        : [DS.Palette.limeWash, DS.Palette.limeWash.opacity(0.35), .clear],
-                    startPoint: .top, endPoint: .bottom)
-                .frame(maxHeight: 460)
-                .frame(maxHeight: .infinity, alignment: .top)
+                LinearGradient(colors: [w[0].opacity(glow), w[1].opacity(0.45 * glow), .clear],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(maxHeight: 520)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                Circle().fill(w[1].opacity(0.75 * glow))
+                    .frame(width: 340, height: 340).blur(radius: 70)
+                    .offset(x: 150, y: -190)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                Circle().fill(w[2].opacity(0.65 * glow))
+                    .frame(width: 380, height: 380).blur(radius: 80)
+                    .offset(x: -170, y: 60)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                Circle().fill(w[3].opacity(0.70 * glow))
+                    .frame(width: 360, height: 360).blur(radius: 80)
+                    .offset(x: 140, y: 150)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
             .ignoresSafeArea()
         }
     }
 }
 
-// MARK: - 卡片：不透明纸面（玻璃只留给悬浮层）
+// MARK: - 卡片：白/粉彩大圆角 + 柔和阴影（透明度随设置）
 
 struct GlassBackground: ViewModifier {
     var cornerRadius: CGFloat = DS.Radius.card
     @AppStorage("ui.glassOpacity") private var glassOpacity: Double = 1.0
+    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         content.background {
             ZStack {
@@ -110,6 +161,9 @@ struct GlassBackground: ViewModifier {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(DS.Palette.card.opacity(0.55 + 0.45 * min(1, max(0, glassOpacity))))
             }
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(Color.white.opacity(scheme == .dark ? 0.12 : 0.65), lineWidth: 1))
+            .shadow(color: DS.Palette.softShadow, radius: 18, y: 8)
         }
     }
 }
@@ -124,15 +178,67 @@ struct GlassCard: ViewModifier {
     }
 }
 
-/// 墨色大卡：GYM Paper 每页的视觉锚点（今日训练 / 热量 / 体重）
+/// 粉彩卡：指定粉彩色渐变到奶油/白，右上柔光圆点缀，大圆角柔影。
+/// 透明度设置继续生效（越小越透，露出背景光晕）。
+struct PastelCard: ViewModifier {
+    var tint: Color
+    var cornerRadius: CGFloat = DS.Radius.hero
+    var padding: CGFloat = 22
+    @AppStorage("ui.glassOpacity") private var glassOpacity: Double = 1.0
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let f = 0.45 + 0.55 * min(1, max(0, glassOpacity))
+        return content.padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                    LinearGradient(colors: [tint, tint.opacity(0.55),
+                                            DS.Palette.cream.opacity(0.75)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                        .opacity(f)
+                    Circle().fill(Color.white.opacity(scheme == .dark ? 0.10 : 0.38))
+                        .frame(width: 170, height: 170).blur(radius: 26)
+                        .offset(x: 70, y: -80)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity,
+                               alignment: .topTrailing)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(Color.white.opacity(scheme == .dark ? 0.12 : 0.65), lineWidth: 1))
+                .shadow(color: DS.Palette.softShadow, radius: 20, y: 9)
+            }
+    }
+}
+
+/// 深色锚点卡：深紫粉彩渐变 + 粉/蓝柔光（兼容其上白字页面，如体重/计时）
 struct InkCard: ViewModifier {
     var padding: CGFloat = 22
     func body(content: Content) -> some View {
         content.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(.white)
-            .background(RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous)
-                .fill(DS.Palette.ink))
+            .background {
+                ZStack {
+                    LinearGradient(colors: [Color(red: 0.20, green: 0.16, blue: 0.34),
+                                            Color(red: 0.10, green: 0.10, blue: 0.16)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                    Circle().fill(DS.Palette.accent.opacity(0.40))
+                        .frame(width: 190, height: 190).blur(radius: 46)
+                        .offset(x: 80, y: -90)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity,
+                               alignment: .topTrailing)
+                    Circle().fill(Color(red: 0.35, green: 0.65, blue: 1.00).opacity(0.30))
+                        .frame(width: 170, height: 170).blur(radius: 46)
+                        .offset(x: -70, y: 90)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity,
+                               alignment: .bottomLeading)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous))
+                .shadow(color: Color(red: 0.20, green: 0.14, blue: 0.40).opacity(0.30),
+                        radius: 20, y: 9)
+            }
     }
 }
 
@@ -143,6 +249,7 @@ struct AppearIn: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
+            .scaleEffect(shown ? 1 : 0.98)
             .offset(y: shown ? 0 : 14)
             .onAppear {
                 withAnimation(.spring(response: 0.55, dampingFraction: 0.85)
@@ -155,26 +262,34 @@ extension View {
     func glassCard(cornerRadius: CGFloat = DS.Radius.card, padding: CGFloat = DS.Space.xl) -> some View {
         modifier(GlassCard(cornerRadius: cornerRadius, padding: padding))
     }
+    func pastelCard(tint: Color, cornerRadius: CGFloat = DS.Radius.hero,
+                    padding: CGFloat = 22) -> some View {
+        modifier(PastelCard(tint: tint, cornerRadius: cornerRadius, padding: padding))
+    }
     func inkCard(padding: CGFloat = 22) -> some View { modifier(InkCard(padding: padding)) }
     func glassPill() -> some View { modifier(GlassBackground(cornerRadius: 999)) }
     func appearIn(_ index: Int = 0) -> some View { modifier(AppearIn(index: index)) }
-    /// accent 参数保留兼容旧调用；背景统一青柠洗色（GYM Paper 式）
+    /// accent 参数保留兼容旧调用；背景统一粉彩光晕
     func appBackground(accent: Color) -> some View { modifier(AppBackgroundModifier()) }
 }
 
 // MARK: - 排版组件
 
-/// 页面标题：小灰眉题 + Bold Italic 大标题（中文以重字重呈现）+ 灰副题
+/// 页面标题：粉彩眉题胶囊 + 粗黑大标题 + 灰副题
 struct PageHeader: View {
     var eyebrow: String
     var title: String
     var subtitle: String? = nil
-    var accent: Color = DS.Palette.limeDeep
+    var accent: Color = DS.Palette.accentDeep
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(eyebrow)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Circle().fill(DS.Palette.accent).frame(width: 8, height: 8)
+                Text(eyebrow).font(.caption.weight(.bold))
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Capsule().fill(accent.opacity(0.16)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 1))
             Text(title)
                 .font(DS.TypeScale.pageTitle)
                 .kerning(-0.5)
@@ -191,31 +306,45 @@ struct PageHeader: View {
     }
 }
 
-/// 区块标题：GYM Paper 卡内标题式（20pt Semibold，非斜体）
+/// 区块标题：粉彩圆形图标 + 粗黑标题
 struct SectionTitle: View {
     var title: String
     var systemImage: String? = nil
+    var tint: Color = DS.Palette.lavender
+    var iconColor: Color = DS.Palette.lavenderDeep
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 9) {
             if let systemImage {
-                Image(systemName: systemImage).font(.headline)
+                Image(systemName: systemImage)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(iconColor)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(tint))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
             }
-            Text(title).font(.system(size: 20, weight: .semibold)).kerning(-0.3)
+            Text(title).font(.system(size: 20, weight: .bold, design: .rounded)).kerning(-0.3)
         }
     }
 }
 
-/// 大数字指标：小灰标签在上、Heavy Italic 数字在下（GYM Paper 数据排版）
+/// 大数字指标：粉彩点 + 小灰标签在上、粗黑数字在下
 struct StatTile: View {
     var value: String
     var label: String
     var accent: Color = .primary
     var onInk: Bool = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(onInk ? Color.white.opacity(0.55) : Color.secondary)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(onInk ? DS.Palette.accent
+                          : (accent == .primary ? DS.Palette.pinkDeep : accent))
+                    .frame(width: 7, height: 7)
+                Text(label)
+                    .font(.subheadline)
+                    .foregroundStyle(onInk ? Color.white.opacity(0.60) : Color.secondary)
+                    .lineLimit(1)
+            }
             Text(value)
                 .font(DS.TypeScale.statValue)
                 .kerning(-0.5).monospacedDigit()
@@ -226,10 +355,10 @@ struct StatTile: View {
     }
 }
 
-/// 进度环：平色粗环（墨卡上青柠环），无渐变无阴影
+/// 进度环：粗环圆头 + 柔光，轨道粉彩灰
 struct ProgressRing: View {
     var progress: Double
-    var color: Color = DS.Palette.lime
+    var color: Color = DS.Palette.pinkDeep
     var lineWidth: CGFloat = 13
     var trackColor: Color = DS.Palette.track
     var body: some View {
@@ -239,16 +368,17 @@ struct ProgressRing: View {
                 .trim(from: 0, to: min(1, max(0, progress)))
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                .shadow(color: color.opacity(0.35), radius: 6, y: 2)
                 .animation(.spring(response: 0.7, dampingFraction: 0.85), value: progress)
         }
     }
 }
 
-/// 细平进度条（GYM Paper 式：6pt、平色、轨道浅灰）
+/// 进度条：加粗圆头粉彩条
 struct PaperBar: View {
     var ratio: Double
     var color: Color
-    var height: CGFloat = 6
+    var height: CGFloat = 8
     var trackColor: Color = DS.Palette.track
     var body: some View {
         GeometryReader { geo in
@@ -263,7 +393,32 @@ struct PaperBar: View {
     }
 }
 
-/// 宏量营养块：Heavy Italic 数值 / 目标、细条、灰标签在下（GYM Paper 三列式）
+/// 粉彩柱状图：圆头柱，越高越浓、最高柱实色；无数据画基线占位，不编造
+struct PastelBarChart: View {
+    var values: [Double]
+    var color: Color
+    var height: CGFloat = 64
+    var body: some View {
+        let peak = max(values.max() ?? 0, 0.0001)
+        return HStack(alignment: .bottom, spacing: 6) {
+            if values.isEmpty {
+                Capsule().fill(color.opacity(0.25)).frame(height: 5)
+            } else {
+                ForEach(Array(values.enumerated()), id: \.offset) { _, v in
+                    let r = min(1, max(0, v / peak))
+                    Capsule()
+                        .fill(color.opacity(v <= 0 ? 0.18 : 0.32 + 0.68 * r))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: max(7, height * CGFloat(r)))
+                }
+            }
+        }
+        .frame(height: height, alignment: .bottom)
+        .animation(.spring(response: 0.6, dampingFraction: 0.85), value: values)
+    }
+}
+
+/// 宏量营养块：粗黑数值 / 目标、粉彩条、点缀标签在下
 struct MacroBar: View {
     var title: String
     var value: Double
@@ -275,80 +430,115 @@ struct MacroBar: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text("\(Int(value.rounded()))")
-                    .font(.system(size: 24, weight: .heavy).italic())
+                    .font(.system(size: 24, weight: .heavy, design: .rounded))
                     .kerning(-0.5).monospacedDigit()
                 Text("/\(Int(target.rounded())) \(unit)")
                     .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             }
             PaperBar(ratio: ratio, color: ratio > 1 ? DS.Semantic.bad : color)
-            Text(title).font(.subheadline).foregroundStyle(.secondary)
+            HStack(spacing: 5) {
+                Circle().fill(color).frame(width: 7, height: 7)
+                Text(title).font(.subheadline).foregroundStyle(.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// 主按钮：青柠胶囊 + 墨色 Bold Italic 字（GYM Paper 主行动）
+/// 主按钮：黑色胶囊 + 白色粗字（粉彩语言的主行动；accent 仅兼容旧调用）
 struct PrimaryButtonStyle: ButtonStyle {
-    var accent: Color = DS.Palette.lime
+    var accent: Color = DS.Palette.accent
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 18, weight: .bold).italic())
-            .foregroundStyle(DS.Palette.ink)
+            .font(.system(size: 17, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, minHeight: DS.minTouch)
-            .background(Capsule().fill(DS.Palette.lime))
-            .opacity(configuration.isPressed ? 0.85 : 1)
+            .background(Capsule().fill(DS.Palette.ink))
+            .shadow(color: Color.black.opacity(0.20), radius: 14, y: 6)
+            .opacity(configuration.isPressed ? 0.88 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
-/// 次按钮：浅灰胶囊 + 斜体字
+/// 次按钮：白胶囊 + 粗黑字 + 柔影
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .semibold).italic())
+            .font(.system(size: 16, weight: .bold, design: .rounded))
             .foregroundStyle(.primary)
             .padding(.horizontal, 20).padding(.vertical, 12)
             .frame(minHeight: DS.minTouch)
-            .background(Capsule().fill(DS.Palette.fill))
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .background(Capsule().fill(DS.Palette.card))
+            .overlay(Capsule().strokeBorder(DS.Palette.track, lineWidth: 1))
+            .shadow(color: DS.Palette.softShadow, radius: 10, y: 4)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
 }
 
-/// 小胶囊（筛选/快捷指令）：浅灰底，选中态墨底白字
+/// 圆形图标按钮：粉彩/白圆底 + 柔影，次级动作入口
+struct CircleIconButton: View {
+    var systemImage: String
+    var background: Color = DS.Palette.card
+    var foreground: Color = .primary
+    var size: CGFloat = 44
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: size * 0.38, weight: .bold))
+                .foregroundStyle(foreground)
+                .frame(width: size, height: size)
+                .background(Circle().fill(background))
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.65), lineWidth: 1))
+                .shadow(color: DS.Palette.softShadow, radius: 10, y: 4)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Chips：粉彩胶囊，选中态黑底白字
 struct ChipButton: View {
     var title: String
     var systemImage: String? = nil
-    var accent: Color = DS.Palette.lime
+    var accent: Color = DS.Palette.accent
     var selected: Bool = false
     var action: () -> Void
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                if let systemImage { Image(systemName: systemImage).font(.caption) }
-                Text(title).font(.subheadline.weight(.semibold))
+                if let systemImage { Image(systemName: systemImage).font(.caption.weight(.bold)) }
+                Text(title).font(.subheadline.weight(.bold))
             }
             .padding(.horizontal, 15).padding(.vertical, 10)
             .foregroundStyle(selected ? Color.white : Color.primary)
-            .background(Capsule().fill(selected ? DS.Palette.ink : DS.Palette.fill))
+            .background(Capsule().fill(selected ? DS.Palette.ink : accent.opacity(0.22)))
+            .overlay(Capsule().strokeBorder(
+                selected ? Color.clear : Color.white.opacity(0.6), lineWidth: 1))
+            .shadow(color: DS.Palette.softShadow, radius: selected ? 10 : 6, y: 3)
         }.buttonStyle(.plain)
     }
 }
 
-/// 深色小标签（墨卡上的部位 chips）
+/// 粉彩卡上的小标签：白透胶囊 + 粗黑字
 struct InkChip: View {
     var title: String
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         Text(title)
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(.white)
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(.primary)
             .padding(.horizontal, 14).padding(.vertical, 7)
-            .background(Capsule().fill(Color.white.opacity(0.14)))
+            .background(Capsule().fill(scheme == .dark
+                                       ? Color.white.opacity(0.14)
+                                       : Color.white.opacity(0.70)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
     }
 }
 
-/// 一周日期条（GYM Paper Day Strip）：星期小字 + 日期圆圈，选中白底、完成绿圈
+/// 一周日期条：星期小字 + 日期圆，选中黑圆白字、完成粉彩环
 struct WeekStrip: View {
     struct Day: Identifiable {
         var id: Int
@@ -365,23 +555,26 @@ struct WeekStrip: View {
                 Button { selected = d.id } label: {
                     VStack(spacing: 7) {
                         Text(d.weekday)
-                            .font(.subheadline.weight(selected == d.id ? .bold : .regular))
+                            .font(.caption.weight(selected == d.id ? .bold : .medium))
                             .foregroundStyle(selected == d.id ? Color.primary : Color.secondary)
                         Text("\(d.dayNumber)")
-                            .font(.system(size: 19, weight: .heavy).italic())
+                            .font(.system(size: 19, weight: .heavy, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(selected == d.id ? Color.white : Color.primary)
                             .frame(width: 44, height: 44)
-                            .background(Circle().fill(selected == d.id ? DS.Palette.card : Color.clear))
+                            .background(Circle().fill(selected == d.id
+                                                      ? DS.Palette.ink : DS.Palette.card))
                             .overlay(Circle().strokeBorder(
-                                d.done || d.isToday ? Color(red: 0.05, green: 0.55, blue: 0.25)
-                                    : Color.primary.opacity(0.14),
+                                d.done ? DS.Palette.mintDeep
+                                    : (d.isToday ? DS.Palette.pinkDeep
+                                       : DS.Palette.track),
                                 lineWidth: d.done || d.isToday ? 2.5 : 1.5))
+                            .shadow(color: DS.Palette.softShadow, radius: 6, y: 3)
                     }
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(selected == d.id ? Color.white.opacity(0.45) : Color.clear))
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(selected == d.id ? DS.Palette.cream : Color.clear))
                 }
                 .buttonStyle(.plain)
             }
@@ -399,46 +592,46 @@ enum DS {
         static let l: CGFloat = 16
         static let xl: CGFloat = 20
         static let xxl: CGFloat = 24
-        static let section: CGFloat = 14
-        static let pageH: CGFloat = 18
+        static let section: CGFloat = 16
+        static let pageH: CGFloat = 20
     }
     enum Radius {
-        static let inner: CGFloat = 16
-        static let tile: CGFloat = 26
-        static let card: CGFloat = 28
-        static let hero: CGFloat = 30
+        static let inner: CGFloat = 18
+        static let tile: CGFloat = 28
+        static let card: CGFloat = 32
+        static let hero: CGFloat = 36
         static let pill: CGFloat = 999
     }
     enum TypeScale {
-        /// Display：Bold Italic（GYM Paper 标题）
-        static let pageTitle = Font.system(size: 36, weight: .bold).italic()
-        static let cardTitle = Font.system(size: 28, weight: .bold).italic()
-        /// Number：Heavy Italic 等宽数字
-        static let heroNumber = Font.system(size: 54, weight: .heavy).italic()
-        static let tileValue = Font.system(size: 27, weight: .heavy).italic()
-        static let statValue = Font.system(size: 30, weight: .heavy).italic()
-        static let tileTitle = Font.subheadline.weight(.medium)
+        /// 粗黑大标题（Heavy 圆体）
+        static let pageTitle = Font.system(size: 38, weight: .heavy, design: .rounded)
+        static let cardTitle = Font.system(size: 28, weight: .heavy, design: .rounded)
+        /// 粗黑大数字
+        static let heroNumber = Font.system(size: 56, weight: .heavy, design: .rounded)
+        static let tileValue = Font.system(size: 27, weight: .heavy, design: .rounded)
+        static let statValue = Font.system(size: 30, weight: .heavy, design: .rounded)
+        static let tileTitle = Font.subheadline.weight(.semibold)
         static let caption = Font.caption
     }
-    /// 语义色：宏量营养按 GYM Paper 固定映射，其余克制
+    /// 语义色：粉彩深色版映射（蛋白粉、碳水橙、脂肪蓝、睡眠紫…）
     enum Semantic {
-        static let good = Color(red: 0.05, green: 0.60, blue: 0.28)
-        static let warn = Color.orange
-        static let bad = Color(red: 0.90, green: 0.23, blue: 0.37)
+        static let good = DS.Palette.mintDeep
+        static let warn = DS.Palette.peachDeep
+        static let bad = dyn((0.92, 0.25, 0.35), (1.00, 0.55, 0.60))
         static let neutral = Color.secondary
-        static let calories = Color.primary
-        static let protein = Color(red: 0.90, green: 0.23, blue: 0.37)   // 玫红
-        static let carbs = Color(red: 0.48, green: 0.60, blue: 0.02)     // 橄榄
-        static let fat = Color(red: 0.10, green: 0.52, blue: 0.90)       // 蓝
-        static let steps = Color.primary
-        static let sleep = Color(red: 0.35, green: 0.40, blue: 0.85)
-        static let recovery = Color(red: 0.05, green: 0.60, blue: 0.28)
-        static let weight = Color.primary
+        static let calories = DS.Palette.peachDeep
+        static let protein = DS.Palette.pinkDeep
+        static let carbs = DS.Palette.creamDeep
+        static let fat = DS.Palette.skyDeep
+        static let steps = DS.Palette.mintDeep
+        static let sleep = DS.Palette.lavenderDeep
+        static let recovery = DS.Palette.mintDeep
+        static let weight = DS.Palette.lavenderDeep
     }
     static let minTouch: CGFloat = 44
 }
 
-// MARK: - Loopr 式数据瓷砖（外观并入 GYM Paper 语言）
+// MARK: - 数据瓷砖（粉彩版）
 
 enum TileStatus {
     case good, warn, bad, neutral
@@ -460,7 +653,7 @@ enum TileStatus {
     }
 }
 
-/// 小趋势线：平色折线 + 末点；数据不足画虚线占位，不编造
+/// 小趋势线：粉彩折线 + 面积晕染 + 末点；数据不足画虚线占位，不编造
 struct Sparkline: View {
     var values: [Double]
     var color: Color
@@ -475,12 +668,24 @@ struct Sparkline: View {
                 }
                 ZStack {
                     Path { p in
+                        p.move(to: CGPoint(x: pts[0].x, y: geo.size.height))
+                        pts.forEach { p.addLine(to: $0) }
+                        if let last = pts.last {
+                            p.addLine(to: CGPoint(x: last.x, y: geo.size.height))
+                        }
+                        p.closeSubpath()
+                    }
+                    .fill(LinearGradient(colors: [color.opacity(0.28), color.opacity(0.02)],
+                                         startPoint: .top, endPoint: .bottom))
+                    Path { p in
                         p.move(to: pts[0])
                         pts.dropFirst().forEach { p.addLine(to: $0) }
                     }
-                    .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                     if let last = pts.last {
-                        Circle().fill(color).frame(width: 7, height: 7).position(last)
+                        Circle().fill(color).frame(width: 8, height: 8)
+                            .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                            .position(last)
                     }
                 }
             } else {
@@ -495,7 +700,7 @@ struct Sparkline: View {
     }
 }
 
-/// 数据瓷砖：灰图标块 + 灰标签 / Heavy Italic 大数字 / 细条或趋势，整块可点
+/// 数据瓷砖：粉彩晕染底 + 圆形图标 + 粗黑数字 + 柱状图/进度条，整块可点
 struct DataTile: View {
     var title: String
     var systemImage: String
@@ -507,20 +712,24 @@ struct DataTile: View {
     var spark: [Double] = []
     var minHeight: CGFloat = 150
     var action: () -> Void
+    @AppStorage("ui.glassOpacity") private var glassOpacity: Double = 1.0
 
     var body: some View {
-        Button(action: action) {
+        let tint = color == .primary ? DS.Palette.pinkDeep : color
+        let f = 0.45 + 0.55 * min(1, max(0, glassOpacity))
+        return Button(action: action) {
             VStack(alignment: .leading, spacing: DS.Space.s) {
                 HStack(spacing: DS.Space.s) {
                     Image(systemName: systemImage)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 32, height: 32)
-                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(DS.Palette.fill))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(tint)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(tint.opacity(0.18)))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
                     Text(title).font(DS.TypeScale.tileTitle).foregroundStyle(.secondary)
                     Spacer()
-                    Circle().fill(status.color).frame(width: 8, height: 8)
+                    Circle().fill(status.color).frame(width: 9, height: 9)
+                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5))
                 }
                 Text(value)
                     .font(DS.TypeScale.tileValue).kerning(-0.5).monospacedDigit()
@@ -531,16 +740,29 @@ struct DataTile: View {
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if spark.count >= 2 {
-                    Sparkline(values: spark, color: color)
+                    PastelBarChart(values: spark, color: tint, height: 36)
                 } else if let progress {
-                    PaperBar(ratio: progress, color: color == .primary ? DS.Palette.ink : color)
+                    PaperBar(ratio: progress, color: tint)
                         .padding(.vertical, 12)
                 } else {
-                    Sparkline(values: [], color: color)
+                    PastelBarChart(values: [], color: tint, height: 36)
                 }
             }
+            .padding(DS.Space.l)
             .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
-            .glassCard(cornerRadius: DS.Radius.tile, padding: DS.Space.l)
+            .background {
+                ZStack {
+                    RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                    LinearGradient(colors: [tint.opacity(0.20), DS.Palette.card.opacity(0.92)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                        .opacity(f)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
+                .shadow(color: DS.Palette.softShadow, radius: 16, y: 7)
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title) \(value)，\(subtitle)，\(status.label)，点开看详情")

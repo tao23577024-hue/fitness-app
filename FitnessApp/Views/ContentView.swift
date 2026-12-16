@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// 主框架：悬浮液态玻璃 Tab 栏（6 个入口）。
+/// 主框架：粉彩多巴胺悬浮 Tab 栏（6 个入口，选中项粉彩胶囊）。
 /// 遮挡处理（思路参考 union-tab-view / LiquidGlassKit 的悬浮栏 + safe area 做法，独立实现）：
 /// - 内容底部预留足量安全区，滚动到底不被选项栏压住；
 /// - 向下滚动内容时选项栏收起为小胶囊（只剩图标），回滚/点按展开；
 /// - 教练页键盘弹出时选项栏隐藏，输入框不被挡；
-/// - 玻璃透明度随设置实时变化（GlassBackground 读取 ui.glassOpacity）。
+/// - 底栏为奶油纸白胶囊，选中项粉彩胶囊+粗黑字；内容底部安全区不变，不遮挡。
 struct ContentView: View {
     @EnvironmentObject var store: AppStore
-    @Environment(\.colorScheme) private var scheme
     @State private var selectedTab = 0
 
     private let tabs: [(title: String, icon: String)] = [
@@ -101,7 +100,7 @@ struct ContentView: View {
                         if idx == 1 {
                             CoachAvatarView(size: minimized ? 22 : 26)
                                 .overlay(Circle().strokeBorder(
-                                    selectedTab == idx ? DS.Palette.lime : Color.clear,
+                                    selectedTab == idx ? PastelB.ink : Color.clear,
                                     lineWidth: 2))
                         } else {
                             Image(systemName: tab.icon)
@@ -109,18 +108,17 @@ struct ContentView: View {
                                 .frame(height: minimized ? 22 : 26)
                         }
                         if !minimized {
-                            Text(tab.title).font(.caption2.weight(.medium))
+                            Text(tab.title)
+                                .font(.caption2.weight(selectedTab == idx ? .bold : .medium))
                         }
                     }
                     .foregroundStyle(selectedTab == idx
-                        ? (scheme == .dark ? DS.Palette.lime : Color.primary)
-                        : Color.secondary)
+                        ? PastelB.ink : PastelB.ink.opacity(0.45))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, minimized ? 6 : 8)
                     .background {
                         if selectedTab == idx {
-                            Capsule().fill(scheme == .dark
-                                ? Color.white.opacity(0.14) : DS.Palette.fill)
+                            Capsule().fill(PastelB.color(idx))
                         }
                     }
                 }
@@ -129,9 +127,192 @@ struct ContentView: View {
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .modifier(GlassBackground(cornerRadius: 999))
+        .background(Capsule().fill(PastelB.paper.opacity(0.96)))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
         .padding(.horizontal, minimized ? 44 : 16)
         .padding(.bottom, 8)
-        .shadow(color: .black.opacity(0.10), radius: 20, y: 8)
+        .shadow(color: PastelB.pink.opacity(0.45), radius: 20, y: 8)
+    }
+}
+
+
+// MARK: - 粉彩多巴胺组件（B 组本地定义，颜色全部 Color(red:green:blue:) 写死，
+// 不依赖 DesignSystem 的新符号；供 Training/ExerciseLibrary/Weight/Settings/Onboarding 共用）
+
+enum PastelB {
+    static let ink    = Color(red: 0.09, green: 0.09, blue: 0.11)
+    static let blue   = Color(red: 0.76, green: 0.87, blue: 1.00)
+    static let pink   = Color(red: 1.00, green: 0.80, blue: 0.87)
+    static let purple = Color(red: 0.86, green: 0.80, blue: 1.00)
+    static let orange = Color(red: 1.00, green: 0.84, blue: 0.68)
+    static let cream  = Color(red: 1.00, green: 0.93, blue: 0.76)
+    static let mint   = Color(red: 0.78, green: 0.94, blue: 0.85)
+    static let paper  = Color(red: 1.00, green: 0.98, blue: 0.94)
+    static let cycle: [Color] = [blue, pink, purple, orange, cream, mint]
+    static func color(_ index: Int) -> Color {
+        cycle[((index % cycle.count) + cycle.count) % cycle.count]
+    }
+}
+
+/// 粉彩大圆角卡：柔和阴影 + 卡内强制浅色/黑字，深色模式下也保持粉彩可读
+struct PastelBCard: ViewModifier {
+    var color: Color
+    var padding: CGFloat = 18
+    var radius: CGFloat = 28
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .foregroundStyle(PastelB.ink)
+            .environment(\.colorScheme, .light)
+            .background(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(color)
+                    .shadow(color: Color.black.opacity(0.08), radius: 16, x: 0, y: 6))
+    }
+}
+
+/// 页面粉彩渐变底（奶油黄 → 纸白 → 浅蓝/粉）
+struct PastelBBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        content.background {
+            LinearGradient(
+                colors: [PastelB.cream.opacity(0.55), PastelB.paper,
+                         PastelB.blue.opacity(0.45), PastelB.pink.opacity(0.40)],
+                startPoint: .topLeading, endPoint: .bottomTrailing)
+            .ignoresSafeArea()
+        }
+    }
+}
+
+extension View {
+    func pastelBCard(_ color: Color, padding: CGFloat = 18, radius: CGFloat = 28) -> some View {
+        modifier(PastelBCard(color: color, padding: padding, radius: radius))
+    }
+    func pastelBBackground() -> some View { modifier(PastelBBackground()) }
+}
+
+/// 黑色胶囊主按钮
+struct PastelBPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline.weight(.bold))
+            .foregroundStyle(Color.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 15).padding(.horizontal, 22)
+            .background(Capsule().fill(PastelB.ink))
+            .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 6)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.9 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 0.8), value: configuration.isPressed)
+    }
+}
+
+/// 白色胶囊次按钮
+struct PastelBSecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline.weight(.bold))
+            .foregroundStyle(PastelB.ink)
+            .padding(.vertical, 15).padding(.horizontal, 22)
+            .background(Capsule().fill(Color.white.opacity(0.85)))
+            .overlay(Capsule().strokeBorder(PastelB.ink.opacity(0.12), lineWidth: 1))
+            .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 0.8), value: configuration.isPressed)
+    }
+}
+
+/// 筛选 Chips：选中黑胶囊，未选粉彩胶囊
+struct PastelBChip: View {
+    var title: String
+    var selected: Bool
+    var color: Color = PastelB.pink
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(selected ? Color.white : PastelB.ink)
+                .padding(.horizontal, 16).padding(.vertical, 9)
+                .background(Capsule().fill(selected ? PastelB.ink : color))
+                .shadow(color: Color.black.opacity(0.07), radius: 8, x: 0, y: 3)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 粗黑大标题页眉（眉题粉彩小胶囊 + 42pt 粗黑标题）
+struct PastelBHeader: View {
+    var eyebrow: String
+    var title: String
+    var subtitle: String
+    var eyebrowColor: Color = PastelB.pink
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(eyebrow)
+                .font(.caption.weight(.heavy)).kerning(0.6)
+                .foregroundStyle(PastelB.ink)
+                .padding(.horizontal, 12).padding(.vertical, 5)
+                .background(Capsule().fill(eyebrowColor))
+            Text(title)
+                .font(.system(size: 42, weight: .heavy, design: .rounded))
+                .kerning(-1)
+                .foregroundStyle(PastelB.ink)
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(PastelB.ink.opacity(0.60))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 圆形图标按钮的图标部分（白底圆 + 黑图标）
+struct PastelBCircleIcon: View {
+    var systemName: String
+    var fill: Color = Color.white.opacity(0.65)
+    var iconColor: Color = PastelB.ink
+    var size: CGFloat = 36
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .foregroundStyle(iconColor)
+            .frame(width: size, height: size)
+            .background(Circle().fill(fill))
+    }
+}
+
+/// 粉彩数据瓷砖（大数字 + 标签），外层再套 pastelBCard 上色
+struct PastelBStatTile: View {
+    var value: String
+    var label: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value)
+                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                .kerning(-0.5).monospacedDigit()
+                .foregroundStyle(PastelB.ink)
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(PastelB.ink.opacity(0.55))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 粉彩卡内进度条：白轨 + 黑填充胶囊
+struct PastelBBar: View {
+    var ratio: Double
+    var height: CGFloat = 10
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.55))
+                Capsule().fill(PastelB.ink)
+                    .frame(width: max(height, geo.size.width * min(1, max(0, ratio))))
+            }
+        }
+        .frame(height: height)
     }
 }

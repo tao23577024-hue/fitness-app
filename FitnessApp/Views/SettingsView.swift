@@ -16,9 +16,9 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    PageHeader(eyebrow: "Profile", title: "设置",
+                    PastelBHeader(eyebrow: "Profile", title: "设置",
                                subtitle: "档案、目标、AI 接口都在这里。",
-                               accent: store.profile.accent.color)
+                               eyebrowColor: PastelB.orange)
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                 }
@@ -48,6 +48,7 @@ struct SettingsView: View {
                     }
                 }
 
+                .listRowBackground(PastelB.cream)
                 Section("每日目标预算") {
                     Text("公式目标：\(store.profile.formulaKcal) 千卡 · 蛋白质 \(store.profile.formulaProteinG)g（Mifflin-St Jeor）")
                         .font(.subheadline).foregroundStyle(.secondary)
@@ -73,23 +74,25 @@ struct SettingsView: View {
                             value: $store.profile.stepGoal, in: 1000...30000, step: 1000)
                 }
 
+                .listRowBackground(PastelB.pink)
                 Section("定制化") {
                     // 主题配色
                     VStack(alignment: .leading, spacing: 10) {
                         Text("主题配色").font(.subheadline.weight(.semibold))
                         HStack(spacing: 12) {
-                            ForEach([("lime", "青柠", Color(red: 0.72, green: 0.96, blue: 0.20)),
-                                     ("ocean", "海洋", Color(red: 0.15, green: 0.75, blue: 0.95)),
-                                     ("sunset", "日落", Color(red: 1.00, green: 0.55, blue: 0.25)),
-                                     ("grape", "葡萄", Color(red: 0.62, green: 0.45, blue: 1.00)),
-                                     ("mono", "黑白", Color(red: 0.35, green: 0.35, blue: 0.37))],
+                            ForEach([("lime", "青柠", PastelB.mint),
+                                     ("ocean", "海洋", PastelB.blue),
+                                     ("sunset", "日落", PastelB.orange),
+                                     ("grape", "葡萄", PastelB.purple),
+                                     ("mono", "黑白", PastelB.pink)],
                                     id: \.0) { theme in
                                 Button { store.customization.theme = theme.0 } label: {
                                     VStack(spacing: 4) {
-                                        Circle().fill(theme.2).frame(width: 36, height: 36)
+                                        Circle().fill(theme.2).frame(width: 38, height: 38)
                                             .overlay(Circle().strokeBorder(
                                                 store.customization.theme == theme.0
-                                                    ? Color.primary : Color.clear, lineWidth: 3))
+                                                    ? PastelB.ink : Color.white.opacity(0.8), lineWidth: 3))
+                                            .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 3)
                                         Text(theme.1).font(.caption2)
                                             .foregroundStyle(.secondary)
                                     }
@@ -125,6 +128,7 @@ struct SettingsView: View {
                     }.pickerStyle(.segmented)
                 }
 
+                .listRowBackground(PastelB.blue)
                 Section {
                     ForEach(mergedCardOrder, id: \.self) { key in
                         HStack {
@@ -156,13 +160,15 @@ struct SettingsView: View {
                     Text("点「编辑」后拖动排序，开关控制显示；全部保存在本机。")
                 }
 
+                .listRowBackground(PastelB.purple)
                 Section("外观与单位") {
                     HStack(spacing: 14) {
                         ForEach(AccentTheme.allCases) { theme in
                             Button { store.profile.accent = theme } label: {
-                                Circle().fill(theme.color).frame(width: 36, height: 36)
+                                Circle().fill(theme.color).frame(width: 38, height: 38)
                                     .overlay(Circle().strokeBorder(
-                                        store.profile.accent == theme ? Color.primary : Color.clear, lineWidth: 3))
+                                        store.profile.accent == theme ? PastelB.ink : Color.white.opacity(0.8), lineWidth: 3))
+                                    .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 3)
                             }.buttonStyle(.plain)
                             .accessibilityLabel(theme.rawValue)
                         }
@@ -174,6 +180,7 @@ struct SettingsView: View {
                     }.pickerStyle(.segmented)
                 }
 
+                .listRowBackground(PastelB.orange)
                 Section {
                     TextEditor(text: $store.customization.coachPersona)
                         .frame(minHeight: 110)
@@ -187,9 +194,10 @@ struct SettingsView: View {
                         }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(CoachPersonaTemplates.all, id: \.name) { tpl in
-                                ChipButton(title: tpl.name,
-                                           selected: store.customization.coachPersona == tpl.text) {
+                            ForEach(Array(CoachPersonaTemplates.all.enumerated()), id: \.element.name) { idx, tpl in
+                                PastelBChip(title: tpl.name,
+                                            selected: store.customization.coachPersona == tpl.text,
+                                            color: Color.white.opacity(0.70)) {
                                     store.customization.coachPersona = tpl.text
                                 }
                             }
@@ -206,6 +214,7 @@ struct SettingsView: View {
                     Text("点模板一键填入，可再改；保存后教练按这个人格说话。数据与动作执行规则由系统保证，不会被人格覆盖。")
                 }
 
+                .listRowBackground(PastelB.mint)
                 Section("AI 与数据") {
                     NavigationLink("AI 接口设置（自带 Key）") { AISettingsView() }
                     NavigationLink("食物库管理") { FoodLibraryView() }
@@ -219,21 +228,24 @@ struct SettingsView: View {
                     }
                 }
 
+                .listRowBackground(PastelB.blue)
                 Section("其他") {
                     HStack {
                         Text("版本")
                         Spacer()
-                        Text("1.1（\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "2")）")
+                        Text("1.2（\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "2")）")
                             .foregroundStyle(.secondary).monospacedDigit()
                     }
                     Button("重新填写引导档案") { store.profile.onboarded = false }
                     Text("本 App 为开源定制版，AI 思路借鉴 fud-ai（MIT，作者 Apoorv Darshan），详见仓库 THIRD_PARTY_NOTICES.md。所有数据只存本机与你的苹果健康，不上传开发者服务器。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+                .listRowBackground(PastelB.pink)
             }
             .scrollContentBackground(.hidden)
-            .tint(DS.Palette.limeDeep)
-            .appBackground(accent: store.profile.accent.color)
+            .environment(\.colorScheme, .light)
+            .tint(PastelB.ink)
+            .pastelBBackground()
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -272,6 +284,7 @@ struct AISettingsView: View {
                     .autocapitalization(.none).autocorrectionDisabled()
             }
 
+            .listRowBackground(PastelB.cream)
             Section("连接") {
                 Button(busy ? "处理中…" : "测试连接") {
                     Task { await run { try await ai.testConnection() } }
@@ -300,6 +313,7 @@ struct AISettingsView: View {
                 }
             }
 
+            .listRowBackground(PastelB.pink)
             Section("预设：硅基流动 SiliconFlow（免费额度）") {
                 Button("一键填入硅基流动接口") {
                     ai.baseURL = "https://api.siliconflow.cn/v1"
@@ -312,6 +326,7 @@ struct AISettingsView: View {
                      destination: URL(string: "https://cloud.siliconflow.cn")!)
             }
 
+            .listRowBackground(PastelB.blue)
             Section("预设：阿里云百炼（免费额度）") {
                 Button("一键填入阿里云百炼接口") {
                     ai.baseURL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
@@ -324,6 +339,7 @@ struct AISettingsView: View {
                      destination: URL(string: "https://bailian.console.aliyun.com")!)
             }
 
+            .listRowBackground(PastelB.purple)
             Section("预设：DeepSeek 官方") {
                 Button("一键填入 DeepSeek 官方接口") {
                     ai.baseURL = "https://api.deepseek.com/v1"
@@ -336,6 +352,7 @@ struct AISettingsView: View {
                      destination: URL(string: "https://platform.deepseek.com")!)
             }
 
+            .listRowBackground(PastelB.orange)
             Section("预设：智谱 GLM 免费视觉（免费）") {
                 Button("一键填入智谱 GLM 免费视觉接口") {
                     ai.baseURL = "https://open.bigmodel.cn/api/paas/v4"
@@ -353,6 +370,7 @@ struct AISettingsView: View {
                      destination: URL(string: "https://open.bigmodel.cn")!)
             }
 
+            .listRowBackground(PastelB.mint)
             Section("预设：WorkBuddy 反代（局域网）") {
                 Button("一键填入 WorkBuddy 反代地址模板") {
                     ai.baseURL = "http://电脑局域网IP:7863/v1"
@@ -366,13 +384,19 @@ struct AISettingsView: View {
                     .font(.subheadline).foregroundStyle(.orange)
             }
 
+            .listRowBackground(PastelB.cream)
             Section("说明与风险提示") {
                 Text("• 自带 Key（BYOK）：填你自己的官方 API 地址与 Key，费用与额度走你自己的账号；Key 只存本机钥匙串。")
                 Text("• 局域网本地接口：电脑上跑的 OpenAI 兼容服务（如 LM Studio、Ollama 网关、自建服务）可用局域网地址，如 http://192.168.x.x:7863/v1。手机需与电脑同一 Wi-Fi，首次连接会弹「本地网络」授权，请允许；电脑防火墙也要放行端口。拍照估算需要视觉（多模态）模型。")
                 Text("• 第三方反代/中转接口：本 App 不内置、不推荐任何反代或账号共享服务。如你自行填入第三方中转地址，可能违反上游服务商规则，存在封号、额度失效、数据经第三方等风险，是否使用由你自行决定并承担后果。")
                 Text("• 不配置接口也能用：文字估算与每日建议自动改用本地规则，完全离线。")
             }.font(.subheadline)
+            .listRowBackground(PastelB.pink)
         }
+        .scrollContentBackground(.hidden)
+        .environment(\.colorScheme, .light)
+        .tint(PastelB.ink)
+        .pastelBBackground()
         .navigationTitle("AI 接口设置")
     }
 
@@ -393,25 +417,39 @@ struct FoodLibraryView: View {
 
     var body: some View {
         List {
-            ForEach(store.foods) { food in
+            ForEach(Array(store.foods.enumerated()), id: \.element.id) { idx, food in
                 Button { editing = food } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(food.name).foregroundStyle(.primary)
+                            Text(food.name)
+                                .font(.body.weight(.bold)).foregroundStyle(PastelB.ink)
                             Text("蛋白 \(food.proteinPer100g, specifier: "%.1f")g · 碳水 \(food.carbsPer100g, specifier: "%.1f")g · 脂肪 \(food.fatPer100g, specifier: "%.1f")g /100g")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(PastelB.ink.opacity(0.55))
                         }
                         Spacer()
-                        Text("\(Int(food.kcalPer100g)) 千卡/100g").foregroundStyle(.secondary)
+                        Text("\(Int(food.kcalPer100g)) 千卡/100g")
+                            .font(.caption.weight(.bold)).foregroundStyle(PastelB.ink)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(Capsule().fill(Color.white.opacity(0.65)))
                     }
                 }
+                .listRowBackground(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(PastelB.color(idx)).padding(.vertical, 3).padding(.horizontal, 4))
+                .listRowSeparator(.hidden)
             }
             .onDelete { offsets in store.foods.remove(atOffsets: offsets) }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.colorScheme, .light)
+        .pastelBBackground()
         .navigationTitle("食物库")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { showAdd = true } label: { Image(systemName: "plus") }
+                Button { showAdd = true } label: {
+                    PastelBCircleIcon(systemName: "plus", fill: PastelB.ink,
+                                      iconColor: Color.white, size: 34)
+                }
             }
         }
         .sheet(item: $editing) { food in
@@ -444,6 +482,10 @@ struct FoodEditor: View {
                 numberRow("碳水（g/100g）", $food.carbsPer100g)
                 numberRow("脂肪（g/100g）", $food.fatPer100g)
             }
+            .scrollContentBackground(.hidden)
+            .environment(\.colorScheme, .light)
+            .tint(PastelB.ink)
+            .pastelBBackground()
             .navigationTitle(food.name.isEmpty ? "添加食物" : "编辑食物")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }

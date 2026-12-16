@@ -34,41 +34,49 @@ struct TrainingView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    PageHeader(eyebrow: store.plan.indices.contains(store.todayPlanIndex)
+                    PastelBHeader(eyebrow: store.plan.indices.contains(store.todayPlanIndex)
                                    ? "今天 · \(store.plan[store.todayPlanIndex].weekday) \(store.plan[store.todayPlanIndex].title)" : "Training",
                                title: "训练",
                                subtitle: "点动作名看演示与要领，勾选按日期记录。",
-                               accent: store.profile.accent.color).appearIn(0)
+                               eyebrowColor: PastelB.blue).appearIn(0)
 
-                    // GYM Paper Day Strip：一周日期条
-                    WeekStrip(days: weekDays, selected: $selectedDay).appearIn(1)
+                    // 一周日期条：套粉彩卡（WeekStrip 本体保留）
+                    WeekStrip(days: weekDays, selected: $selectedDay)
+                        .pastelBCard(PastelB.cream, padding: 14).appearIn(1)
 
                     if store.plan.indices.contains(selectedDay) {
                         let day = store.plan[selectedDay]
                         let totalSets = day.exercises.reduce(0) { $0 + $1.sets }
                         let doneCount = day.exercises.filter { store.isDone($0) }.count
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("\(day.weekday)").font(.subheadline).foregroundStyle(.secondary)
-                            Text(day.title).font(DS.TypeScale.cardTitle).kerning(-0.5)
+                            Text("\(day.weekday)").font(.subheadline.weight(.semibold))
+                                .foregroundStyle(PastelB.ink.opacity(0.55))
+                            Text(day.title)
+                                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                                .kerning(-0.5).foregroundStyle(PastelB.ink)
                         }.appearIn(1)
                         HStack(spacing: 12) {
-                            StatTile(value: "\(totalSets)", label: "总组数")
-                                .glassCard(cornerRadius: DS.Radius.tile, padding: 16)
-                            StatTile(value: "\(day.exercises.count)", label: "动作")
-                                .glassCard(cornerRadius: DS.Radius.tile, padding: 16)
-                            StatTile(value: "\(doneCount)/\(day.exercises.count)", label: "已完成")
-                                .glassCard(cornerRadius: DS.Radius.tile, padding: 16)
+                            PastelBStatTile(value: "\(totalSets)", label: "总组数")
+                                .pastelBCard(PastelB.blue, padding: 16)
+                            PastelBStatTile(value: "\(day.exercises.count)", label: "动作")
+                                .pastelBCard(PastelB.pink, padding: 16)
+                            PastelBStatTile(value: "\(doneCount)/\(day.exercises.count)", label: "已完成")
+                                .pastelBCard(PastelB.mint, padding: 16)
                         }.appearIn(2)
 
                         if day.exercises.isEmpty {
                             Text("休息日，好好恢复；也可以从动作库加一个有氧。")
-                                .foregroundStyle(.secondary).glassCard()
+                                .font(.subheadline.weight(.medium))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .pastelBCard(PastelB.purple)
                         }
-                        // GYM Paper 式动作卡：序号 + 斜体名 + 组次行 + 方框勾选
+                        // 粉彩动作卡：序号圆徽 + 粗黑名 + 组次行 + 圆形勾选
                         ForEach(Array(day.exercises.enumerated()), id: \.element.id) { idx, ex in
-                            HStack(spacing: 14) {
-                                Text("#\(idx + 1)").font(.subheadline)
-                                    .foregroundStyle(.secondary).monospacedDigit()
+                            HStack(spacing: 12) {
+                                Text("\(idx + 1)").font(.subheadline.weight(.heavy))
+                                    .foregroundStyle(PastelB.ink).monospacedDigit()
+                                    .frame(width: 34, height: 34)
+                                    .background(Circle().fill(Color.white.opacity(0.65)))
                                 VStack(alignment: .leading, spacing: 3) {
                                     Button {
                                         detailExercise = ExerciseLibrary.byId(ex.libraryId)
@@ -76,40 +84,43 @@ struct TrainingView: View {
                                     } label: {
                                         HStack(spacing: 5) {
                                             Text(ex.name)
-                                                .font(.system(size: 19, weight: .bold).italic())
+                                                .font(.system(size: 19, weight: .heavy, design: .rounded))
                                                 .strikethrough(store.isDone(ex))
-                                                .foregroundStyle(.primary)
-                                            Image(systemName: "play.circle")
-                                                .font(.caption).foregroundStyle(.secondary)
+                                                .foregroundStyle(PastelB.ink)
+                                            Image(systemName: "play.circle.fill")
+                                                .font(.caption)
+                                                .foregroundStyle(PastelB.ink.opacity(0.45))
                                         }
                                     }.buttonStyle(.plain)
                                     Text("\(ex.sets) 组 × \(ex.reps) 次\(ex.weightKg > 0 ? " · \(store.profile.displayWeight(ex.weightKg))" : "")")
-                                        .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(PastelB.ink.opacity(0.60)).monospacedDigit()
                                 }
                                 Spacer()
                                 Button { editing = ex } label: {
-                                    Image(systemName: "pencil").foregroundStyle(.secondary)
-                                }
+                                    PastelBCircleIcon(systemName: "pencil")
+                                }.buttonStyle(.plain)
                                 Button(role: .destructive) {
                                     store.deleteExercise(dayId: day.id, exerciseId: ex.id)
-                                } label: { Image(systemName: "trash").foregroundStyle(.secondary) }
+                                } label: { PastelBCircleIcon(systemName: "trash") }
+                                .buttonStyle(.plain)
                                 Button { store.toggleDone(ex) } label: {
-                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                        .fill(store.isDone(ex) ? DS.Palette.lime : Color.clear)
-                                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                            .strokeBorder(store.isDone(ex) ? DS.Palette.lime
-                                                          : Color.primary.opacity(0.18), lineWidth: 1.5))
+                                    Circle()
+                                        .fill(store.isDone(ex) ? PastelB.ink : Color.white.opacity(0.55))
+                                        .overlay(Circle().strokeBorder(
+                                            store.isDone(ex) ? PastelB.ink
+                                                : PastelB.ink.opacity(0.20), lineWidth: 1.5))
                                         .overlay {
                                             if store.isDone(ex) {
                                                 Image(systemName: "checkmark")
-                                                    .font(.subheadline.bold())
-                                                    .foregroundStyle(DS.Palette.ink)
+                                                    .font(.subheadline.weight(.heavy))
+                                                    .foregroundStyle(Color.white)
                                             }
                                         }
-                                        .frame(width: 34, height: 34)
+                                        .frame(width: 38, height: 38)
                                 }.buttonStyle(.plain)
                             }
-                            .glassCard(cornerRadius: DS.Radius.tile, padding: 18)
+                            .pastelBCard(PastelB.color(idx), padding: 16)
                         }
                         if !day.exercises.isEmpty {
                             Button { showTimer = true } label: {
@@ -117,33 +128,35 @@ struct TrainingView: View {
                                     Image(systemName: "timer")
                                     Text("开始训练计时")
                                 }.frame(maxWidth: .infinity)
-                            }.buttonStyle(PrimaryButtonStyle())
+                            }.buttonStyle(PastelBPrimaryButtonStyle())
                         }
                         HStack(spacing: 12) {
                             Button { showLibrary = true } label: {
                                 Label("动作库添加", systemImage: "books.vertical.fill")
-                                    .frame(maxWidth: .infinity)
-                            }.buttonStyle(PrimaryButtonStyle())
+                            }.buttonStyle(PastelBPrimaryButtonStyle())
                             Button { showAdd = true } label: {
                                 Text("自定义")
-                            }.buttonStyle(SecondaryButtonStyle())
+                            }.buttonStyle(PastelBSecondaryButtonStyle())
                         }
                         Text("重量在编辑里填，下次自动带出。")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(PastelB.ink.opacity(0.55))
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionTitle(title: "训练分化")
+                        Text("训练分化")
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                            .foregroundStyle(PastelB.ink)
                         Picker("分化", selection: Binding(
                             get: { store.profile.split },
                             set: { if $0 != store.profile.split { confirmSplit = $0 } })) {
                             ForEach(TrainingSplit.allCases) { Text($0.rawValue).tag($0) }
                         }.pickerStyle(.segmented)
-                        Text(store.profile.split.summary).font(.footnote).foregroundStyle(.secondary)
-                    }.glassCard().appearIn(3)
+                        Text(store.profile.split.summary).font(.footnote)
+                            .foregroundStyle(PastelB.ink.opacity(0.60))
+                    }.pastelBCard(PastelB.purple).appearIn(3)
                 }.padding(.horizontal, 20).padding(.bottom, 24)
             }
-            .appBackground(accent: store.profile.accent.color)
+            .pastelBBackground()
             .navigationTitle("训练")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { selectedDay = store.todayPlanIndex }
@@ -216,6 +229,9 @@ struct ExerciseEditor: View {
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 80)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .pastelBBackground()
+            .tint(PastelB.ink)
             .navigationTitle(exercise.name.isEmpty ? "添加动作" : "编辑动作")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }

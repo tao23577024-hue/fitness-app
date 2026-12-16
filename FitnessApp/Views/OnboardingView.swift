@@ -24,10 +24,14 @@ struct OnboardingView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    CoachAvatarView(size: 72).appearIn(0)
-                    PageHeader(eyebrow: "Welcome", title: "先认识一下你",
+                    CoachAvatarView(size: 72)
+                        .padding(14)
+                        .background(Circle().fill(PastelB.pink)
+                            .shadow(color: Color.black.opacity(0.08), radius: 16, x: 0, y: 6))
+                        .appearIn(0)
+                    PastelBHeader(eyebrow: "Welcome", title: "先认识一下你",
                                subtitle: "填完自动算出每日热量与蛋白质目标，之后随时能在设置里改。还有一位 AI 教练陪你练。",
-                               accent: draft.accent.color).appearIn(1)
+                               eyebrowColor: PastelB.blue).appearIn(1)
 
                     VStack(alignment: .leading, spacing: 14) {
                         Picker("性别", selection: $draft.gender) {
@@ -39,8 +43,11 @@ struct OnboardingView: View {
                             Text("身高")
                             Spacer()
                             TextField("cm", value: $draft.heightCm, format: .number)
-                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 80)
-                            Text("cm").foregroundStyle(.secondary)
+                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                                .padding(.horizontal, 12).padding(.vertical, 8).frame(width: 92)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color.white.opacity(0.80)))
+                            Text("cm").foregroundStyle(PastelB.ink.opacity(0.60))
                         }
                         HStack {
                             Text("体重单位")
@@ -56,14 +63,20 @@ struct OnboardingView: View {
                         HStack {
                             Text("当前体重"); Spacer()
                             TextField("体重", value: $weightInput, format: .number)
-                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 80)
-                            Text(draft.weightUnitName).foregroundStyle(.secondary)
+                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                                .padding(.horizontal, 12).padding(.vertical, 8).frame(width: 92)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color.white.opacity(0.80)))
+                            Text(draft.weightUnitName).foregroundStyle(PastelB.ink.opacity(0.60))
                         }
                         HStack {
                             Text("目标体重"); Spacer()
                             TextField("目标", value: $targetInput, format: .number)
-                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 80)
-                            Text(draft.weightUnitName).foregroundStyle(.secondary)
+                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                                .padding(.horizontal, 12).padding(.vertical, 8).frame(width: 92)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color.white.opacity(0.80)))
+                            Text(draft.weightUnitName).foregroundStyle(PastelB.ink.opacity(0.60))
                         }
                         Picker("目标类型", selection: $draft.goal) {
                             ForEach(GoalType.allCases) { Text($0.rawValue).tag($0) }
@@ -74,28 +87,22 @@ struct OnboardingView: View {
                         Picker("训练分化", selection: $draft.split) {
                             ForEach(TrainingSplit.allCases) { Text($0.rawValue).tag($0) }
                         }
-                        Text(draft.split.summary).font(.footnote).foregroundStyle(.secondary)
-                    }.glassCard().appearIn(2)
+                        Text(draft.split.summary).font(.footnote)
+                            .foregroundStyle(PastelB.ink.opacity(0.60))
+                    }.pastelBCard(PastelB.cream).appearIn(2)
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("为你算出的每日目标").font(.headline)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("为你算出的每日目标")
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
                         Text("基础代谢约 \(Int(preview.bmr.rounded())) 千卡 · 每日消耗约 \(Int(preview.tdee.rounded())) 千卡")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text("\(preview.calorieTarget)").font(.title.bold())
-                                Text("千卡 / 天").font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            VStack(alignment: .leading) {
-                                Text("\(preview.proteinTargetG)g").font(.title.bold())
-                                Text("蛋白质 / 天").font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            VStack(alignment: .leading) {
-                                Text("\(preview.carbsTargetG)g").font(.title.bold())
-                                Text("碳水 / 天").font(.caption).foregroundStyle(.secondary)
-                            }
+                            .font(.subheadline).foregroundStyle(PastelB.ink.opacity(0.60))
+                        HStack(spacing: 10) {
+                            PastelBStatTile(value: "\(preview.calorieTarget)", label: "千卡 / 天")
+                                .pastelBCard(Color.white.opacity(0.65), padding: 14, radius: 22)
+                            PastelBStatTile(value: "\(preview.proteinTargetG)g", label: "蛋白质 / 天")
+                                .pastelBCard(Color.white.opacity(0.65), padding: 14, radius: 22)
+                            PastelBStatTile(value: "\(preview.carbsTargetG)g", label: "碳水 / 天")
+                                .pastelBCard(Color.white.opacity(0.65), padding: 14, radius: 22)
                         }
                         Toggle("手动指定热量", isOn: $useCustomKcal)
                         if useCustomKcal {
@@ -106,8 +113,8 @@ struct OnboardingView: View {
                             Stepper("蛋白质：\(customProtein)g", value: $customProtein, in: 30...400, step: 5)
                         }
                         Text("公式：Mifflin-St Jeor。减脂 = 消耗−500（不低于1200），增肌 = 消耗+300，维持 = 消耗；蛋白质减脂按目标体重2.0g/kg、增肌2.0g/kg、维持1.6g/kg。仅供参考，不构成医疗建议。")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }.glassCard()
+                            .font(.footnote).foregroundStyle(PastelB.ink.opacity(0.60))
+                    }.pastelBCard(PastelB.pink)
 
                     Button {
                         var p = preview
@@ -116,12 +123,12 @@ struct OnboardingView: View {
                         store.plan = DefaultPlans.plan(for: p.split)
                         store.addWeight(kg: p.startKg, bodyFat: nil)
                     } label: {
-                        Text("开始使用").font(.headline)
-                            .frame(maxWidth: .infinity).padding(.vertical, 6)
-                    }.buttonStyle(PrimaryButtonStyle(accent: draft.accent.color)).appearIn(4)
+                        Text("开始使用")
+                    }.buttonStyle(PastelBPrimaryButtonStyle()).appearIn(4)
                 }.padding(.horizontal, 20).padding(.bottom, 24)
             }
-            .appBackground(accent: draft.accent.color)
+            .pastelBBackground()
+            .tint(PastelB.ink)
             .navigationTitle("欢迎")
             .navigationBarTitleDisplayMode(.inline)
         }

@@ -25,20 +25,22 @@ struct ExerciseLibraryView: View {
         NavigationStack {
             VStack(spacing: 12) {
                 if onPick == nil {
-                    PageHeader(eyebrow: "Library", title: "动作库",
+                    PastelBHeader(eyebrow: "Library", title: "动作库",
                                subtitle: "165 个动作，个个有演示。点开看动画、要领和常见错误。",
-                               accent: store.profile.accent.color)
+                               eyebrowColor: PastelB.purple)
                         .padding(.horizontal, 20).appearIn(0)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(ExerciseLibrary.bodyParts, id: \.self) { part in
-                            ChipButton(title: part, selected: bodyPart == part) { bodyPart = part }
+                        ForEach(Array(ExerciseLibrary.bodyParts.enumerated()), id: \.element) { idx, part in
+                            PastelBChip(title: part, selected: bodyPart == part,
+                                        color: PastelB.color(idx)) { bodyPart = part }
                         }
                     }.padding(.horizontal)
                 }
                 HStack {
-                    Text("\(filtered.count) 个动作").font(.footnote).foregroundStyle(.secondary)
+                    Text("\(filtered.count) 个动作").font(.footnote.weight(.semibold))
+                        .foregroundStyle(PastelB.ink.opacity(0.55))
                     Spacer()
                     Menu {
                         ForEach(ExerciseLibrary.equipments, id: \.self) { eq in
@@ -46,11 +48,15 @@ struct ExerciseLibraryView: View {
                         }
                     } label: {
                         Label(equipment, systemImage: "line.3.horizontal.decrease.circle")
-                            .font(.subheadline)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(PastelB.ink)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(Capsule().fill(PastelB.cream))
+                            .shadow(color: Color.black.opacity(0.07), radius: 8, x: 0, y: 3)
                     }
                 }.padding(.horizontal)
 
-                List(filtered) { ex in
+                List(Array(filtered.enumerated()), id: \.element.id) { idx, ex in
                     NavigationLink {
                         ExerciseDetailView(exercise: ex, onPick: onPick.map { pick in
                             { picked in pick(picked); dismiss() }
@@ -59,12 +65,15 @@ struct ExerciseLibraryView: View {
                         HStack(spacing: 12) {
                             ExerciseThumb(exercise: ex)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(ex.nameZh).font(.system(size: 18, weight: .bold).italic())
-                                Text(ex.nameEn).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Text(ex.nameZh)
+                                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                                    .foregroundStyle(PastelB.ink)
+                                Text(ex.nameEn).font(.caption)
+                                    .foregroundStyle(PastelB.ink.opacity(0.55)).lineLimit(1)
                                 HStack(spacing: 6) {
-                                    TagChip(text: ex.bodyPart, color: store.profile.accent.color)
-                                    TagChip(text: ex.equipment, color: Color.secondary)
-                                    TagChip(text: ex.level, color: Color.orange)
+                                    TagChip(text: ex.bodyPart, color: Color.white.opacity(0.70))
+                                    TagChip(text: ex.equipment, color: Color.white.opacity(0.45))
+                                    TagChip(text: ex.level, color: Color.white.opacity(0.45))
                                 }
                             }
                             Spacer()
@@ -72,14 +81,15 @@ struct ExerciseLibraryView: View {
                                 Button {
                                     onPick(ex); dismiss()
                                 } label: {
-                                    Image(systemName: "plus.circle.fill").font(.title2)
-                                        .foregroundStyle(DS.Palette.limeDeep)
+                                    PastelBCircleIcon(systemName: "plus", fill: PastelB.ink,
+                                                      iconColor: Color.white, size: 38)
                                 }.buttonStyle(.plain)
                             }
                         }
                         .padding(.horizontal, 16).padding(.vertical, 12)
-                        .background(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .fill(DS.Palette.card))
+                        .background(RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .fill(PastelB.color(idx))
+                            .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 5))
                     }
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -88,7 +98,8 @@ struct ExerciseLibraryView: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
             }
-            .appBackground(accent: store.profile.accent.color)
+            .pastelBBackground()
+            .tint(PastelB.ink)
             .navigationTitle(onPick == nil ? "动作库" : "选择动作")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "搜动作 / 肌群，如 卧推、背阔")
@@ -107,10 +118,10 @@ struct TagChip: View {
     var text: String
     var color: Color
     var body: some View {
-        Text(text).font(.caption2.bold())
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(DS.Palette.fill, in: Capsule())
-            .foregroundStyle(.secondary)
+        Text(text).font(.caption2.weight(.bold))
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(color, in: Capsule())
+            .foregroundStyle(PastelB.ink)
     }
 }
 
@@ -123,14 +134,14 @@ struct ExerciseThumb: View {
                 image.resizable().scaledToFill()
             default:
                 ZStack {
-                    Color.secondary.opacity(0.15)
+                    Color.white.opacity(0.55)
                     Image(systemName: "figure.strengthtraining.traditional")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(PastelB.ink.opacity(0.55))
                 }
             }
         }
         .frame(width: 64, height: 64)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
@@ -148,55 +159,59 @@ struct ExerciseDetailView: View {
                 ExerciseDemoView(exercise: exercise)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(exercise.nameZh).font(.title2.bold())
-                    Text(exercise.nameEn).font(.subheadline).foregroundStyle(.secondary)
+                    Text(exercise.nameZh)
+                        .font(.system(size: 30, weight: .heavy, design: .rounded))
+                        .kerning(-0.5).foregroundStyle(PastelB.ink)
+                    Text(exercise.nameEn).font(.subheadline)
+                        .foregroundStyle(PastelB.ink.opacity(0.55))
                     HStack(spacing: 6) {
-                        TagChip(text: exercise.bodyPart, color: store.profile.accent.color)
-                        TagChip(text: exercise.equipment, color: Color.secondary)
-                        TagChip(text: exercise.level, color: Color.orange)
+                        TagChip(text: exercise.bodyPart, color: PastelB.pink)
+                        TagChip(text: exercise.equipment, color: PastelB.cream)
+                        TagChip(text: exercise.level, color: PastelB.orange)
                     }
                     Text("主要肌群：\(exercise.primaryMuscles.joined(separator: "、"))")
                         .font(.subheadline)
                     if !exercise.secondaryMuscles.isEmpty {
                         Text("辅助肌群：\(exercise.secondaryMuscles.joined(separator: "、"))")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(PastelB.ink.opacity(0.60))
                     }
-                }.glassCard()
+                }.frame(maxWidth: .infinity, alignment: .leading).pastelBCard(PastelB.blue)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("动作要领").font(.headline)
+                    Text("动作要领")
+                        .font(.system(size: 20, weight: .heavy, design: .rounded))
                     ForEach(Array(exercise.instructions.enumerated()), id: \.offset) { idx, step in
                         HStack(alignment: .top, spacing: 10) {
                             Text("\(idx + 1)")
-                                .font(.caption.bold()).foregroundStyle(.white)
-                                .frame(width: 22, height: 22)
-                                .background(store.profile.accent.color, in: Circle())
+                                .font(.caption.weight(.heavy)).foregroundStyle(Color.white)
+                                .frame(width: 24, height: 24)
+                                .background(PastelB.ink, in: Circle())
                             Text(step).font(.subheadline)
                             Spacer()
                         }
                     }
-                }.glassCard()
+                }.frame(maxWidth: .infinity, alignment: .leading).pastelBCard(PastelB.cream)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("常见错误").font(.headline)
+                    Text("常见错误")
+                        .font(.system(size: 20, weight: .heavy, design: .rounded))
                     ForEach(exercise.tips, id: \.self) { tip in
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange).font(.caption)
+                                .foregroundStyle(PastelB.ink.opacity(0.70)).font(.caption)
                             Text(tip).font(.subheadline)
                             Spacer()
                         }
                     }
-                }.glassCard()
+                }.frame(maxWidth: .infinity, alignment: .leading).pastelBCard(PastelB.orange)
 
                 if let onPick {
                     Button {
                         onPick(exercise)
                     } label: {
                         Label("选这个动作", systemImage: "checkmark.circle.fill")
-                            .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(PastelBPrimaryButtonStyle())
                 } else {
                     Button {
                         let day = store.plan[store.todayPlanIndex]
@@ -207,23 +222,26 @@ struct ExerciseDetailView: View {
                     } label: {
                         Label(added ? "已加入今日训练" : "加入今日训练",
                               systemImage: added ? "checkmark.circle.fill" : "plus.circle.fill")
-                            .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(PastelBPrimaryButtonStyle())
                     .disabled(added)
                 }
 
                 if let url = URL(string: "https://search.bilibili.com/all?keyword=\(exercise.nameZh.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")%20动作演示") {
                     Link(destination: url) {
                         Label("在哔哩哔哩看真人演示视频", systemImage: "play.rectangle.fill")
-                            .font(.subheadline)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(PastelB.ink)
+                            .padding(.horizontal, 16).padding(.vertical, 10)
+                            .background(Capsule().fill(Color.white.opacity(0.85)))
+                            .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
                     }
                 }
                 Text("演示图来自开源动作数据集 free-exercise-db（数据为公有领域），两帧循环模拟动作过程。")
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.caption2).foregroundStyle(PastelB.ink.opacity(0.50))
             }.padding()
         }
-        .appBackground(accent: store.profile.accent.color)
+        .pastelBBackground()
         .navigationTitle(exercise.nameZh)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -246,15 +264,15 @@ struct ExerciseDemoView: View {
                             image.resizable().scaledToFill()
                         case .failure:
                             ZStack {
-                                Color.secondary.opacity(0.15)
+                                Color.white.opacity(0.55)
                                 VStack(spacing: 6) {
                                     Image(systemName: "photo.slash").font(.title2)
                                     Text("演示图加载失败，检查网络").font(.caption)
-                                }.foregroundStyle(.secondary)
+                                }.foregroundStyle(PastelB.ink.opacity(0.55))
                             }
                         default:
                             ZStack {
-                                Color.secondary.opacity(0.12)
+                                Color.white.opacity(0.45)
                                 ProgressView()
                             }
                         }
@@ -265,6 +283,7 @@ struct ExerciseDemoView: View {
             .frame(maxWidth: .infinity)
             .aspectRatio(4 / 3, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 5)
             .onReceive(timer) { _ in
                 guard playing, exercise.imageURLs.count > 1 else { return }
                 withAnimation(.easeInOut(duration: 0.45)) {
@@ -278,20 +297,24 @@ struct ExerciseDemoView: View {
                 } label: {
                     Label(playing ? "暂停" : "播放",
                           systemImage: playing ? "pause.fill" : "play.fill")
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 16).padding(.vertical, 9)
+                        .background(Capsule().fill(PastelB.ink))
                 }
                 HStack(spacing: 6) {
                     ForEach(0..<max(1, exercise.imageURLs.count), id: \.self) { idx in
                         Circle()
-                            .fill(frame == idx ? Color.primary : Color.secondary.opacity(0.4))
+                            .fill(frame == idx ? PastelB.ink : PastelB.ink.opacity(0.25))
                             .frame(width: 8, height: 8)
                             .onTapGesture { playing = false; frame = idx }
                     }
                 }
                 Text(frame == 0 ? "起始姿势" : "发力姿势")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(PastelB.ink.opacity(0.55))
                 Spacer()
             }
-        }.glassCard()
+        }.pastelBCard(PastelB.purple)
     }
 }

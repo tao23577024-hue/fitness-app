@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import AudioToolbox
 import UserNotifications
+import HealthKit
 
 /// 训练计时器：安排（载入某天计划、可调组数/时长/次数模式/休息/轮数）
 /// → 计时（阶段队列、墙钟 endDate、震动+音效+本地通知）→ 完成结算（自动勾选今日计划）。
@@ -11,6 +12,7 @@ struct WorkoutTimerView: View {
     var dayIndex: Int
 
     @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var health: HealthKitManager
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
@@ -88,6 +90,8 @@ struct WorkoutTimerView: View {
     @State private var checkedNames: [String] = []
     @State private var didApplyChecks = false
     @State private var wasTodayAtFinish = false
+    @State private var didSyncHealth = false
+    @State private var healthSyncNote = ""
 
     private let tickTimer = Timer.publish(every: 0.2, on: .main, in: .common).autoconnect()
     private let notificationId = "workout-timer-phase"
@@ -172,6 +176,7 @@ struct WorkoutTimerView: View {
                 Button("结束并看结算") { finishWorkout(completedAll: false) }
                 Button("结束并直接关闭", role: .destructive) {
                     applyDoneChecks()
+                    endWorkoutModeAndSyncHealth(end: Date())
                     cancelNotification()
                     dismiss()
                 }
@@ -181,6 +186,13 @@ struct WorkoutTimerView: View {
             .onAppear {
                 if !loaded { loaded = true; reloadFromPlan() }
                 now = Date()
+                // 视图重现时若训练还在进行，恢复运动模式（与 onDisappear 配对）
+                if stage == .running { store.workoutModeOn = true }
+            }
+            .onDisappear {
+                // 兜底：无论以何种方式关闭，计时器的运动模式都不能悬着开
+                // （手动运动模式 manualSportMode 独立，不受影响）
+                store.workoutModeOn = false
             }
             .onReceive(tickTimer) { date in
                 now = date
@@ -638,6 +650,15 @@ struct WorkoutTimerView: View {
                 .glassCard()
                 .appearIn(2)
 
+                if !healthSyncNote.isEmpty {
+                    HStack(spacing: 8) {
+                        Image(systemName: "heart.fill").foregroundStyle(DS.Semantic.bad)
+                        Text(healthSyncNote).font(.subheadline).foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    .glassCard(cornerRadius: DS.Radius.tile, padding: 16)
+                }
+
                 Button { cancelNotification(); dismiss() } label: {
                     Label("完成", systemImage: "checkmark")
                         .frame(maxWidth: .infinity)
@@ -752,7 +773,10 @@ struct WorkoutTimerView: View {
         pauseStartedAt = nil
         totalPaused = 0
         finishedAt = nil
+        didSyncHealth = false
+        healthSyncNote = ""
         startedAt = Date()
+        store.workoutModeOn = true
         now = Date()
         stage = .running
         startPhase(base: Date(), feedback: true)
@@ -855,6 +879,7 @@ struct WorkoutTimerView: View {
         stage = .finished
         cancelNotification()
         applyDoneChecks()
+        endWorkoutModeAndSyncHealth(end: finishedAt ?? Date())
         let generator = UINotificationFeedbackGenerator()
         generator.prepare()
         generator.notificationOccurred(.success)
@@ -891,7 +916,57 @@ struct WorkoutTimerView: View {
         checkedNames = names
     }
 
+    /// 结束运动模式并把本次训练写入苹果健康（健身 app 可见、计入活动圆环）。
+    /// 热量为粗算：MET≈5（力量训练含组间休息的常用取值）× 体重(kg) × 有效时长(小时，
+    /// 已扣暂停)；没有心率数据时只能估到这个程度，结算页会注明「估算」。
+    /// 时长不足 1 分钟视为误触，不写入，避免健康里堆垃圾记录。
+    private func endWorkoutModeAndSyncHealth(end: Date) {
+        store.workoutModeOn = false
+        guard !didSyncHealth, let start = startedAt else { return }
+        didSyncHealth = true
+        let activeSec = elapsedSec
+        guard activeSec >= 60 else {
+            healthSyncNote = "本次不足 1 分钟，未写入苹果健康。"
+            return
+        }
+        guard health.authorized else {
+            healthSyncNote = "未授权苹果健康，本次训练未同步；去今日页「苹果健康」授权后，下次练完会自动写入。"
+            return
+        }
+        let kcal = 5.0 * max(30, store.latestWeightKg) * Double(activeSec) / 3600
+        let activityType = inferredActivityType
+        Task {
+            do {
+                try await health.writeWorkout(start: start, end: end,
+                                              activityType: activityType,
+                                              energyKcal: kcal)
+                await MainActor.run {
+                    healthSyncNote = "已同步到苹果健康：\(HealthKitManager.activityName(activityType)) \(durationText(activeSec))，估算约 \(Int(kcal.rounded())) 千卡。"
+                }
+            } catch {
+                await MainActor.run {
+                    healthSyncNote = "同步苹果健康失败：\(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    /// 按动作名粗分锻炼类型，默认力量训练（本计时器的主要场景）
+    private var inferredActivityType: HKWorkoutActivityType {
+        let names = items.map(\.name).joined()
+        if names.contains("跑") { return .running }
+        if names.contains("骑行") || names.contains("单车") { return .cycling }
+        if names.contains("游泳") { return .swimming }
+        if names.contains("瑜伽") { return .yoga }
+        if names.contains("跳绳") { return .jumpRope }
+        if names.contains("椭圆") { return .elliptical }
+        if names.contains("划船") { return .rowing }
+        if names.contains("走") || names.contains("散步") { return .walking }
+        return .traditionalStrengthTraining
+    }
+
     private func resetToSetup() {
+        store.workoutModeOn = false
         cancelNotification()
         queue = []
         currentIndex = 0

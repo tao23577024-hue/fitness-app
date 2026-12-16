@@ -1,4 +1,4 @@
-# 燃脂健身（FitnessApp）v1.1
+# 燃脂健身（FitnessApp）v2.0（ui-pastel-v2 分支，粉彩多巴胺 UI）
 
 面向大众、可定制的 iOS 运动健康 App：AI 教练智能体 + 饮食记录 + AI 估算（自带 Key）+ 训练计划 + 动作库 + 体重趋势 + 苹果健康同步。
 GYM Paper 式视觉语言（青柠页眉洗色、墨色大卡、不透明纸白卡、斜体粗标题与重斜体数字、青柠胶囊主按钮、一周日期条）+ Loopr 式今日数据瓷砖（热量/蛋白/步数/睡眠/恢复/体重，状态点+小趋势，点开详情）+ 悬浮 Tab 栏；部署目标 iOS 17+。
@@ -36,6 +36,63 @@ GYM Paper 式视觉语言（青柠页眉洗色、墨色大卡、不透明纸白�
   食物库增删改、AI 接口设置、苹果健康授权、重新引导。
 - **苹果健康（HealthKit）**：读取步数/活动消耗/静息心率/睡眠/体重；
   把饮食（热量/蛋白质/碳水/脂肪）与体重写回，样本带 UUID 标记防重复。
+- **Apple Watch（watchOS 10+）**：今日剩余热量环、蛋白进度、小人阶段；
+  快速记水 +250ml、表冠/步进记体重、训练计时（开始/暂停/休息 30·60·90 秒，
+  休息到点震动）。详见下方「Apple Watch 端」。
+
+## Apple Watch 端
+
+手表 App（`FitnessWatch/`，Bundle ID `com.fitness.app.watchkitapp`）随手机 App
+一起打包嵌入，装好手机 App 后在 iPhone 的 Watch App 里开启安装即可（或自动安装）。
+三页上下滑切换，GYM Paper 青柠黑底：
+
+1. **今日**：剩余热量大数字进度环（已吃/目标）、蛋白质进度条、小人阶段
+   （SF Symbol 人形按圆肚子→清瘦缩放 + 4 档阶段条 + 已减/还差斤数，
+   口径与手机小人一致：每减 5 斤一个阶段）、手机连接状态点。
+2. **记录**：记水 +250ml 一键；记体重转 Digital Crown 或点 +/− 步进
+   （斤制 0.1 斤/步、kg 制 0.1kg/步，跟随手机单位设置），保存同步手机。
+3. **训练计时**：开始/暂停/继续/停止 + 休息 30/60/90 秒倒计时，休息结束
+   震动并自动回到训练计时。手表计时是本地独立的，不驱动手机的组间计时器；
+   开始/休息/暂停/停止指令会同步给手机切换运动模式（小人跑步/休息姿态）。
+
+### 同步方式（WatchConnectivity，无需任何账号/能力开关）
+
+- **手机 → 手表**：手机数据一变（记餐/记水/记体重/改目标）就用
+  `updateApplicationContext` 推送今日摘要（剩余热量、蛋白、喝水、体重与阶段
+  所需的初始/目标体重、单位）。系统只保留最新一份，手表打开即是最新，
+  不需要手机 App 在前台；手表还会缓存上次摘要，离线也能看。
+- **手表 → 手机**：记水/记体重/计时指令。手机可达时即时送达
+  （`sendMessage`），不可达时系统排队（`transferUserInfo`），手机 App
+  下次打开/激活时自动入账，不丢数据；入账后手机立刻回推新摘要对齐手表显示。
+- **无配对/手机不在身边**：手表完全本地可用——喝水、体重、计时本机生效，
+  今日页显示上次同步缓存（有连接状态提示区分），指令排队等配对后送达。
+
+### 签名限制（自签必读）
+
+- 手表 App 是嵌入手机 App 的**独立 target**，签名时必须和手机 App 一起签：
+  你的证书/描述文件需要同时覆盖 `com.fitness.app` 和
+  `com.fitness.app.watchkitapp` 两个 App ID。只签手机 App、漏签手表 App，
+  手机能装但手表装不上（Watch App 里看不到或安装失败）。
+  - 免费个人 Apple ID（AltStore/SideStore 等）：一般会自动为两个 App ID
+    生成描述文件，但免费账号有 App ID 数量上限（7 天内新建数量受限），
+    手表 App 会多占一个名额。
+  - 付费开发者证书/企业证书：需在开发者后台为
+    `com.fitness.app.watchkitapp` 建 App ID 并生成包含它的描述文件，
+    签名工具要选对两个描述文件分别签两个 App。
+  - 若改了手机 Bundle ID，手表 ID 必须是「手机 ID + `.watchkitapp`」，
+    且 `project.yml` 里手表的 `WKCompanionAppBundleIdentifier` 要同步改，
+    否则手表 App 装不上。
+- **HealthKit / App Group 限制**：手表端**没有**声明 HealthKit 和 App Group
+  能力（entitlements 为空），所以手表签名不需要任何特殊能力，普通证书即可；
+  代价是手表不直接读写苹果健康、也不与手机共享文件，所有数据只走
+  WatchConnectivity。手机端的 HealthKit 能力要求不变（见下方编译章节）。
+  将来若要手表直读心率/写锻炼记录，需给手表 target 加 HealthKit
+  entitlements，且签名证书的描述文件必须带 HealthKit 能力，免费个人证书
+  通常不支持。
+- **嵌入目录说明**：`project.yml` 里有一行 `postGenCommand`，把手表 App
+  的嵌入目录从 `Watch/` 改为 `PlugIns/`，绕开 XcodeGen 在 Xcode 26
+  真机安装时的已知问题（yonaskolb/XcodeGen#1613）。自签侧载用这个没问题；
+  若将来要上传 App Store Connect，需删掉这行（ASC 要求 `Watch/` 目录）。
 
 ## 定制
 
@@ -139,8 +196,14 @@ fitness-app/
 ├── project.yml                  # XcodeGen 工程定义（Info.plist/entitlements 在此声明）
 ├── .github/workflows/build-ipa.yml
 ├── THIRD_PARTY_NOTICES.md       # fud-ai MIT 全文与署名
+├── FitnessWatch/                # Apple Watch 端（watchOS 10+，嵌入手机 App）
+│   ├── FitnessWatchApp.swift    # 手表入口 + 青柠色板
+│   ├── ContentView.swift        # 今日/记录/训练计时三页
+│   ├── WatchStore.swift         # 手表状态、本地计时、WatchConnectivity
+│   └── Assets.xcassets/         # 手表图标（与手机同图，b64 存储）
 └── FitnessApp/
-    ├── FitnessAppApp.swift      # 入口
+    ├── FitnessAppApp.swift      # 入口（含 WatchConnectivity 接线）
+    ├── WatchSync.swift          # 手机↔手表同步（闭包注入，不依赖 AppStore）
     ├── Models.swift             # 档案/目标公式/主题/单位/训练分化/食物库
     ├── AppStore.swift           # 本地存储（UserDefaults）
     ├── AIService.swift          # BYOK AI：Keychain、模型列表、估算、本地兜底
