@@ -267,6 +267,12 @@ private struct TimerPage: View {
     var body: some View {
         VStack(spacing: 7) {
             phaseLabel
+            if !store.remotePhaseText.isEmpty {
+                Text("手机 · \(store.remotePhaseText)\(store.remoteSetText.isEmpty ? "" : " · \(store.remoteSetText)")")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
             timeText
             controls
             restPresets

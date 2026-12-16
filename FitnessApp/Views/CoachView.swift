@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import UIKit
 
 // MARK: - AI 教练智能体（类似 Muse 的对话式 Agent）
 // 结合用户真实数据回答；能提出动作（记餐/加动作/改目标/记体重/排训练），
@@ -59,10 +61,17 @@ struct CoachView: View {
     @State private var messages: [CoachMessage] = []
     @State private var input = ""
     @State private var thinking = false
+    @State private var photoItem: PhotosPickerItem?
+    @State private var showPhotoPicker = false
+    @State private var showCamera = false
+    @State private var showPhotoOptions = false
+    /// 本次会话里发送的餐食照片（不进对话存档，避免撑大 UserDefaults）；确认记餐时随餐保存
+    @State private var photoByMessage: [UUID: Data] = [:]
     @FocusState private var inputFocused: Bool
 
     private let historyKey = "coach.history.v1"
     private var accent: Color { store.profile.accent.color }
+    private var coachName: String { store.customization.displayCoachName }
 
     private let chips: [(String, String)] = [
         ("今天吃什么", "fork.knife"),
@@ -98,7 +107,7 @@ struct CoachView: View {
                 inputBar
             }
             .appBackground(accent: accent)
-            .navigationTitle("AI 教练")
+            .navigationTitle("\(coachName)教练")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -108,6 +117,24 @@ struct CoachView: View {
                         seedGreeting()
                     } label: { Image(systemName: "trash") }
                     .accessibilityLabel("清空对话")
+                }
+            }
+            .confirmationDialog("发照片估热量", isPresented: $showPhotoOptions, titleVisibility: .visible) {
+                Button("从相册选照片") { showPhotoPicker = true }
+                Button("拍照") { showCamera = true }
+                Button("取消", role: .cancel) {}
+            }
+            .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
+            .sheet(isPresented: $showCamera) {
+                CameraPicker { data in handlePhoto(data) }.ignoresSafeArea()
+            }
+            .onChange(of: photoItem) { _, item in
+                guard let item else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        handlePhoto(data)
+                    }
+                    photoItem = nil
                 }
             }
             .onChange(of: inputFocused) { _, focused in
@@ -133,7 +160,7 @@ struct CoachView: View {
                     .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
                     .shadow(color: DS.Palette.softShadow, radius: 12, y: 5)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("瑞安").font(DS.TypeScale.cardTitle).kerning(-0.5)
+                    Text(coachName).font(DS.TypeScale.cardTitle).kerning(-0.5)
                     Text("你的 AI 私人教练").foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -192,12 +219,19 @@ struct CoachView: View {
         if msg.role == "user" {
             HStack {
                 Spacer(minLength: 56)
-                Text(msg.text)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 17).padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(DS.Palette.ink))
-                    .shadow(color: Color.black.opacity(0.18), radius: 12, y: 5)
+                VStack(alignment: .trailing, spacing: 8) {
+                    if let data = photoByMessage[msg.id], let img = UIImage(data: data) {
+                        Image(uiImage: img).resizable().scaledToFill()
+                            .frame(width: 180, height: 140)
+                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    }
+                    Text(msg.text)
+                        .foregroundStyle(DS.Palette.onInk)
+                        .padding(.horizontal, 17).padding(.vertical, 12)
+                        .background(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .fill(DS.Palette.ink))
+                        .shadow(color: Color.black.opacity(0.18), radius: 12, y: 5)
+                }
             }
         } else {
             HStack(alignment: .top, spacing: 10) {
@@ -229,7 +263,13 @@ struct CoachView: View {
                 Text(action.title)
                     .font(.system(size: 18, weight: .heavy, design: .rounded))
             }
-            Text(action.detail).font(.subheadline).foregroundStyle(.secondary)
+            if action.kind == "log_meal", (msg.actionState ?? "pending") == "pending" {
+                mealEditFields(msgId: msg.id)
+                Text("数值可改，确认后才记入今日饮食。")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Text(action.detail).font(.subheadline).foregroundStyle(.secondary)
+            }
             switch msg.actionState ?? "pending" {
             case "done":
                 Label("已执行", systemImage: "checkmark.circle.fill")
@@ -240,18 +280,158 @@ struct CoachView: View {
             default:
                 HStack(spacing: 10) {
                     Button {
-                        execute(action)
-                        setActionState(msg.id, "done")
+                        confirmAction(msg: msg, action: action)
                     } label: {
                         Text(action.kind == "set_week_plan" ? "一键应用整周" : "确认执行")
                             .frame(maxWidth: .infinity)
                     }.buttonStyle(PrimaryButtonStyle(accent: accent))
-                    Button("取消") { setActionState(msg.id, "cancelled") }
+                    Button("取消") {
+                        photoByMessage[msg.id] = nil
+                        setActionState(msg.id, "cancelled")
+                    }
                         .buttonStyle(SecondaryButtonStyle())
                 }
             }
         }
         .pastelCard(tint: DS.Palette.pink, cornerRadius: 28, padding: 16)
+    }
+
+    // MARK: 记餐确认卡（可编辑）与发照片估热量
+
+    /// 绑定到某条消息动作字段的 Binding（编辑直接写回消息，确认时用最新值）
+    private func actionBinding<T>(_ msgId: UUID,
+                                  get: @escaping (CoachAction) -> T,
+                                  set: @escaping (inout CoachAction, T) -> Void) -> Binding<T> {
+        Binding(
+            get: {
+                guard let msg = messages.first(where: { $0.id == msgId }),
+                      let action = msg.action else {
+                    // 消息已不在列表时给一个占位值（卡片随之消失，不会真正用到）
+                    return get(CoachAction(kind: "log_meal", title: "", detail: ""))
+                }
+                return get(action)
+            },
+            set: { value in
+                guard let idx = messages.firstIndex(where: { $0.id == msgId }),
+                      messages[idx].action != nil else { return }
+                set(&messages[idx].action!, value)
+            })
+    }
+
+    @ViewBuilder
+    private func mealEditFields(msgId: UUID) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("餐名", text: actionBinding(msgId,
+                        get: { $0.name ?? "" },
+                        set: { $0.name = $1 }))
+                .textFieldStyle(.roundedBorder)
+            mealNumberRow("热量（千卡）", value: actionBinding(msgId,
+                        get: { Double($0.kcal ?? 0) },
+                        set: { $0.kcal = max(0, Int($1.rounded())) }))
+            mealNumberRow("蛋白质（g）", value: actionBinding(msgId,
+                        get: { $0.protein ?? 0 },
+                        set: { $0.protein = max(0, $1) }))
+            mealNumberRow("碳水（g）", value: actionBinding(msgId,
+                        get: { $0.carbs ?? 0 },
+                        set: { $0.carbs = max(0, $1) }))
+            mealNumberRow("脂肪（g）", value: actionBinding(msgId,
+                        get: { $0.fat ?? 0 },
+                        set: { $0.fat = max(0, $1) }))
+        }
+    }
+
+    private func mealNumberRow(_ title: String, value: Binding<Double>) -> some View {
+        HStack {
+            Text(title).font(.subheadline)
+            Spacer()
+            TextField(title, value: value, format: .number)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 90)
+                .textFieldStyle(.roundedBorder)
+        }
+    }
+
+    /// 确认执行：记餐用卡片上改过的最新数值，执行后在对话里回复已记录
+    private func confirmAction(msg: CoachMessage, action: CoachAction) {
+        var final = messages.first(where: { $0.id == msg.id })?.action ?? action
+        if final.kind == "log_meal" {
+            let name = (final.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            final.name = name.isEmpty ? "这一餐" : name
+            final.detail = "\(final.name!) · \(final.kcal ?? 0) 千卡 · 蛋白 \(Int(final.protein ?? 0))g / 碳水 \(Int(final.carbs ?? 0))g / 脂肪 \(Int(final.fat ?? 0))g"
+            if let idx = messages.firstIndex(where: { $0.id == msg.id }) {
+                messages[idx].action = final
+            }
+        }
+        execute(final, photoData: photoByMessage[msg.id])
+        photoByMessage[msg.id] = nil
+        setActionState(msg.id, "done")
+        if final.kind == "log_meal" {
+            let remain = store.profile.calorieTarget - store.totals(on: Date()).kcal
+            messages.append(CoachMessage(
+                role: "coach",
+                text: "已记录：\(final.name ?? "这一餐") \(final.kcal ?? 0) 千卡（蛋白 \(Int(final.protein ?? 0))g / 碳水 \(Int(final.carbs ?? 0))g / 脂肪 \(Int(final.fat ?? 0))g）。今天还剩 \(remain) 千卡。"))
+            saveHistory()
+        }
+    }
+
+    /// 教练页直接发照片：有 AI 配置才估热量并出确认卡；无配置明确提示、绝不假装记录
+    private func handlePhoto(_ rawData: Data) {
+        guard !thinking else { return }
+        let supplement = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        input = ""
+        let data = Self.compressedPhoto(rawData)
+        let userMsg = CoachMessage(
+            role: "user",
+            text: supplement.isEmpty ? "发了一张餐食照片，帮我估热量" : "发了一张餐食照片。补充：\(supplement)")
+        photoByMessage[userMsg.id] = data
+        messages.append(userMsg)
+        saveHistory()
+
+        guard ai.isConfigured else {
+            messages.append(CoachMessage(
+                role: "coach",
+                text: "照片收到了，但你还没配置 AI 接口，我没法真正看图估热量，这餐也没有记录。去「设置 → AI 接口设置」填上视觉模型的接口和 Key（有免费额度预设），回来再发一次就行；或者直接打字告诉我吃了什么，我先用本地规则帮你估。"))
+            saveHistory()
+            return
+        }
+        thinking = true
+        Task {
+            do {
+                let est = try await ai.estimate(text: supplement, imageData: data)
+                thinking = false
+                let action = CoachAction(
+                    kind: "log_meal", title: "记录一餐（照片估算）",
+                    detail: "\(est.name) · \(est.kcal) 千卡 · 蛋白 \(Int(est.proteinG))g / 碳水 \(Int(est.carbsG))g / 脂肪 \(Int(est.fatG))g",
+                    name: est.name, kcal: est.kcal,
+                    protein: est.proteinG, carbs: est.carbsG, fat: est.fatG)
+                let coachMsg = CoachMessage(
+                    role: "coach",
+                    text: est.note.isEmpty
+                        ? "看完了，估算如下。数值不对可以直接改，确认后我再记上。"
+                        : "看完了：\(est.note) 数值不对可以直接改，确认后我再记上。",
+                    action: action, actionState: "pending")
+                photoByMessage[coachMsg.id] = data
+                messages.append(coachMsg)
+                saveHistory()
+            } catch {
+                thinking = false
+                messages.append(CoachMessage(
+                    role: "coach",
+                    text: "照片估算失败了（\(error.localizedDescription)），这餐没有记录。可以再发一次，或打字告诉我吃了什么；也可以检查一下设置里的接口/Key 和模型是不是视觉模型。"))
+                saveHistory()
+            }
+        }
+    }
+
+    private static func compressedPhoto(_ data: Data) -> Data {
+        guard let img = UIImage(data: data) else { return data }
+        let maxSide: CGFloat = 1024
+        let scale = min(1, maxSide / max(img.size.width, img.size.height))
+        let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let resized = renderer.image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        return resized.jpegData(compressionQuality: 0.7) ?? data
     }
 
     private var thinkingRow: some View {
@@ -265,7 +445,7 @@ struct CoachView: View {
                         .animation(.easeInOut(duration: 0.45).repeatForever()
                             .delay(Double(i) * 0.15), value: thinking)
                 }
-                Text("瑞安正在想…").font(.subheadline).foregroundStyle(.secondary)
+                Text("\(coachName)正在想…").font(.subheadline).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 17).padding(.vertical, 12)
             .modifier(GlassBackground(cornerRadius: 24))
@@ -288,7 +468,16 @@ struct CoachView: View {
 
     private var inputBar: some View {
         HStack(spacing: 10) {
-            TextField("跟瑞安说点什么…比如：刚吃了鸡胸肉和米饭", text: $input, axis: .vertical)
+            Button { showPhotoOptions = true } label: {
+                Image(systemName: "camera.fill")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(DS.Palette.ink)
+                    .frame(width: 48, height: 48)
+                    .modifier(GlassBackground(cornerRadius: 999))
+            }
+            .disabled(thinking)
+            .accessibilityLabel("发照片估热量")
+            TextField("跟\(coachName)说点什么…比如：刚吃了鸡胸肉和米饭", text: $input, axis: .vertical)
                 .lineLimit(1...4)
                 .focused($inputFocused)
                 .padding(.horizontal, 18).padding(.vertical, 13)
@@ -296,7 +485,7 @@ struct CoachView: View {
                 .onSubmit { send(input) }
             Button { send(input) } label: {
                 Image(systemName: "arrow.up")
-                    .font(.headline.weight(.bold)).foregroundStyle(.white)
+                    .font(.headline.weight(.bold)).foregroundStyle(DS.Palette.onInk)
                     .frame(width: 48, height: 48)
                     .background(Circle().fill(DS.Palette.ink))
                     .shadow(color: Color.black.opacity(0.20), radius: 12, y: 5)
@@ -320,7 +509,7 @@ struct CoachView: View {
     private func seedGreeting() {
         let t = store.totals(on: Date())
         let remain = store.profile.calorieTarget - t.kcal
-        let text = "在呢。我是瑞安，你的私人教练。今天预算 \(store.profile.calorieTarget) 千卡，已吃 \(t.kcal)，还剩 \(remain)；蛋白质还差 \(max(0, store.profile.proteinTargetG - Int(t.protein)))g。想让我帮你安排吃的、练的，还是直接记一笔？"
+        let text = "在呢。我是\(coachName)，你的私人教练。今天预算 \(store.profile.calorieTarget) 千卡，已吃 \(t.kcal)，还剩 \(remain)；蛋白质还差 \(max(0, store.profile.proteinTargetG - Int(t.protein)))g。想让我帮你安排吃的、练的，还是直接记一笔？"
         messages = [CoachMessage(role: "coach", text: text)]
         saveHistory()
     }
@@ -410,9 +599,9 @@ struct CoachView: View {
     private func systemPrompt() -> String {
         let persona = store.customization.coachPersona.trimmingCharacters(in: .whitespacesAndNewlines)
         let personaBlock = persona.isEmpty
-            ? "你是「瑞安」，用户的 AI 私人健身教练，像一位靠谱又亲切的私人教练说话：直接、具体、给数字，不说空话，不贩卖焦虑。"
+            ? "你是「\(coachName)」，用户的 AI 私人健身教练，像一位靠谱又亲切的私人教练说话：直接、具体、给数字，不说空话，不贩卖焦虑。"
             : """
-            你是「瑞安」，用户的 AI 私人健身教练。用户为你设定的人格如下，请严格按这个人格说话（语气、性格、称呼、口头禅都照此）：
+            你是「\(coachName)」，用户的 AI 私人健身教练。用户为你设定的人格如下，请严格按这个人格说话（语气、性格、称呼、口头禅都照此）：
             \(persona)
             """
         return """
@@ -714,7 +903,7 @@ struct CoachView: View {
         }
     }
 
-    private func execute(_ action: CoachAction) {
+    private func execute(_ action: CoachAction, photoData: Data? = nil) {
         switch action.kind {
         case "log_meal":
             let type = MealType.allCases.first { $0.rawValue == action.mealType } ?? mealTypeByHour()
@@ -724,7 +913,8 @@ struct CoachView: View {
                                  proteinG: action.protein ?? 0,
                                  carbsG: action.carbs ?? 0,
                                  fatG: action.fat ?? 0,
-                                 note: "AI 教练记录")
+                                 note: "AI 教练记录",
+                                 photoData: photoData)
             store.addMeal(meal)
             if health.authorized {
                 Task {

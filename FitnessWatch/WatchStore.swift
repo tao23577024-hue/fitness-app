@@ -38,10 +38,21 @@ enum WatchKeys {
     static let ml = "ml"
     static let kg = "kg"
     static let action = "action"
+    static let sentAt = "sentAt"   // 发送时刻 epoch，手机据此丢弃陈旧排队指令
+    static let origin = "origin"   // "watch" / "phone"，防回声
+    // 手机计时状态（手机 → 手表，sendMessage + applicationContext 合并推送）
+    static let phoneTimerAction = "phoneTimerAction" // start/rest/pause/reset
+    static let phoneTimerTitle = "phoneTimerTitle"
+    static let phoneTimerSet = "phoneTimerSet"
+    static let phoneTimerElapsed = "phoneTimerElapsed" // Int 秒
+    static let phoneTimerEnd = "phoneTimerEnd"         // 阶段结束 epoch，0=无
+    static let phoneTimerSeq = "phoneTimerSeq"
+    static let phoneTimerSentAt = "phoneTimerSentAt"
 }
 
-/// 训练计时阶段（手表本地计时，与手机训练计时器相互独立；
-/// 指令只同步给手机切换运动模式小人，不驱动手机的组间计时）
+/// 训练计时阶段。双向同步：手表开始/暂停/休息/停止发指令驱动手机
+/// WorkoutTimer（自动打开并开练等）；手机开始/阶段切换/暂停/结束也把
+/// 状态推回来，手表幂等应用且不回发指令，无回声循环。
 enum WatchTimerPhase: String {
     case idle, running, paused, resting
 }
@@ -111,6 +122,13 @@ final class WatchStore: NSObject, ObservableObject {
     /// 休息总时长（秒），默认 60，可在休息页切换 30/60/90
     @Published var restTotalSec: Int = 60
     private var restEndNotified = false
+    /// 手机当前阶段说明（如「深蹲」「组间休息」+「第 2/4 组」），计时页展示
+    @Published var remotePhaseText = ""
+    @Published var remoteSetText = ""
+    /// 当前计时状态由手机驱动：休息到点只本地切回 running、不回发 start，
+    /// 等手机推下一阶段，避免手机暂停休息时被手表误恢复
+    private var phoneDriven = false
+    private var lastPhoneTimerSeq = 0
 
     /// 当前显示的训练已用秒数
     func elapsedSec(now: Date = Date()) -> Int {
@@ -132,16 +150,18 @@ final class WatchStore: NSObject, ObservableObject {
         watchHaptic("notification")
         timerPhase = .running
         segmentStart = now
-        sendTimerCommand("start")
+        if !phoneDriven { sendTimerCommand("start") }
     }
 
     func startTimer() {
+        phoneDriven = false
         timerPhase = .running
         segmentStart = Date()
         watchHaptic("start")
         sendTimerCommand("start")
     }
     func pauseTimer() {
+        phoneDriven = false
         if timerPhase == .running, let start = segmentStart {
             accumulatedSec += Date().timeIntervalSince(start)
         }
@@ -151,6 +171,7 @@ final class WatchStore: NSObject, ObservableObject {
         sendTimerCommand("pause")
     }
     func startRest(seconds: Int) {
+        phoneDriven = false
         if timerPhase == .running, let start = segmentStart {
             accumulatedSec += Date().timeIntervalSince(start)
         }
@@ -162,6 +183,9 @@ final class WatchStore: NSObject, ObservableObject {
         sendTimerCommand("rest")
     }
     func resetTimer() {
+        phoneDriven = false
+        remotePhaseText = ""
+        remoteSetText = ""
         timerPhase = .idle
         accumulatedSec = 0
         segmentStart = nil
@@ -188,7 +212,7 @@ final class WatchStore: NSObject, ObservableObject {
         // 上次摘要缓存（离线也能看）
         if let data = defaults.data(forKey: "watch.summaryCache"),
            let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            applySummary(dict, fromCache: true)
+            applyContext(dict)
         }
         if weightKg > 0 {
             weightInputKg = weightKg
@@ -235,7 +259,60 @@ final class WatchStore: NSObject, ObservableObject {
     }
 
     private func sendTimerCommand(_ action: String) {
-        sendCommand([WatchKeys.cmd: "timer", WatchKeys.action: action])
+        sendCommand([WatchKeys.cmd: "timer", WatchKeys.action: action,
+                     WatchKeys.sentAt: Date().timeIntervalSince1970,
+                     WatchKeys.origin: "watch"])
+    }
+
+    /// 应用手机推来的计时状态（幂等、不回发指令）。
+    /// 已用时长以手机为准校准（含传输延迟补偿），阶段结束时刻换算休息倒计时。
+    fileprivate func applyPhoneTimer(_ dict: [String: Any]) {
+        guard let action = dict[WatchKeys.phoneTimerAction] as? String else { return }
+        let seq = (dict[WatchKeys.phoneTimerSeq] as? NSNumber)?.intValue ?? 0
+        guard seq > lastPhoneTimerSeq else { return }
+        let sentAt = (dict[WatchKeys.phoneTimerSentAt] as? NSNumber)?.doubleValue ?? 0
+        // applicationContext 里可能是几小时前的旧状态（手机训练早已结束）：
+        // 非 reset 且超过 4 小时不复活计时（Live Activity 上限 8 小时内仍可对齐）
+        if action != "reset", sentAt > 0,
+           Date().timeIntervalSince1970 - sentAt > 4 * 3600 { return }
+        lastPhoneTimerSeq = seq
+        let elapsed = (dict[WatchKeys.phoneTimerElapsed] as? NSNumber)?.doubleValue ?? 0
+        let transit = sentAt > 0
+            ? max(0, Date().timeIntervalSince1970 - sentAt) : 0
+        remotePhaseText = dict[WatchKeys.phoneTimerTitle] as? String ?? ""
+        remoteSetText = dict[WatchKeys.phoneTimerSet] as? String ?? ""
+        switch action {
+        case "start":
+            let wasIdle = timerPhase == .idle
+            phoneDriven = true
+            accumulatedSec = elapsed + transit
+            segmentStart = Date()
+            timerPhase = .running
+            if wasIdle { watchHaptic("start") }
+        case "rest":
+            phoneDriven = true
+            accumulatedSec = elapsed + transit
+            let end = (dict[WatchKeys.phoneTimerEnd] as? NSNumber)?.doubleValue ?? 0
+            restTotalSec = end > Date().timeIntervalSince1970
+                ? max(1, Int(end - Date().timeIntervalSince1970)) : 60
+            restEndNotified = false
+            segmentStart = Date()
+            timerPhase = .resting
+        case "pause":
+            phoneDriven = true
+            accumulatedSec = elapsed
+            segmentStart = nil
+            if timerPhase != .idle { timerPhase = .paused }
+        case "reset":
+            phoneDriven = false
+            remotePhaseText = ""
+            remoteSetText = ""
+            accumulatedSec = 0
+            segmentStart = nil
+            timerPhase = .idle
+        default:
+            break
+        }
     }
 
     /// 可达走即时消息，不可达走排队（记水/记体重不丢；计时指令排队送达时
@@ -293,8 +370,15 @@ final class WatchStore: NSObject, ObservableObject {
         let session = WCSession.default
         session.delegate = self
         session.activate()
-        // 冷启动先读系统里已存的最新摘要（手机之前推的）
-        applySummary(session.receivedApplicationContext)
+        // 冷启动先读系统里已存的最新 context（摘要 + 手机计时状态）
+        applyContext(session.receivedApplicationContext)
+    }
+
+    /// applicationContext 统一入口：先对齐手机计时状态，再应用今日摘要
+    /// （摘要缓存里也含计时键，离线重开手表 App 仍能恢复训练状态）
+    fileprivate func applyContext(_ dict: [String: Any]) {
+        applyPhoneTimer(dict)
+        applySummary(dict)
     }
 
     fileprivate func refreshReachability() {
@@ -312,13 +396,20 @@ extension WatchStore: WCSessionDelegate {
         let context = session.receivedApplicationContext
         Task { @MainActor in
             self.refreshReachability()
-            self.applySummary(context)
+            self.applyContext(context)
         }
     }
 
     nonisolated func session(_ session: WCSession,
                              didReceiveApplicationContext applicationContext: [String: Any]) {
-        Task { @MainActor in self.applySummary(applicationContext) }
+        Task { @MainActor in self.applyContext(applicationContext) }
+    }
+
+    /// 手机计时状态即时消息（手机开始/阶段切换/暂停/结束）
+    nonisolated func session(_ session: WCSession,
+                             didReceiveMessage message: [String: Any]) {
+        guard (message[WatchKeys.cmd] as? String) == "phoneTimer" else { return }
+        Task { @MainActor in self.applyPhoneTimer(message) }
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {

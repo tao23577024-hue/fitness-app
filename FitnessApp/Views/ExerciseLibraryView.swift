@@ -82,7 +82,7 @@ struct ExerciseLibraryView: View {
                                     onPick(ex); dismiss()
                                 } label: {
                                     PastelBCircleIcon(systemName: "plus", fill: PastelB.ink,
-                                                      iconColor: Color.white, size: 38)
+                                                      iconColor: PastelB.onInk, size: 38)
                                 }.buttonStyle(.plain)
                             }
                         }
@@ -183,7 +183,7 @@ struct ExerciseDetailView: View {
                     ForEach(Array(exercise.instructions.enumerated()), id: \.offset) { idx, step in
                         HStack(alignment: .top, spacing: 10) {
                             Text("\(idx + 1)")
-                                .font(.caption.weight(.heavy)).foregroundStyle(Color.white)
+                                .font(.caption.weight(.heavy)).foregroundStyle(PastelB.onInk)
                                 .frame(width: 24, height: 24)
                                 .background(PastelB.ink, in: Circle())
                             Text(step).font(.subheadline)
@@ -298,7 +298,7 @@ struct ExerciseDemoView: View {
                     Label(playing ? "暂停" : "播放",
                           systemImage: playing ? "pause.fill" : "play.fill")
                         .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(PastelB.onInk)
                         .padding(.horizontal, 16).padding(.vertical, 9)
                         .background(Capsule().fill(PastelB.ink))
                 }

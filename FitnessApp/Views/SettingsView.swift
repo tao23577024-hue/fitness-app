@@ -1,9 +1,12 @@
 import SwiftUI
+import PhotosUI
+import UIKit
 
 /// 设置：档案/目标预算、主题强调色、斤/kg、食物库、AI 接口（BYOK）、健康同步
 struct SettingsView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var health: HealthKitManager
+    @State private var coachAvatarItem: PhotosPickerItem?
 
     /// 卡片顺序合并新卡片（如拟人小人），老存档也能排序/显隐
     private var mergedCardOrder: [String] {
@@ -105,22 +108,16 @@ struct SettingsView: View {
                         Text("浅色").tag("light")
                         Text("深色").tag("dark")
                     }.pickerStyle(.segmented)
-                    Toggle("玻璃效果", isOn: $store.customization.glassEnabled)
-                    Text(store.customization.glassEnabled
-                         ? "开：清爽液态玻璃，iOS 26+ 用苹果原生玻璃接口，低版本自动回退。"
-                         : "关：纯色清爽卡片，无模糊无反光。")
+                    Text("跟随系统会随 iPhone 的浅色/深色模式自动切换，也可以固定为浅色或深色。")
                         .font(.footnote).foregroundStyle(.secondary)
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("液态玻璃透明度")
-                            Spacer()
-                            Text("\(Int(store.customization.glassOpacity * 100))%")
-                                .foregroundStyle(.secondary).monospacedDigit()
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "location.fill")
+                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("天气自动定位").font(.subheadline.weight(.semibold))
+                            Text("天气按你当前所在位置自动更新，无需手动选城市。首次使用请允许定位；若之前拒绝了，可到 iPhone「设置 → 隐私与安全性 → 定位服务」里为本 App 开启。未授权时不显示当地天气。")
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
-                        Slider(value: $store.customization.glassOpacity, in: 0...1)
-                            .disabled(!store.customization.glassEnabled)
-                        Text("越小越透，卡片与底部选项栏实时变化。")
-                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     Picker("数据瓷砖尺寸", selection: $store.customization.tileSize) {
                         Text("小（三列）").tag("small")
@@ -188,6 +185,27 @@ struct SettingsView: View {
 
                 .listRowBackground(PastelB.orange)
                 Section {
+                    HStack(spacing: 14) {
+                        CoachAvatarView(size: 56)
+                        VStack(alignment: .leading, spacing: 6) {
+                            TextField("教练名字", text: $store.customization.coachName)
+                                .font(.headline)
+                                .autocorrectionDisabled()
+                            Text("教练界面、问候和对话里都会用这个名字。")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    PhotosPicker(selection: $coachAvatarItem, matching: .images) {
+                        Label("更换教练头像", systemImage: "photo.on.rectangle")
+                    }
+                    if store.customization.coachAvatarData != nil
+                        || store.customization.displayCoachName != "瑞安" {
+                        Button("恢复默认名字与头像", role: .destructive) {
+                            store.customization.coachName = "瑞安"
+                            store.customization.coachAvatarData = nil
+                            coachAvatarItem = nil
+                        }
+                    }
                     TextEditor(text: $store.customization.coachPersona)
                         .frame(minHeight: 110)
                         .overlay(alignment: .topLeading) {
@@ -215,7 +233,7 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text("教练人格")
+                    Text("教练自定义（名字 / 头像 / 人格）")
                 } footer: {
                     Text("点模板一键填入，可再改；保存后教练按这个人格说话。数据与动作执行规则由系统保证，不会被人格覆盖。")
                 }
@@ -249,12 +267,30 @@ struct SettingsView: View {
                 .listRowBackground(PastelB.pink)
             }
             .scrollContentBackground(.hidden)
-            .environment(\.colorScheme, .light)
             .tint(PastelB.ink)
             .pastelBBackground()
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: coachAvatarItem) { _, item in
+                guard let item else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        store.customization.coachAvatarData = Self.compressedAvatar(data)
+                    }
+                }
+            }
         }
+    }
+
+    /// 头像压到最长边 512 的 JPEG 再存，避免原图撑大存档
+    private static func compressedAvatar(_ data: Data) -> Data {
+        guard let img = UIImage(data: data) else { return data }
+        let maxSide: CGFloat = 512
+        let scale = min(1, maxSide / max(img.size.width, img.size.height))
+        let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let resized = renderer.image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        return resized.jpegData(compressionQuality: 0.8) ?? data
     }
 }
 
@@ -400,7 +436,6 @@ struct AISettingsView: View {
             .listRowBackground(PastelB.pink)
         }
         .scrollContentBackground(.hidden)
-        .environment(\.colorScheme, .light)
         .tint(PastelB.ink)
         .pastelBBackground()
         .navigationTitle("AI 接口设置")
@@ -447,7 +482,6 @@ struct FoodLibraryView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .environment(\.colorScheme, .light)
         .pastelBBackground()
         .navigationTitle("食物库")
         .toolbar {
@@ -489,7 +523,6 @@ struct FoodEditor: View {
                 numberRow("脂肪（g/100g）", $food.fatPer100g)
             }
             .scrollContentBackground(.hidden)
-            .environment(\.colorScheme, .light)
             .tint(PastelB.ink)
             .pastelBBackground()
             .navigationTitle(food.name.isEmpty ? "添加食物" : "编辑食物")

@@ -24,12 +24,16 @@ targets:
       # 嵌入 Apple Watch App（FitnessWatch），随手机 App 一起打包/安装
       - target: FitnessWatch
         embed: true
+      # 嵌入灵动岛/锁屏 Live Activity 扩展（PlugIns/，XcodeGen 对
+      # app-extension 默认 dstSubfolderSpec=13，不受下方 postGenCommand 影响）
+      - target: FitnessLiveActivity
+        embed: true
     info:
       path: FitnessApp/Info.plist
       properties:
         CFBundleDisplayName: 燃脂健身
-        CFBundleShortVersionString: "2.0.3"
-        CFBundleVersion: "7"
+        CFBundleShortVersionString: "2.1.0"
+        CFBundleVersion: "9"
         UILaunchStoryboardName: ""
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -40,6 +44,13 @@ targets:
         NSPhotoLibraryUsageDescription: 选择食物照片，用于拍照估算热量，并随餐存档在本机。
         NSCameraUsageDescription: 拍摄食物照片，用于拍照估算热量，并随餐存档在本机。
         NSLocalNetworkUsageDescription: 连接你自己电脑上的局域网 AI 接口（如 http://192.168.x.x:7863/v1）进行食物估算。
+        NSLocationWhenInUseUsageDescription: 获取当前位置，用于显示当地天气与户外训练环境，辅助安排训练。
+        # 灵动岛 / 锁屏实时活动（训练计时）；无此键 ActivityKit 不会展示
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.fitness.app
+            CFBundleURLSchemes:
+              - fitnessapp
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     entitlements:
@@ -50,8 +61,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fitness.app
-        MARKETING_VERSION: "2.0.3"
-        CURRENT_PROJECT_VERSION: "8"
+        MARKETING_VERSION: "2.1.0"
+        CURRENT_PROJECT_VERSION: "9"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -69,8 +80,8 @@ targets:
       path: FitnessWatch/Info.plist
       properties:
         CFBundleDisplayName: 燃脂健身
-        CFBundleShortVersionString: "2.0.3"
-        CFBundleVersion: "7"
+        CFBundleShortVersionString: "2.1.0"
+        CFBundleVersion: "9"
         # 单 target 手表 App 标记（旧的 WKWatchKitApp 不要写）
         WKApplication: true
         # 配套手机 App 的 Bundle ID（手表 ID 必须是它 + ".watchkitapp"）
@@ -82,11 +93,42 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fitness.app.watchkitapp
-        MARKETING_VERSION: "2.0.3"
-        CURRENT_PROJECT_VERSION: "8"
+        MARKETING_VERSION: "2.1.0"
+        CURRENT_PROJECT_VERSION: "9"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "5"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
+        # 被嵌入手机 App，不单独安装/归档
+        SKIP_INSTALL: YES
+  # 灵动岛 / 锁屏 Live Activity 扩展（WidgetKit + ActivityKit，iOS 17）。
+  # 无 entitlements / App Group：状态只经 ActivityKit 本地更新，
+  # 自签时只需与主 App 同一团队签名、bundle id 以主 App id 为前缀；
+  # 若自签工具剥掉扩展，App 内已做静默降级，训练计时不受影响。
+  FitnessLiveActivity:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - FitnessLiveActivity
+      # 与主 App 共用同一份属性定义（两 target 各编译一份，字段必须一致）
+      - path: FitnessApp/WorkoutActivityAttributes.swift
+    info:
+      path: FitnessLiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: 燃脂健身
+        CFBundleShortVersionString: "2.1.0"
+        CFBundleVersion: "9"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fitness.app.liveactivity
+        MARKETING_VERSION: "2.1.0"
+        CURRENT_PROJECT_VERSION: "9"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Manual
+        APPLICATION_EXTENSION_API_ONLY: YES
         # 被嵌入手机 App，不单独安装/归档
         SKIP_INSTALL: YES

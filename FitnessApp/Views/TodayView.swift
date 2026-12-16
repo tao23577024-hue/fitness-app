@@ -8,10 +8,10 @@ struct TodayView: View {
     @State private var showAddMeal = false
     @State private var showTimer = false
     @State private var openTile: TileKind? = nil
-    @State private var buddyTapTick = 0
     /// 点 GO 弹窗确认
     @State private var showGoConfirm = false
-    /// 确认后小人沿跑道跑出屏幕
+    /// 确认后小人先播 19 跑道加速起步，随后整框向右跑出屏幕，再跳训练页待命
+    @State private var buddyGoRunning = false
     @State private var buddyRunAway = false
 
     /// Loopr 式数据瓷砖种类，点开进对应详情
@@ -81,24 +81,16 @@ struct TodayView: View {
                                    accent: store.profile.accent.color)
                             .appearIn(0)
 
-                        // 左上舞台区（约左半屏）：小人完整显示、自动变化，
-                        // 手指点人物触发互动；右侧留白，大字 GO 在热量卡上方
+                        // 全宽小人框：灰白/夜间深灰圆角描边，22 支动画视频循环，
+                        // 顶部城市天气 + 右上角铃铛，碎碎念云朵气泡叠加；
+                        // 点小人换动作，大字 GO 在框下方热量卡上方
                         if !store.customization.hiddenCards.contains("buddy") {
-                            GeometryReader { geo in
-                                HStack(alignment: .top, spacing: 12) {
-                                    AvatarBuddyBackdrop(tapTick: $buddyTapTick,
-                                                        runAway: buddyRunAway)
-                                        .frame(width: geo.size.width * 0.54)
-                                        .contentShape(Rectangle())
-                                        .onTapGesture { buddyTapTick += 1 }
-                                        .accessibilityLabel("小人舞台，点按互动换动作")
-                                        .accessibilityAddTraits(.isButton)
-                                    Spacer(minLength: 0)
-                                }
-                            }
-                            .frame(height: 316)
-                            .zIndex(5) // 跑出屏幕时压过 GO 与下方模块
-                            .appearIn(1)
+                            AvatarBuddyBackdrop(goRunning: buddyGoRunning,
+                                                runAway: buddyRunAway,
+                                                isActive: selectedTab == 0)
+                                .frame(maxWidth: .infinity)
+                                .zIndex(5) // 跑出屏幕时压过 GO 与下方模块
+                                .appearIn(1)
                         }
                         // 热量卡被隐藏时 GO 仍要在舞台下方出现
                         if !visibleCardKeys.contains("calories") {
@@ -137,13 +129,14 @@ struct TodayView: View {
                 Button("取消", role: .cancel) { }
                 Button("进入训练") { confirmGo() }
             } message: {
-                Text("小人会沿跑道跑进训练界面陪你练。")
+                Text("小人会沿跑道跑进训练页待命陪你练，不会自动开始计时。")
             }
             .onChange(of: selectedTab) { _, tab in
                 // 返回今日页：小人原路跑回舞台
-                if tab == 0 && buddyRunAway {
+                if tab == 0 && (buddyRunAway || buddyGoRunning) {
                     withAnimation(.spring(response: 0.85, dampingFraction: 0.8)) {
                         buddyRunAway = false
+                        buddyGoRunning = false
                     }
                 }
             }
@@ -169,26 +162,33 @@ struct TodayView: View {
         return rows
     }
 
-    /// 夸张扁平大字 GO 行（右对齐，无按钮框）：点一下弹窗确认
+    /// 夸张扁平大字 GO 行（右对齐，无按钮框）：点一下弹窗确认；
+    /// 轻微上叠小人框右下角，框跑出时从 GO 上方掠过
     private var goRow: some View {
         HStack {
             Spacer()
             BigGoButton { showGoConfirm = true }
         }
-        .padding(.top, -34)
+        .padding(.top, -52)
         .padding(.bottom, -6)
+        .zIndex(1)
         .appearIn(1)
     }
 
-    /// 确认进入：开启运动状态，小人沿马路/箭头方向加速跑出屏幕，
-    /// 消失后跳转训练界面（训练页里小人在跑）
+    /// 确认进入：小人切 19 跑道加速，整框向右加速跑出屏幕，
+    /// 跑出后跳训练页待命（20 待命热身）。不开启 manualSportMode、
+    /// 不自动开始计时——计时由用户在训练页手动开始。
     private func confirmGo() {
-        store.manualSportMode = true
-        withAnimation(.easeIn(duration: 0.8)) {
-            buddyRunAway = true
-        }
+        guard !buddyGoRunning, !buddyRunAway else { return }
+        // 第一段：切到 19 跑道加速，原地起步约 0.35 秒
+        buddyGoRunning = true
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(850))
+            try? await Task.sleep(for: .milliseconds(350))
+            // 第二段：整框向右加速跑出屏幕（easeIn 越跑越快）
+            withAnimation(.easeIn(duration: 0.85)) {
+                buddyRunAway = true
+            }
+            try? await Task.sleep(for: .milliseconds(900))
             selectedTab = 2
         }
     }
@@ -252,7 +252,7 @@ struct TodayView: View {
     private func cardView(_ key: String) -> some View {
         switch key {
         case "buddy":
-                    EmptyView() // 小人在左上舞台区，见 AvatarBuddyBackdrop
+                    EmptyView() // 小人在顶部全宽框，见 AvatarBuddyBackdrop
         case "workout":
                     // 粉彩紫卡：今日训练（视觉锚点）+ 黑胶囊主按钮
                     if store.plan.indices.contains(store.todayPlanIndex) {
@@ -262,7 +262,7 @@ struct TodayView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             HStack {
                                 Text("今日训练")
-                                    .font(.caption.weight(.bold)).foregroundStyle(.white)
+                                    .font(.caption.weight(.bold)).foregroundStyle(DS.Palette.onInk)
                                     .padding(.horizontal, 12).padding(.vertical, 6)
                                     .background(Capsule().fill(DS.Palette.ink))
                                 Spacer()
@@ -386,11 +386,11 @@ struct TodayView: View {
                                     .shadow(color: DS.Palette.softShadow, radius: 10, y: 4)
                                 Spacer()
                                 Image(systemName: "arrow.up.right")
-                                    .font(.caption.weight(.bold)).foregroundStyle(.white)
+                                    .font(.caption.weight(.bold)).foregroundStyle(DS.Palette.onInk)
                                     .frame(width: 34, height: 34)
                                     .background(Circle().fill(DS.Palette.ink))
                             }
-                            Text("问问瑞安教练")
+                            Text("问问\(store.customization.displayCoachName)教练")
                                 .font(.system(size: 18, weight: .heavy, design: .rounded))
                                 .foregroundStyle(.primary)
                             Text("吃什么、练什么，或帮你记一餐")
@@ -767,7 +767,7 @@ struct TodayView: View {
                             .pastelCard(tint: DS.Palette.lavender, padding: 18)
                         Text("睡眠不足会放大食欲、拖慢恢复。固定起床时间，比补觉更管用。")
                             .foregroundStyle(.secondary)
-                        Button("问问瑞安教练") { openTile = nil; selectedTab = 1 }
+                        Button("问问\(store.customization.displayCoachName)教练") { openTile = nil; selectedTab = 1 }
                             .buttonStyle(PrimaryButtonStyle(accent: accent))
                     case .recovery:
                         PageHeader(eyebrow: "Recovery", title: recoveryScore.map { "恢复 \($0) 分" } ?? "暂无恢复数据",

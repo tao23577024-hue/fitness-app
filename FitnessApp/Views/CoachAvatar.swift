@@ -119,10 +119,21 @@ enum CoachAvatar {
 }
 
 struct CoachAvatarView: View {
+    @EnvironmentObject var store: AppStore
     var size: CGFloat = 44
+
+    /// 自定义头像优先，否则默认头像
+    private var displayImage: UIImage? {
+        if let data = store.customization.coachAvatarData,
+           let custom = UIImage(data: data) {
+            return custom
+        }
+        return CoachAvatar.image
+    }
+
     var body: some View {
         Group {
-            if let img = CoachAvatar.image {
+            if let img = displayImage {
                 Image(uiImage: img).resizable().scaledToFill()
             } else {
                 Image(systemName: "figure.strengthtraining.traditional")

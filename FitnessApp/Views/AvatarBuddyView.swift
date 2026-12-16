@@ -1002,509 +1002,260 @@ enum BuddyEvent: CaseIterable {
     }
 }
 
-/// 小人舞台：限定在首页左上区域（约左半屏）内完整显示，自动轮换动作；
-/// tapTick 由舞台区点按递增，触发弹跳 + 换动作 + 气泡反应。
+/// 首页小人舞台：全宽灰白（夜间深灰）圆角描边框，22 支动画视频循环播放。
+/// - 日常轮播 1–6、13–18（洗牌不重复），每 9 秒自动换一支，点小人立即换；
+/// - 天气自动定位（WeatherService）：拿到城市天气后，天气动画（7–12）
+///   每 3 个轮播位插入一次，顶部显示「城市 · 天气 温度」；
+///   定位拒绝/失败则只播日常动画，框内小字提示；
+/// - 碎碎念云朵气泡叠加在框内，大字加粗，词库洗牌不重复；
+/// - runAway（GO 确认后）：切 19 跑道加速，整框向右加速跑出（父级动画驱动 offset）。
 struct AvatarBuddyBackdrop: View {
-    @AppStorage("ui.glassEnabled") private var glassEnabled: Bool = true
-    @Binding var tapTick: Int
-    /// 点 GO 确认后：小人切跑步姿态，沿斜向跑道加速跑出屏幕（父级动画驱动 offset）
+    /// 点 GO 确认后为 true：先切 19 跑道加速原地起步
+    var goRunning: Bool = false
+    /// 起步后为 true：整框向右加速跑出屏幕（父级动画驱动 offset）
     var runAway: Bool = false
-    @EnvironmentObject var store: AppStore
-    @EnvironmentObject var health: HealthKitManager
+    /// 今日页是否当前 tab（页面常驻不销毁，非当前页暂停视频省电）
+    var isActive: Bool = true
 
-    @State private var scene: BuddyScene = .wave
-    @State private var thoughtIndex = 0
-    /// 轮换计时器 id：每次切换递增，.task(id:) 重启，点按也重置 8 秒
+    @Environment(\.colorScheme) private var scheme
+    @StateObject private var weather = WeatherService()
+
+    @State private var anim: BuddyAnim = .jingdeng
+    @State private var intensity: BuddyIntensity?
+    @State private var murmur = "今天也要稳稳推进"
+    /// 日常轮播牌堆（洗牌抽取，抽完重洗）
+    @State private var dailyDeck: [BuddyAnim] = BuddyAnim.dailyPool.shuffled()
+    /// 轮播位计数：天气动画每 3 位插入一次
+    @State private var slot = 0
     @State private var cycleTick = 0
-    /// 当前随机事件（触发时气泡文案配合事件，几秒后自动消失）
-    @State private var activeEvent: BuddyEvent?
-    /// 事件小图标弹跳相位
-    @State private var eventBounce = false
-    /// 点按互动弹跳缩放
-    @State private var tapBounceScale: CGFloat = 1
+    @State private var didShowWeather = false
+    @State private var showBellAlert = false
+    @State private var tapScale: CGFloat = 1
 
-    /// 运动状态：计时器进行中 / 手动运动模式 / 苹果健身检测到锻炼
-    private var sportActive: Bool {
-        store.workoutModeOn || store.manualSportMode || health.snapshot.isWorkoutActive
+    private var shownAnim: BuddyAnim { (goRunning || runAway) ? .paodao : anim }
+    private var stageBackground: Color {
+        scheme == .dark ? Color(white: 0.16) : Color(white: 0.965)
     }
-    /// 实际显示场景：跑出屏幕时强制跑步姿态
-    private var shownScene: BuddyScene { runAway ? .running : scene }
-    /// 当前允许出现的动作池（运动门控）
-    private var allowedScenes: [BuddyScene] {
-        BuddyScene.allCases.filter { sportActive || !$0.isSport }
+    private var inkColor: Color {
+        scheme == .dark ? Color(white: 0.92) : DS.Palette.ink
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            thoughtBubble
-                .opacity(runAway ? 0 : 1)
-            buddyImage
+        GeometryReader { geo in
+            stage
+                .frame(width: geo.size.width, height: geo.size.width / 0.84)
         }
+        .aspectRatio(0.84, contentMode: .fit)
         .frame(maxWidth: .infinity)
-        .scaleEffect(tapBounceScale, anchor: .bottom)
-        // 沿马路/GO 箭头同方向（右上斜向）跑出屏幕；返回时原路跑回
-        .offset(x: runAway ? 640 : 0, y: runAway ? -210 : 0)
+        .scaleEffect(tapScale)
+        // GO 确认后整框向右加速跑出（动画曲线由 TodayView 的 withAnimation 驱动）
+        .offset(x: runAway ? 640 : 0)
+        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .onTapGesture { tapBuddy() }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("小人\(shownAnim.label)，\(murmur)")
+        .accessibilityHint("点按换个动作")
+        .accessibilityAction(named: "换个动作") { tapBuddy() }
+        .alert("提醒", isPresented: $showBellAlert) {
+            Button("知道了", role: .cancel) { }
+        } message: {
+            Text(bellMessage)
+        }
         .task(id: cycleTick) {
-            try? await Task.sleep(for: .seconds(8))
-            guard !Task.isCancelled else { return }
+            try? await Task.sleep(for: .seconds(9))
+            guard !Task.isCancelled, !goRunning, !runAway else { return }
             advance()
         }
-        .onChange(of: tapTick) { _, _ in
-            // 点人物互动：先压一下再弹起，同时换动作 + 气泡反应
-            withAnimation(.spring(response: 0.16, dampingFraction: 0.55)) {
-                tapBounceScale = 0.93
+        .onAppear {
+            weather.start()
+            if murmur == "今天也要稳稳推进" {
+                murmur = MurmurDeck.shared.next(for: anim)
             }
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(130))
-                withAnimation(.spring(response: 0.42, dampingFraction: 0.42)) {
-                    tapBounceScale = 1.05
+            BuddyVideoLoader.shared.prefetch([anim] + Array(dailyDeck.prefix(1)))
+        }
+        .onChange(of: weather.state) { _, state in
+            // 首次拿到天气：立刻切到对应天气动画，让用户看到城市天气生效
+            guard case .ready(let snap) = state, !didShowWeather, !goRunning, !runAway else { return }
+            didShowWeather = true
+            showWeatherAnim(snap)
+        }
+        .onChange(of: goRunning) { _, running in
+            if running {
+                murmur = MurmurDeck.shared.next(for: .paodao)
+                BuddyVideoLoader.shared.prefetch([.paodao, .daiming])
+            } else if !runAway {
+                // 跑回今日页：恢复日常/天气轮播
+                advance()
+            }
+        }
+    }
+
+    // MARK: 舞台本体
+
+    private var stage: some View {
+        ZStack(alignment: .topLeading) {
+            // 视频层（切换时淡入淡出，poster 首帧兜底在 BuddyVideoView 内）
+            BuddyVideoView(anim: shownAnim, isPlaying: isActive,
+                           background: stageBackground)
+                .id(shownAnim)
+                .transition(.opacity)
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 8) {
+                    weatherPill
+                    Spacer(minLength: 0)
+                    bellButton
                 }
-                try? await Task.sleep(for: .milliseconds(190))
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
-                    tapBounceScale = 1
+                murmurBubble
+                Spacer(minLength: 0)
+                if case .unavailable(let hint) = weather.state {
+                    Text(hint)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Capsule().fill(
+                            scheme == .dark ? Color.black.opacity(0.45)
+                                            : Color.white.opacity(0.8)))
                 }
             }
-            advance()
+            .padding(14)
+            .opacity(goRunning || runAway ? 0 : 1)
         }
-        .onChange(of: sportActive) { _, active in
-            if !active && scene.isSport {
-                withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
-                    scene = allowedScenes.randomElement() ?? .wave
-                }
-            }
-            if active && !scene.isSport {
-                withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) {
-                    scene = [.running, .dumbbell].randomElement() ?? .dumbbell
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("拟人小人，\(currentThought)")
+        .background(stageBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(inkColor.opacity(scheme == .dark ? 0.55 : 0.9),
+                              lineWidth: 2)
+        )
+        .shadow(color: DS.Palette.softShadow, radius: 16, y: 8)
+        .animation(.easeInOut(duration: 0.35), value: shownAnim)
     }
 
-    /// 定稿素材图：白底用 multiply 融进粉彩背景（线条保留、白底消失），
-    /// 待机呼吸/摇摆 + 各场景专属动效叠加，切换弹性过渡。
-    private var buddyImage: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            let speed = sportActive ? 2.8 : 1.15
-            let breath = 1 + sin(t * speed) * (sportActive ? 0.020 : 0.011)
-            let bob: CGFloat = shownScene == .running
-                ? abs(sin(t * 7)) * -7
-                : sin(t * speed) * (sportActive ? 3.0 : 2.0)
-            let sway = sin(t * speed * 0.7) * (shownScene == .sitting ? 1.6 : 0.7)
-            let runX: CGFloat = shownScene == .running && !runAway ? sin(t * 3.5) * 14 : 0
-            ZStack {
-                BuddyRoad()
-                if let img = BuddyAssets.image(shownScene.assetKey) {
-                    Image(uiImage: img)
-                        .resizable().scaledToFit()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 216)
-                        .blendMode(.multiply)
-                        .scaleEffect(x: (1 + fatness * 0.26) * breath, y: breath, anchor: .bottom)
-                        .rotationEffect(.degrees(sway), anchor: .bottom)
-                        .offset(x: runX, y: bob)
-                        .id(shownScene)
-                        .transition(.opacity.combined(with: .scale(scale: 0.88, anchor: .bottom))
-                            .combined(with: .offset(y: 14)))
-                } else {
-                    BuddyFigure(scene: shownScene, fatness: fatness,
-                                gender: store.profile.gender, height: 216)
-                }
-                sceneMotion(t: t)
+    /// 顶部天气：城市 · 天气 温度（定位中/不可用时显示状态）
+    private var weatherPill: some View {
+        HStack(spacing: 6) {
+            switch weather.state {
+            case .ready(let snap):
+                Image(systemName: snap.kind.symbol)
+                Text(snap.headline)
+            case .loading, .idle:
+                Image(systemName: "location.fill")
+                Text("定位中…")
+            case .unavailable:
+                Image(systemName: "location.slash.fill")
+                Text("日常模式")
             }
         }
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .topTrailing) {
-            if let event = activeEvent {
-                Image(systemName: event.symbol)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(DS.Palette.ink)
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(glassEnabled ? Color.white.opacity(0.45) : Color.white))
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.2))
-                    .scaleEffect(eventBounce ? 1.18 : 0.9)
-                    .offset(x: -2, y: 2)
-                    .transition(.scale.combined(with: .opacity))
+        .font(.system(size: 13, weight: .bold, design: .rounded))
+        .foregroundStyle(inkColor)
+        .lineLimit(1)
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(Capsule().fill(
+            scheme == .dark ? Color.black.opacity(0.5) : Color.white.opacity(0.88)))
+        .overlay(Capsule().strokeBorder(inkColor.opacity(0.25), lineWidth: 1))
+        .accessibilityLabel(weather.snapshot.map { "天气 \($0.headline)" } ?? "天气定位中")
+    }
+
+    /// 右上角铃铛提醒入口（简单弹窗）
+    private var bellButton: some View {
+        Button { showBellAlert = true } label: {
+            Image(systemName: "bell.fill")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(inkColor)
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(
+                    scheme == .dark ? Color.black.opacity(0.5)
+                                    : Color.white.opacity(0.88)))
+                .overlay(Circle().strokeBorder(inkColor.opacity(0.25), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("提醒")
+    }
+
+    private var bellMessage: String {
+        if let snap = weather.snapshot {
+            return "\(snap.headline)。训练和喝水提醒会汇总在这里，暂时没有新的提醒。"
+        }
+        return "训练和喝水提醒会汇总在这里，暂时没有新的提醒。"
+    }
+
+    /// 碎碎念云朵气泡：大字加粗（19pt），宽度自适应上限不溢出，长句自动换行
+    private var murmurBubble: some View {
+        Text(murmur)
+            .font(.system(size: 19, weight: .bold, design: .rounded))
+            .foregroundStyle(inkColor)
+            .multilineTextAlignment(.leading)
+            .lineSpacing(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 17)
+            .frame(maxWidth: 262, alignment: .leading)
+            .background {
+                HandDrawnCloud()
+                    .fill(scheme == .dark ? Color.black.opacity(0.62)
+                                          : Color.white.opacity(0.94))
+                    .overlay(HandDrawnCloud().stroke(
+                        inkColor.opacity(0.85),
+                        style: StrokeStyle(lineWidth: 2, lineCap: .round,
+                                           lineJoin: .round)))
+            }
+            .rotationEffect(.degrees(-1.1))
+            .id(murmur)
+            .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .topLeading))
+                .combined(with: .offset(y: 6)))
+            .animation(.spring(response: 0.45, dampingFraction: 0.72), value: murmur)
+            .accessibilityHidden(true)
+    }
+
+    // MARK: 轮播
+
+    private func tapBuddy() {
+        guard !goRunning, !runAway else { return }
+        withAnimation(.spring(response: 0.16, dampingFraction: 0.55)) {
+            tapScale = 0.985
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(140))
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
+                tapScale = 1
             }
         }
-        .animation(.spring(response: 0.5, dampingFraction: 0.62), value: shownScene)
-        .animation(.spring(response: 0.8, dampingFraction: 0.85), value: fatness)
-        .animation(.spring(response: 0.4, dampingFraction: 0.6), value: activeEvent)
+        advance()
     }
 
-    /// 各场景专属动效层（线条感小元素，叠在素材上让小人「活」起来）
-    @ViewBuilder
-    private func sceneMotion(t: Double) -> some View {
-        switch shownScene {
-        case .typing:
-            // 键盘敲击点：三颗小点轮流跳 + 偶尔冒星
-            VStack {
-                Spacer()
-                HStack(spacing: 10) {
-                    ForEach(0..<3, id: \.self) { i in
-                        Circle().fill(DS.Palette.ink.opacity(0.75))
-                            .frame(width: 6, height: 6)
-                            .offset(y: -abs(sin(t * 9 + Double(i) * 2.1)) * 7)
-                    }
-                }
-                .padding(.bottom, 46).padding(.leading, 34)
-            }
-        case .sitting:
-            // 沙发晃腿弧线 + 手机微光呼吸
-            VStack {
-                Spacer()
-                HStack(spacing: 26) {
-                    ForEach(0..<2, id: \.self) { i in
-                        Image(systemName: "iphone")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(DS.Palette.skyDeep)
-                            .opacity(i == 0 ? 0.45 + 0.4 * sin(t * 2.2) : 0)
-                            .rotationEffect(.degrees(sin(t * 2.2) * 8))
-                    }
-                    Image(systemName: "wind")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(DS.Palette.ink.opacity(0.5))
-                        .offset(x: sin(t * 3.2) * 6)
-                        .opacity(0.35 + 0.3 * sin(t * 3.2))
-                }
-                .padding(.bottom, 30)
-            }
-        case .lying:
-            // Zzz 飘升
-            VStack {
-                HStack {
-                    Spacer()
-                    ZStack {
-                        ForEach(0..<3, id: \.self) { i in
-                            let phase = (t * 0.45 + Double(i) * 0.33)
-                                .truncatingRemainder(dividingBy: 1)
-                            Text("Z")
-                                .font(.system(size: 15 + CGFloat(i) * 6, weight: .heavy,
-                                              design: .rounded))
-                                .foregroundStyle(DS.Palette.lavenderDeep)
-                                .opacity(1 - phase)
-                                .offset(x: CGFloat(phase) * 22, y: -CGFloat(phase) * 44)
-                        }
-                    }
-                    .padding(.trailing, 30).padding(.top, 18)
-                }
-                Spacer()
-            }
-        case .running:
-            // 马路中线虚线沿跑道方向流动（两条边线见 roadLines）
-            VStack {
-                Spacer()
-                HStack(spacing: 16) {
-                    ForEach(0..<6, id: \.self) { _ in
-                        Capsule().fill(DS.Palette.ink.opacity(0.55))
-                            .frame(width: 26, height: 3.5)
-                    }
-                }
-                .offset(x: -CGFloat((t * 1.6).truncatingRemainder(dividingBy: 1)) * 42)
-                .rotationEffect(.degrees(BuddyRoad.angle))
-                .padding(.bottom, 16)
-            }
-            .clipped()
-        case .dumbbell, .rest:
-            // 汗滴下落 + 呼气
-            VStack {
-                HStack(spacing: 16) {
-                    ForEach(0..<3, id: \.self) { i in
-                        let phase = (t * 0.9 + Double(i) * 0.33)
-                            .truncatingRemainder(dividingBy: 1)
-                        Image(systemName: "drop.fill")
-                            .font(.system(size: 11))
-                            .foregroundStyle(DS.Palette.skyDeep)
-                            .opacity(1 - phase)
-                            .offset(y: CGFloat(phase) * 30)
-                    }
-                    Text("呼——")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                        .foregroundStyle(DS.Palette.ink.opacity(0.65))
-                        .opacity(0.4 + 0.6 * abs(sin(t * 2.6)))
-                        .offset(x: abs(sin(t * 2.6)) * 8)
-                }
-                .padding(.top, 18)
-                Spacer()
-            }
-        case .stretch, .wave, .cheer, .water:
-            // 挥手/拉伸/庆祝/喝水：小星星环绕闪烁
-            VStack {
-                HStack(spacing: 24) {
-                    ForEach(0..<3, id: \.self) { i in
-                        Image(systemName: "sparkle")
-                            .font(.system(size: 14 + CGFloat(i) * 3, weight: .bold))
-                            .foregroundStyle(DS.Palette.creamDeep)
-                            .opacity(0.35 + 0.6 * abs(sin(t * 2.4 + Double(i) * 2.0)))
-                            .scaleEffect(0.8 + 0.35 * abs(sin(t * 2.4 + Double(i) * 2.0)))
-                            .rotationEffect(.degrees(sin(t * 1.8 + Double(i)) * 24))
-                    }
-                }
-                .padding(.top, 14)
-                Spacer()
-            }
-        }
-    }
-
-    /// 当前体型阶段序号 0…3（按目标进度）
-    private var stageIndex: Int {
-        min(3, max(0, Int(targetProgress * 4)))
-    }
-
-    // MARK: 想法气泡
-
-    /// 碎碎念气泡：手绘线条云朵描边（非实心色块）+ 手写感字体，轻微歪斜
-    private var thoughtBubble: some View {
-        VStack(spacing: 2) {
-            Text(currentThought)
-                .font(.custom("HannotateSC-W5", size: 16))
-                .foregroundStyle(DS.Palette.ink)
-                .multilineTextAlignment(.center)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
-                // 限宽成正常云朵比例（不再扁长椭圆），长句自动换行不溢出
-                .frame(width: 168)
-                .frame(minHeight: 64)
-                .background {
-                    HandDrawnCloud()
-                        .fill(Color.white.opacity(glassEnabled ? 0.55 : 0.96))
-                        .overlay(HandDrawnCloud().stroke(
-                            DS.Palette.ink.opacity(0.82),
-                            style: StrokeStyle(lineWidth: 1.9, lineCap: .round,
-                                               lineJoin: .round)))
-                }
-                .rotationEffect(.degrees(-1.1))
-                .id(currentThought)
-                .transition(.opacity.combined(with: .scale(scale: 0.9))
-                    .combined(with: .offset(y: 6)))
-            // 气泡小尾巴：两个线条空心圆
-            Circle().strokeBorder(DS.Palette.ink.opacity(0.75), lineWidth: 1.6)
-                .background(Circle().fill(Color.white.opacity(0.4)))
-                .frame(width: 11, height: 11).offset(x: 14)
-            Circle().strokeBorder(DS.Palette.ink.opacity(0.65), lineWidth: 1.4)
-                .background(Circle().fill(Color.white.opacity(0.35)))
-                .frame(width: 7, height: 7).offset(x: 22)
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .animation(.spring(response: 0.45, dampingFraction: 0.72), value: currentThought)
-    }
-
-    // MARK: 数据计算
-
-    private var currentKg: Double { store.latestWeightKg }
-    /// 初始体重：最早一条记录，无记录则当前体重
-    private var initialKg: Double {
-        store.weights.sorted { $0.date < $1.date }.first?.kg ?? store.latestWeightKg
-    }
-    private var targetKg: Double { store.profile.targetKg }
-    /// 已减斤数（可为负 = 比初始重）
-    private var lostJin: Double { (initialKg - currentKg) * 2 }
-    /// 还差斤数（不为负）
-    private var remainJin: Double { max(0, (currentKg - targetKg) * 2) }
-    /// 每减 5 斤一个阶段
-    private var stage: Int { lostJin > 0 ? Int(lostJin / 5) + 1 : 1 }
-    private var stageLine: String {
-        if lostJin >= 0 {
-            return "第\(stage)阶段 · 已减\(fmtJin(lostJin))斤"
-        }
-        return "第\(stage)阶段 · 比初始重\(fmtJin(-lostJin))斤"
-    }
-    /// 到目标的进度 0…1
-    private var targetProgress: Double {
-        let total = initialKg - targetKg
-        if total > 0.01 { return min(1, max(0, (initialKg - currentKg) / total)) }
-        return currentKg <= targetKg ? 1 : 0
-    }
-    /// BMI → fatness：18.5→0，32→1 线性夹取
-    private var fatness: Double {
-        let heightM = store.profile.heightCm / 100
-        guard heightM > 0.5 else { return 0.35 }
-        let bmi = currentKg / (heightM * heightM)
-        return min(1, max(0, (bmi - 18.5) / (32 - 18.5)))
-    }
-
-    /// 连续记录天数（meals 按天连续；今天还没记则从昨天起算，不断签）
-    private var mealStreak: Int {
-        let cal = Calendar.current
-        let days = Set(store.meals.map { cal.startOfDay(for: $0.date) })
-        var cursor = cal.startOfDay(for: Date())
-        if !days.contains(cursor) {
-            guard let yesterday = cal.date(byAdding: .day, value: -1, to: cursor) else { return 0 }
-            cursor = yesterday
-        }
-        var streak = 0
-        while days.contains(cursor) {
-            streak += 1
-            guard let prev = cal.date(byAdding: .day, value: -1, to: cursor) else { break }
-            cursor = prev
-        }
-        return streak
-    }
-
-    private var todayTraining: (done: Int, total: Int, title: String) {
-        guard store.plan.indices.contains(store.todayPlanIndex) else { return (0, 0, "") }
-        let day = store.plan[store.todayPlanIndex]
-        return (day.exercises.filter { store.isDone($0) }.count,
-                day.exercises.count, day.title)
-    }
-
-    // MARK: 想法文案（结合真实数据轮换）
-
-    private var currentThought: String {
-        if let event = activeEvent { return event.thought }
-        if scene == .typing {
-            // 碎碎念池（65 句）：画图日常 / 久坐提醒 / 减脂自嘲 / 打气
-            let mutter = [
-                "这图还没画完…", "甲方爸爸又改需求了…", "这个柜子再挪两公分",
-                "灯光再调亮一点点", "材质贴错了，重来", "渲染排队中，等等吧",
-                "户型图越看越顺眼", "这个背景墙有点意思", "尺寸对上了，舒服",
-                "保存一下，别白画", "快捷键又忘了…", "鼠标点得手都酸了",
-                "这版效果图能交了", "再改最后一版，真的", "灵感来了，赶紧记下",
-                "参考图翻到眼花", "配色纠结中…", "这个角度最出片",
-                "腰酸了，起来动动", "眼睛好干，看看远处", "久坐一小时了，站起来！",
-                "脖子转一转，咔咔响", "肩膀沉下去，别耸着", "起来倒杯水再画",
-                "坐姿坐姿，挺直腰背", "远眺二十秒，护眼", "手腕甩一甩放松",
-                "深呼吸，氧气跟上", "站起来伸个懒腰", "活动活动脚踝",
-                "画完这张就去练背", "今天的训练别想逃", "蛋白还差一点，记着",
-                "奶茶忍住，换美式", "肚子上的肉在抗议", "减脂期，嘴要管住",
-                "一斤一斤往下掉", "裤腰松了就是胜利", "称重前先深呼吸",
-                "今天步数还不够", "晚上散步半小时", "肌肉在悄悄生长",
-                "汗水不会骗人", "自律使我自由", "管住嘴，迈开腿",
-                "咖啡续命，灵感快来", "再坐一会儿就起来走走", "专注模式，勿扰",
-                "键盘敲出火星子", "思路顺了，手速跟上", "这活儿干得漂亮",
-                "慢慢来，比较快", "今天也要稳稳推进", "小目标先完成一个",
-                "状态不错，继续保持", "累了就歇五分钟", "喝口水，润润嗓子",
-                "窗外天气不错啊", "想想晚饭吃什么", "周末去哪儿走走呢",
-                "新技能又学了一招", "这图发抖音能火吗", "粉丝又涨了，开心",
-                "收工前检查一遍", "明天也要加油鸭",
-            ]
-            // 乘数与句数互质：跳着轮换，看起来随机且一轮内不重复
-            let idx = ((thoughtIndex * 37 + 11) % mutter.count + mutter.count) % mutter.count
-            return mutter[idx]
-        }
-        if scene == .sitting { return "沙发上刷刷手机，放松一下" }
-        if scene == .lying { return "躺平充电，恢复也是训练" }
-        if sportActive { return "运动模式开启，燃起来！" }
-        let list = thoughts
-        guard !list.isEmpty else { return "今天也要加油！" }
-        return list[((thoughtIndex % list.count) + list.count) % list.count]
-    }
-
-    private var thoughts: [String] {
-        var list: [String] = []
-        // 已减 / 还差
-        if lostJin >= 0.1 {
-            list.append("已经减掉 \(fmtJin(lostJin)) 斤啦，继续冲！")
-        } else if lostJin <= -0.1 {
-            list.append("比初始重了 \(fmtJin(-lostJin)) 斤，没关系，重新出发")
-        } else {
-            list.append("新阶段开始，一斤一斤慢慢来")
-        }
-        if remainJin > 0.05 {
-            list.append("离目标还差 \(fmtJin(remainJin)) 斤，我陪你")
-            let toNextStage = 5 - (max(0, lostJin).truncatingRemainder(dividingBy: 5))
-            list.append("再减 \(fmtJin(toNextStage)) 斤就进下一阶段")
-        } else {
-            list.append("目标达成！保持住就是胜利")
-        }
-        // 连续记录
-        if mealStreak >= 2 {
-            list.append("连续记录 \(mealStreak) 天了，习惯养成中")
-        } else if mealStreak == 1 {
-            list.append("今天记了饮食，明天继续保持")
-        } else {
-            list.append("记一餐吧，记录就是自律的开始")
-        }
-        // 今日训练
-        let training = todayTraining
-        if training.total > 0 {
-            if training.done >= training.total {
-                list.append("今日训练全完成，帅！")
-            } else if training.done > 0 {
-                list.append("训练完成 \(training.done)/\(training.total)，就差一点")
-            } else {
-                list.append("今天练「\(training.title)」，动起来")
-            }
-        } else {
-            list.append("今天休息日，散散步也很好")
-        }
-        // 今日蛋白
-        let totals = store.totals(on: Date())
-        let proteinTarget = Double(store.profile.proteinTargetG)
-        if totals.kcal == 0 {
-            list.append("还没吃东西？记得补充蛋白质")
-        } else if totals.protein >= proteinTarget {
-            list.append("蛋白质达标 \(Int(totals.protein.rounded()))g，肌肉在长")
-        } else {
-            list.append("蛋白质还差 \(Int((proteinTarget - totals.protein).rounded()))g，来个鸡蛋？")
-        }
-        // 喝水
-        if store.profile.waterGoalMl > 0 {
-            if store.waterMlToday >= store.profile.waterGoalMl {
-                list.append("今天水喝够了，皮肤都在发光")
-            } else if store.waterMlToday > 0 {
-                list.append("已喝水 \(store.waterMlToday)ml，再来一杯")
-            }
-        }
-        // 纯激励
-        list += [
-            "慢就是快，坚持就是答案",
-            "今天的汗水是明天的线条",
-            "不用和别人比，比昨天好就行",
-            "想放弃的时候，想想为什么开始",
-            "每一餐的选择都在塑造我",
-            "睡个好觉，恢复也是训练",
-            "点点我，换个动作陪你",
-        ]
-        return list
-    }
-
-    // MARK: 轮换
-
+    /// 换一支：天气动画每 3 位插入，其余日常洗牌轮播；碎碎念随动画类别抽
     private func advance() {
-        // 随机事件：约 1/4 概率触发，克制不刷屏；运动事件遵守门控
-        let pool = allowedScenes
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.68)) {
-            if Int.random(in: 0..<4) == 0 {
-                let events = BuddyEvent.allCases.filter {
-                    sportActive || !$0.preferredScene.isSport
+        slot += 1
+        if let snap = weather.snapshot, slot % 3 == 0 {
+            showWeatherAnim(snap)
+        } else {
+            if dailyDeck.isEmpty {
+                dailyDeck = BuddyAnim.dailyPool.shuffled()
+                if dailyDeck.last == anim, dailyDeck.count > 1 {
+                    dailyDeck.swapAt(0, dailyDeck.count - 1)
                 }
-                if let event = events.randomElement() {
-                    activeEvent = event
-                    scene = event.preferredScene
-                    eventBounce = false
-                    thoughtIndex += 1
-                }
-            } else {
-                activeEvent = nil
-                var next = pool.randomElement() ?? .wave
-                while next == scene && pool.count > 1 {
-                    next = pool.randomElement() ?? .wave
-                }
-                scene = next
-                thoughtIndex += 1
             }
-        }
-        if activeEvent != nil {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.45).repeatCount(3, autoreverses: true)) {
-                eventBounce = true
+            var next = dailyDeck.removeLast()
+            if next == anim, !dailyDeck.isEmpty {
+                next = dailyDeck.removeLast()
             }
+            anim = next
+            intensity = nil
+            murmur = MurmurDeck.shared.next(for: anim)
         }
         cycleTick += 1
+        // 预解码下一支日常 + 天气动画，切换零等待
+        var upcoming = Array(dailyDeck.suffix(1))
+        if let snap = weather.snapshot { upcoming.append(snap.kind.anim) }
+        BuddyVideoLoader.shared.prefetch(upcoming)
     }
 
-    // MARK: 格式化
-
-    /// kg → "150斤"（整数不带小数）
-    private func jin(_ kg: Double) -> String { "\(fmtJin(kg * 2))斤" }
-    private func fmtJin(_ value: Double) -> String {
-        let rounded = (value * 10).rounded() / 10
-        if rounded == rounded.rounded() { return String(Int(rounded)) }
-        return String(format: "%.1f", rounded)
+    private func showWeatherAnim(_ snap: BuddyWeatherSnapshot) {
+        anim = snap.kind.anim
+        intensity = snap.kind.intensity
+        murmur = MurmurDeck.shared.next(for: anim, intensity: intensity)
+        BuddyVideoLoader.shared.prefetch(Array(dailyDeck.suffix(1)))
     }
 }
 
@@ -1619,66 +1370,89 @@ struct BigGoButton: View {
     }
 }
 
-/// 训练界面里在跑的小人：跑步素材 + 斜向跑道 + 云朵气泡「跑起来！」
+/// 训练页小人：GO 跑进来后先「待命」（20 待命热身），不自动开始计时；
+/// 真正进入运动状态（计时器运行/手动运动模式）才切 21 陪跑。
 struct TrainingBuddyRunner: View {
-    @AppStorage("ui.glassEnabled") private var glassEnabled: Bool = true
     @EnvironmentObject var store: AppStore
+    @Environment(\.colorScheme) private var scheme
 
-    private var fatness: Double {
-        let heightM = store.profile.heightCm / 100
-        guard heightM > 0.5 else { return 0.35 }
-        let bmi = store.latestWeightKg / (heightM * heightM)
-        return min(1, max(0, (bmi - 18.5) / (32 - 18.5)))
+    private var sportActive: Bool {
+        store.workoutModeOn || store.manualSportMode
+    }
+    private var anim: BuddyAnim { sportActive ? .peipao : .daiming }
+    private var stageBackground: Color {
+        scheme == .dark ? Color(white: 0.16) : Color(white: 0.965)
+    }
+    private var inkColor: Color {
+        scheme == .dark ? Color(white: 0.92) : DS.Palette.ink
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            ZStack {
-                BuddyRoad(width: 360)
-                if let img = BuddyAssets.image(BuddyScene.running.assetKey) {
-                    Image(uiImage: img)
-                        .resizable().scaledToFit()
-                        .frame(height: 168)
-                        .blendMode(.multiply)
-                        .scaleEffect(x: 1 + fatness * 0.26, y: 1, anchor: .bottom)
-                        .offset(x: sin(t * 3.5) * 16, y: abs(sin(t * 7)) * -7)
-                } else {
-                    BuddyFigure(scene: .running, fatness: fatness,
-                                gender: store.profile.gender, height: 168)
-                }
-                // 跑道中线虚线流动
-                HStack(spacing: 16) {
-                    ForEach(0..<6, id: \.self) { _ in
-                        Capsule().fill(DS.Palette.ink.opacity(0.55))
-                            .frame(width: 26, height: 3.5)
-                    }
-                }
-                .offset(x: -CGFloat((t * 1.6).truncatingRemainder(dividingBy: 1)) * 42,
-                        y: 92)
-                .rotationEffect(.degrees(BuddyRoad.angle))
-                // 云朵气泡
-                Text("跑起来！")
-                    .font(.custom("HannotateSC-W5", size: 17))
-                    .foregroundStyle(DS.Palette.ink)
-                    .padding(.horizontal, 20).padding(.vertical, 13)
+        GeometryReader { geo in
+            ZStack(alignment: .topTrailing) {
+                BuddyVideoView(anim: anim, isPlaying: true,
+                               background: stageBackground)
+                    .id(anim)
+                    .transition(.opacity)
+
+                Text(sportActive ? "陪你跑，节奏稳住！" : "待命热身，点开始再计时")
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(inkColor)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 15)
+                    .frame(maxWidth: 240)
                     .background {
                         HandDrawnCloud()
-                            .fill(Color.white.opacity(glassEnabled ? 0.55 : 0.96))
+                            .fill(scheme == .dark ? Color.black.opacity(0.62)
+                                                  : Color.white.opacity(0.94))
                             .overlay(HandDrawnCloud().stroke(
-                                DS.Palette.ink.opacity(0.82),
-                                style: StrokeStyle(lineWidth: 1.9, lineCap: .round,
+                                inkColor.opacity(0.85),
+                                style: StrokeStyle(lineWidth: 2, lineCap: .round,
                                                    lineJoin: .round)))
                     }
                     .rotationEffect(.degrees(-1.1))
-                    .offset(x: 74, y: -88)
+                    .padding(14)
+
+                VStack {
+                    Spacer()
+                    HStack {
+                        Label(sportActive ? "陪跑中" : "待命中",
+                              systemImage: sportActive ? "figure.run" : "figure.stand")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(inkColor)
+                            .padding(.horizontal, 11).padding(.vertical, 6)
+                            .background(Capsule().fill(
+                                scheme == .dark ? Color.black.opacity(0.5)
+                                                : Color.white.opacity(0.88)))
+                            .overlay(Capsule().strokeBorder(
+                                inkColor.opacity(0.25), lineWidth: 1))
+                        Spacer()
+                    }
+                }
+                .padding(14)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 196)
+            .frame(width: geo.size.width, height: geo.size.width / 0.92)
+            .background(stageBackground)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .strokeBorder(inkColor.opacity(scheme == .dark ? 0.55 : 0.9),
+                                  lineWidth: 2)
+            )
+            .shadow(color: DS.Palette.softShadow, radius: 16, y: 8)
+            .animation(.easeInOut(duration: 0.35), value: anim)
         }
-        .accessibilityLabel("小人在跑步，运动中")
+        .aspectRatio(0.92, contentMode: .fit)
+        .frame(maxWidth: .infinity)
+        .onAppear {
+            BuddyVideoLoader.shared.prefetch([.daiming, .peipao, .zanting])
+        }
+        .accessibilityLabel(sportActive ? "小人陪跑中" : "小人待命热身，尚未开始计时")
     }
 }
+
 
 // MARK: - 预览
 

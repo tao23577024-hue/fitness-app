@@ -10,6 +10,9 @@ struct TrainingView: View {
     @State private var detailExercise: LibraryExercise?
     @State private var confirmSplit: TrainingSplit?
     @State private var showTimer = false
+    /// 手表点「开始」自动打开计时器并直接开练（WorkoutTimerView.autoStart）
+    @State private var pendingAutoStart = false
+    @State private var lastRemoteSeq = 0
 
     /// 本周日期（周一起），与计划 7 天对应；完成态按今日勾选近似标记今天
     private var weekDays: [WeekStrip.Day] {
@@ -28,6 +31,16 @@ struct TrainingView: View {
                                  done: allDone,
                                  isToday: idx == store.todayPlanIndex)
         }
+    }
+
+    /// 手表开始 → 打开今日计划计时器并自动开练。
+    /// 计时器已打开时不重复呈现，由 WorkoutTimerView 的远程指令处理开始/恢复；
+    /// 也不改 selectedDay，避免已呈现 sheet 的 dayIndex 被换掉。
+    private func openTimerFromWatch() {
+        guard !showTimer else { return }
+        selectedDay = store.todayPlanIndex
+        pendingAutoStart = true
+        showTimer = true
     }
 
     var body: some View {
@@ -117,7 +130,7 @@ struct TrainingView: View {
                                             if store.isDone(ex) {
                                                 Image(systemName: "checkmark")
                                                     .font(.subheadline.weight(.heavy))
-                                                    .foregroundStyle(Color.white)
+                                                    .foregroundStyle(PastelB.onInk)
                                             }
                                         }
                                         .frame(width: 38, height: 38)
@@ -162,7 +175,28 @@ struct TrainingView: View {
             .pastelBBackground()
             .navigationTitle("训练")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { selectedDay = store.todayPlanIndex }
+            .onAppear {
+                selectedDay = store.todayPlanIndex
+                // 补消费先于视图到达的手表开始指令（如后台唤醒 App 时）
+                if let pending = WatchTimerSignal.pending(),
+                   pending.action == "start" {
+                    lastRemoteSeq = pending.seq
+                    WatchTimerSignal.markConsumed(seq: pending.seq)
+                    openTimerFromWatch()
+                }
+            }
+            .onReceive(NotificationCenter.default
+                .publisher(for: .fitnessRemoteTimerCommand)) { note in
+                // 手表开始运动 → 手机自动打开今日训练计时并开练；
+                // pause/rest/reset 由已打开的 WorkoutTimerView 自己响应，
+                // 计时器未打开时无需动作（运动模式已由 WatchSync 接线切换）。
+                guard let action = note.userInfo?["action"] as? String,
+                      let seq = note.userInfo?["seq"] as? Int,
+                      seq > lastRemoteSeq else { return }
+                lastRemoteSeq = seq
+                WatchTimerSignal.markConsumed(seq: seq)
+                if action == "start" { openTimerFromWatch() }
+            }
             .confirmationDialog("切换分化会用新模板替换当前计划（你改过的动作会被覆盖），确定吗？",
                                 isPresented: Binding(get: { confirmSplit != nil },
                                                      set: { if !$0 { confirmSplit = nil } }),
@@ -192,8 +226,10 @@ struct TrainingView: View {
             .sheet(item: $detailExercise) { lib in
                 NavigationStack { ExerciseDetailView(exercise: lib) }
             }
-            .sheet(isPresented: $showTimer) {
-                WorkoutTimerView(dayIndex: selectedDay)
+            .sheet(isPresented: $showTimer,
+                   onDismiss: { pendingAutoStart = false }) {
+                WorkoutTimerView(dayIndex: selectedDay,
+                                 autoStart: pendingAutoStart)
             }
             .sheet(isPresented: $showAdd) {
                 ExerciseEditor(exercise: Exercise(name: ""), useJin: store.profile.useJin) { new in

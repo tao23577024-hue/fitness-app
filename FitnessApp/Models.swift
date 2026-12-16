@@ -297,7 +297,7 @@ struct AppCustomization: Codable, Equatable {
     var theme: String = "lime"
     /// 外观：system 跟随系统 / light 浅色 / dark 深色
     var appearance: String = "system"
-    /// 玻璃效果开关：开=液态玻璃（iOS 26+ 原生 glassEffect），关=纯色清爽卡片
+    /// 旧版玻璃开关（已停用，扁平黑白线条风格；字段保留兼容老存档）
     var glassEnabled: Bool = true
     /// 液态玻璃透明度 0（最透）…1（最实），实时生效
     var glassOpacity: Double = 1.0
@@ -311,6 +311,16 @@ struct AppCustomization: Codable, Equatable {
     var cardSize: String = "regular"
     /// AI 教练自定义人格（空 = 默认人格）；拼进系统提示，动作协议不可被覆盖
     var coachPersona: String = ""
+    /// AI 教练名字（默认「瑞安」，设置里可改；空/纯空格时按默认名显示）
+    var coachName: String = "瑞安"
+    /// AI 教练自定义头像（JPEG 数据，nil = 默认头像）
+    var coachAvatarData: Data? = nil
+
+    /// 实际显示的教练名（去空白，空则回退默认）
+    var displayCoachName: String {
+        let trimmed = coachName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "瑞安" : trimmed
+    }
 
     init() {}
 
@@ -327,6 +337,8 @@ struct AppCustomization: Codable, Equatable {
         tileSize = try c.decodeIfPresent(String.self, forKey: .tileSize) ?? "medium"
         cardSize = try c.decodeIfPresent(String.self, forKey: .cardSize) ?? "regular"
         coachPersona = try c.decodeIfPresent(String.self, forKey: .coachPersona) ?? ""
+        coachName = try c.decodeIfPresent(String.self, forKey: .coachName) ?? "瑞安"
+        coachAvatarData = try c.decodeIfPresent(Data.self, forKey: .coachAvatarData)
     }
 
     var cardPadding: CGFloat {

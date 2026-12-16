@@ -10,6 +10,8 @@ import HealthKit
 struct WorkoutTimerView: View {
     /// 计划第几天，周一 = 0 … 周日 = 6
     var dayIndex: Int
+    /// 手表点「开始」自动打开时为 true：载入计划后直接开练（TrainingView 传入）
+    var autoStart: Bool = false
 
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var health: HealthKitManager
@@ -82,6 +84,9 @@ struct WorkoutTimerView: View {
     @State private var notificationDenied = false
     @State private var showEndConfirm = false
     @State private var showCloseConfirm = false
+    /// 已处理的手表指令序号（去重：通知与待消费信号可能重复送达同一指令）
+    @State private var lastRemoteSeq = 0
+    @State private var didAutoStart = false
 
     @State private var completedSets = 0
     @State private var completedBySource: [UUID: Int] = [:]
@@ -152,7 +157,11 @@ struct WorkoutTimerView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         if stage == .running { showCloseConfirm = true }
-                        else { cancelNotification(); dismiss() }
+                        else {
+                            cancelNotification()
+                            WorkoutLiveActivityManager.shared.end()
+                            dismiss()
+                        }
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title3).foregroundStyle(.secondary)
@@ -178,6 +187,7 @@ struct WorkoutTimerView: View {
                     applyDoneChecks()
                     endWorkoutModeAndSyncHealth(end: Date())
                     cancelNotification()
+                    endExternalSync()
                     dismiss()
                 }
                 Button("继续训练", role: .cancel) {}
@@ -188,11 +198,27 @@ struct WorkoutTimerView: View {
                 now = Date()
                 // 视图重现时若训练还在进行，恢复运动模式（与 onDisappear 配对）
                 if stage == .running { store.workoutModeOn = true }
+                // 手表点「开始」自动打开：计划载入后直接开练（无动作时停在安排页）
+                if autoStart, !didAutoStart, stage == .setup, !items.isEmpty {
+                    didAutoStart = true
+                    requestPermissionAndStart()
+                }
             }
             .onDisappear {
                 // 兜底：无论以何种方式关闭，计时器的运动模式都不能悬着开
                 // （手动运动模式 manualSportMode 独立，不受影响）
                 store.workoutModeOn = false
+                // 计时中被关闭（状态随视图销毁）：灵动岛与手表不能悬着「训练中」
+                if stage == .running { endExternalSync() }
+            }
+            .onReceive(NotificationCenter.default
+                .publisher(for: .fitnessRemoteTimerCommand)) { note in
+                guard let action = note.userInfo?["action"] as? String,
+                      let seq = note.userInfo?["seq"] as? Int,
+                      seq > lastRemoteSeq else { return }
+                lastRemoteSeq = seq
+                WatchTimerSignal.markConsumed(seq: seq)
+                handleRemoteTimer(action)
             }
             .onReceive(tickTimer) { date in
                 now = date
@@ -435,28 +461,28 @@ struct WorkoutTimerView: View {
                             ProgressRing(progress: ringProgress(for: phase),
                                          color: phase.isRest ? DS.Semantic.fat : DS.Palette.lime,
                                          lineWidth: 14,
-                                         trackColor: Color.white.opacity(0.15))
+                                         trackColor: DS.Palette.onInk.opacity(0.15))
                                 .frame(width: 238, height: 238)
                             VStack(spacing: 2) {
                                 Text(phase.isRest ? "REST" : (phase.mode == .reps ? "REPS" : "WORK"))
                                     .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(Color.white.opacity(0.55))
+                                    .foregroundStyle(DS.Palette.onInk.opacity(0.55))
                                 if phase.mode == .reps && !phase.isRest {
                                     Text("\(phase.reps)")
                                         .font(.system(size: 76, weight: .heavy).italic())
-                                        .monospacedDigit().foregroundStyle(.white)
+                                        .monospacedDigit().foregroundStyle(DS.Palette.onInk)
                                     Text("次 · 做完点完成")
                                         .font(.subheadline)
-                                        .foregroundStyle(Color.white.opacity(0.6))
+                                        .foregroundStyle(DS.Palette.onInk.opacity(0.6))
                                 } else {
                                     Text(clockText(Int(ceil(remaining))))
                                         .font(.system(size: 68, weight: .heavy).italic())
                                         .monospacedDigit()
                                         .foregroundStyle(remaining <= 3.5 && !isPaused
-                                                         ? DS.Semantic.bad : Color.white)
+                                                         ? DS.Semantic.bad : DS.Palette.onInk)
                                     Text(isPaused ? "已暂停" : "剩余")
                                         .font(.subheadline)
-                                        .foregroundStyle(Color.white.opacity(0.6))
+                                        .foregroundStyle(DS.Palette.onInk.opacity(0.6))
                                 }
                             }
                         }
@@ -466,13 +492,13 @@ struct WorkoutTimerView: View {
                             PaperBar(ratio: queue.isEmpty ? 0
                                      : Double(currentIndex) / Double(queue.count),
                                      color: DS.Palette.lime,
-                                     trackColor: Color.white.opacity(0.15))
+                                     trackColor: DS.Palette.onInk.opacity(0.15))
                             HStack {
                                 Text("阶段 \(min(currentIndex + 1, queue.count))/\(queue.count)")
                                 Spacer()
                                 Text("已用 \(clockText(elapsedSec))")
                             }
-                            .font(.footnote).foregroundStyle(Color.white.opacity(0.6))
+                            .font(.footnote).foregroundStyle(DS.Palette.onInk.opacity(0.6))
                             .monospacedDigit()
                         }
                     }
@@ -659,7 +685,11 @@ struct WorkoutTimerView: View {
                     .glassCard(cornerRadius: DS.Radius.tile, padding: 16)
                 }
 
-                Button { cancelNotification(); dismiss() } label: {
+                Button {
+                    cancelNotification()
+                    WorkoutLiveActivityManager.shared.end()
+                    dismiss()
+                } label: {
                     Label("完成", systemImage: "checkmark")
                         .frame(maxWidth: .infinity)
                 }
@@ -800,6 +830,7 @@ struct WorkoutTimerView: View {
         }
         if feedback { switchFeedback(isRest: phase.isRest) }
         if schedule, !isPaused { scheduleNotification() }
+        if schedule { publishExternalState() }
     }
 
     private func recordCompletion(of phase: Phase) {
@@ -842,6 +873,7 @@ struct WorkoutTimerView: View {
             now = Date()
             if let phase = currentPhase { switchFeedback(isRest: phase.isRest) }
             scheduleNotification()
+            publishExternalState()
         }
     }
 
@@ -851,6 +883,7 @@ struct WorkoutTimerView: View {
         isPaused = true
         pauseStartedAt = Date()
         cancelNotification()
+        publishExternalState()
     }
 
     private func resume() {
@@ -864,6 +897,7 @@ struct WorkoutTimerView: View {
         pausedRemaining = nil
         now = Date()
         scheduleNotification()
+        publishExternalState()
     }
 
     private func finishWorkout(completedAll all: Bool) {
@@ -878,6 +912,13 @@ struct WorkoutTimerView: View {
         now = Date()
         stage = .finished
         cancelNotification()
+        WorkoutLiveActivityManager.shared.end(
+            finalState: activityState(kindOverride: "finished",
+                                      titleOverride: completedAll ? "训练完成" : "训练结束"),
+            dismissAfter: 15)
+        WatchSync.sendPhoneTimer(action: "reset", phaseTitle: "",
+                                 setText: "", elapsedSec: elapsedSec,
+                                 endDate: nil)
         applyDoneChecks()
         endWorkoutModeAndSyncHealth(end: finishedAt ?? Date())
         let generator = UINotificationFeedbackGenerator()
@@ -968,6 +1009,7 @@ struct WorkoutTimerView: View {
     private func resetToSetup() {
         store.workoutModeOn = false
         cancelNotification()
+        endExternalSync()
         queue = []
         currentIndex = 0
         endDate = nil
@@ -977,6 +1019,98 @@ struct WorkoutTimerView: View {
         finishedAt = nil
         completedSets = 0
         stage = .setup
+    }
+
+    // MARK: - 手表远程指令 / 灵动岛与手表状态发布
+
+    /// 手表 start / pause / rest / reset → 手机计时器对应状态。
+    /// start 在安排页直接开练、暂停中恢复、结算页重开一套；
+    /// rest 表示手表进入休息：手机若在动作组则完成本组进入休息（已在休息则忽略）；
+    /// reset 表示手表停止：手机结算已完成组后关闭（与「结束并直接关闭」同口径）。
+    private func handleRemoteTimer(_ action: String) {
+        switch action {
+        case "start":
+            switch stage {
+            case .setup:
+                if items.isEmpty { reloadFromPlan() }
+                if !items.isEmpty { requestPermissionAndStart() }
+            case .running:
+                if isPaused { resume() }
+            case .finished:
+                resetToSetup()
+                if !items.isEmpty { requestPermissionAndStart() }
+            }
+        case "pause":
+            if stage == .running, !isPaused { pause() }
+        case "rest":
+            if stage == .running, !isPaused,
+               let phase = currentPhase, !phase.isRest {
+                advance(completedCurrent: true)
+            }
+        case "reset":
+            if stage == .running {
+                applyDoneChecks()
+                endWorkoutModeAndSyncHealth(end: Date())
+                cancelNotification()
+                endExternalSync()
+            }
+            dismiss()
+        default:
+            break
+        }
+    }
+
+    /// 当前阶段状态同步到灵动岛 Live Activity 与手表。
+    /// 手机开始/阶段切换/暂停/恢复都走这里；手表应用时幂等且不回发，无回声。
+    private func publishExternalState() {
+        guard stage == .running, let phase = currentPhase else { return }
+        WorkoutLiveActivityManager.shared.publish(
+            title: planDay.map { "\($0.weekday) · \($0.title)" } ?? "训练",
+            state: activityState())
+        WatchSync.sendPhoneTimer(
+            action: isPaused ? "pause" : (phase.isRest ? "rest" : "start"),
+            phaseTitle: phase.isRest ? phase.restLabel : phase.name,
+            setText: phase.isRest
+                ? (nextWorkDescription ?? "")
+                : "第 \(phase.setIndex)/\(phase.totalSets) 组",
+            elapsedSec: elapsedSec,
+            endDate: isPaused ? nil : endDate)
+    }
+
+    /// 立即结束灵动岛并让手表回 idle（重置 / 直接关闭 / 计时中视图销毁）
+    private func endExternalSync() {
+        WorkoutLiveActivityManager.shared.end()
+        WatchSync.sendPhoneTimer(action: "reset", phaseTitle: "",
+                                 setText: "", elapsedSec: elapsedSec,
+                                 endDate: nil)
+    }
+
+    /// 组装 Live Activity 状态：倒计时/已用时长都用墙钟锚点，Widget 自行走秒
+    private func activityState(kindOverride: String? = nil,
+                               titleOverride: String? = nil)
+        -> WorkoutActivityAttributes.ContentState {
+        let phase = currentPhase
+        let kind = kindOverride ?? (isPaused ? "paused"
+            : (phase?.isRest == true ? "rest"
+               : (phase?.mode == .reps ? "reps" : "work")))
+        let elapsed = elapsedSec
+        return WorkoutActivityAttributes.ContentState(
+            phaseKind: kind,
+            phaseTitle: titleOverride
+                ?? (phase.map { $0.isRest ? $0.restLabel : $0.name } ?? "训练"),
+            setText: phase.map {
+                $0.isRest ? (nextWorkDescription.map { "下一组：\($0)" } ?? "")
+                          : "第 \($0.setIndex)/\($0.totalSets) 组 · \($0.reps) 次"
+            } ?? "",
+            nextText: kindOverride == nil ? nextDescription : "",
+            endDate: (isPaused || kindOverride != nil) ? nil : endDate,
+            remainingSec: Int(ceil(remaining)),
+            elapsedBase: (isPaused || kindOverride != nil)
+                ? nil : Date().addingTimeInterval(-TimeInterval(elapsed)),
+            elapsedSec: elapsed,
+            progress: queue.isEmpty ? 0
+                : Double(min(currentIndex + 1, queue.count)) / Double(queue.count),
+            isPaused: isPaused)
     }
 
     // MARK: - 提醒（震动 / 音效 / 本地通知）

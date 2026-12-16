@@ -1,16 +1,17 @@
 import SwiftUI
 
-/// 主框架：粉彩多巴胺悬浮 Tab 栏（6 个入口，选中项粉彩胶囊）。
-/// 遮挡处理（思路参考 union-tab-view / LiquidGlassKit 的悬浮栏 + safe area 做法，独立实现）：
+/// 主框架：扁平黑白线条悬浮 Tab 栏（6 个入口，选中项墨胶囊反色字）。
+/// 遮挡处理：
 /// - 内容底部预留足量安全区，滚动到底不被选项栏压住；
 /// - 向下滚动内容时选项栏收起为小胶囊（只剩图标），回滚/点按展开；
 /// - 教练页键盘弹出时选项栏隐藏，输入框不被挡；
-/// - 底栏为奶油纸白胶囊，选中项粉彩胶囊+粗黑字；内容底部安全区不变，不遮挡。
+/// - 底栏为实色描边胶囊（纸纹+细阴影，无液态玻璃），夜间自动反色；
+///   内容底部安全区不变，不遮挡。教练 tab 头像保留。
 struct ContentView: View {
     @EnvironmentObject var store: AppStore
     @State private var selectedTab = 0
     @Namespace private var tabBubble
-    /// 拖动 scrub 时气泡的横向拉伸（液态感）
+    /// 拖动 scrub 时选中胶囊的横向拉伸
     @State private var bubbleStretch: CGFloat = 1
 
     private let tabs: [(title: String, icon: String)] = [
@@ -88,9 +89,9 @@ struct ContentView: View {
             .zIndex(selectedTab == index ? 1 : 0)
     }
 
-    /// 微信式液态底栏：悬浮玻璃胶囊（内容透过可见）+ 选中灰气泡
-    /// matchedGeometry 液态滑动 morph，可按住拖动 scrub 切换，
-    /// 滚动时收缩为纯图标小胶囊（minimized）。
+    /// 扁平描边底栏：实色纸面胶囊 + 墨线描边 + 纸纹细影，
+    /// 选中项墨底反色字（夜间白底黑字），matchedGeometry 滑动，
+    /// 可按住拖动 scrub 切换，滚动时收缩为纯图标小胶囊（minimized）。
     private var tabBar: some View {
         GeometryReader { geo in
             HStack(spacing: 2) {
@@ -105,8 +106,8 @@ struct ContentView: View {
                             if idx == 1 {
                                 CoachAvatarView(size: minimized ? 22 : 25)
                                     .overlay(Circle().strokeBorder(
-                                        selectedTab == idx ? PastelB.ink.opacity(0.7)
-                                                           : Color.clear,
+                                        selectedTab == idx ? PastelB.onInk
+                                                           : PastelB.lineSoft,
                                         lineWidth: 1.6))
                             } else {
                                 Image(systemName: tab.icon)
@@ -122,19 +123,18 @@ struct ContentView: View {
                             }
                         }
                         .foregroundStyle(selectedTab == idx
-                            ? PastelB.ink : PastelB.ink.opacity(0.48))
+                            ? PastelB.onInk : PastelB.ink.opacity(0.55))
                         .scaleEffect(selectedTab == idx ? 1.04 : 1)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, minimized ? 6 : 7)
                         .background {
                             if selectedTab == idx {
                                 Capsule()
-                                    .fill(Color.white.opacity(0.72))
-                                    .overlay(Capsule().fill(PastelB.color(idx).opacity(0.28)))
+                                    .fill(PastelB.ink)
                                     .overlay(Capsule().strokeBorder(
-                                        Color.white.opacity(0.55), lineWidth: 0.8))
-                                    .shadow(color: Color.black.opacity(0.05),
-                                            radius: 6, y: 2)
+                                        PastelB.line, lineWidth: 1.2))
+                                    .shadow(color: DS.Palette.softShadow,
+                                            radius: 4, y: 2)
                                     .scaleEffect(x: bubbleStretch, y: 2 - bubbleStretch > 0.82 ? 2 - bubbleStretch : 0.82)
                                     .matchedGeometryEffect(id: "tabBubble",
                                                            in: tabBubble)
@@ -147,7 +147,6 @@ struct ContentView: View {
                 }
             }
             .padding(.horizontal, 8).padding(.vertical, 5)
-            .nativeGlassContainer()
             .modifier(LiquidGlassBackground(cornerRadius: 999))
             .gesture(
                 DragGesture(minimumDistance: 12)
@@ -177,90 +176,94 @@ struct ContentView: View {
 }
 
 
-// MARK: - 粉彩多巴胺组件（B 组本地定义，颜色全部 Color(red:green:blue:) 写死，
-// 不依赖 DesignSystem 的新符号；供 Training/ExerciseLibrary/Weight/Settings/Onboarding 共用）
+// MARK: - 黑白线条组件（B 组旧名保留，颜色全部动态黑白灰阶，夜间自动反色；
+// 供 Training/ExerciseLibrary/Weight/Settings/Onboarding 共用）
 
 enum PastelB {
-    static let ink    = Color(red: 0.09, green: 0.09, blue: 0.11)
-    static let blue   = Color(red: 0.76, green: 0.87, blue: 1.00)
-    static let pink   = Color(red: 1.00, green: 0.80, blue: 0.87)
-    static let purple = Color(red: 0.86, green: 0.80, blue: 1.00)
-    static let orange = Color(red: 1.00, green: 0.84, blue: 0.68)
-    static let cream  = Color(red: 1.00, green: 0.93, blue: 0.76)
-    static let mint   = Color(red: 0.78, green: 0.94, blue: 0.85)
-    static let paper  = Color(red: 1.00, green: 0.98, blue: 0.94)
+    /// 墨色：浅色近黑、夜间近白
+    static let ink    = DS.Palette.ink
+    /// 墨色之上的前景：黑底白字 / 白底黑字
+    static let onInk  = DS.Palette.onInk
+    /// 主描边 / 次描边
+    static let line     = DS.Palette.line
+    static let lineSoft = DS.Palette.lineSoft
+    /// 卡面 / 填充灰
+    static let card = DS.Palette.card
+    static let fill = DS.Palette.fill
+    // 旧粉彩名兼容：现为不同深浅的灰阶
+    static let blue   = DS.Palette.sky
+    static let pink   = DS.Palette.pink
+    static let purple = DS.Palette.lavender
+    static let orange = DS.Palette.peach
+    static let cream  = DS.Palette.cream
+    static let mint   = DS.Palette.mint
+    static let paper  = DS.Palette.paper
     static let cycle: [Color] = [blue, pink, purple, orange, cream, mint]
     static func color(_ index: Int) -> Color {
         cycle[((index % cycle.count) + cycle.count) % cycle.count]
     }
 }
 
-/// 粉彩大圆角卡：柔和阴影 + 卡内强制浅色/黑字，深色模式下也保持粉彩可读
+/// 灰阶圆角卡：实色填充 + 墨线描边 + 纸纹细影，文字随外观自动反色（不再强制浅色）
 struct PastelBCard: ViewModifier {
     var color: Color
     var padding: CGFloat = 18
-    var radius: CGFloat = 28
+    var radius: CGFloat = 24
     func body(content: Content) -> some View {
         content
             .padding(padding)
             .foregroundStyle(PastelB.ink)
-            .environment(\.colorScheme, .light)
             .modifier(LiquidGlassBackground(cornerRadius: radius, tint: color))
     }
 }
 
-/// 页面粉彩渐变底（奶油黄 → 纸白 → 浅蓝/粉）
+/// 页面纸纹底（纸白/近黑 + 纸纹横线，夜间自动反色）
 struct PastelBBackground: ViewModifier {
     func body(content: Content) -> some View {
-        content.background {
-            LinearGradient(
-                colors: [PastelB.cream.opacity(0.32), PastelB.paper,
-                         PastelB.blue.opacity(0.26), PastelB.pink.opacity(0.24)],
-                startPoint: .topLeading, endPoint: .bottomTrailing)
-            .ignoresSafeArea()
-        }
+        content.modifier(AppBackgroundModifier())
     }
 }
 
 extension View {
-    func pastelBCard(_ color: Color, padding: CGFloat = 18, radius: CGFloat = 28) -> some View {
+    func pastelBCard(_ color: Color, padding: CGFloat = 18, radius: CGFloat = 24) -> some View {
         modifier(PastelBCard(color: color, padding: padding, radius: radius))
     }
     func pastelBBackground() -> some View { modifier(PastelBBackground()) }
 }
 
-/// 黑色胶囊主按钮
+/// 墨胶囊主按钮（夜间白胶囊黑字）
 struct PastelBPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline.weight(.bold))
-            .foregroundStyle(Color.white)
+            .foregroundStyle(PastelB.onInk)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15).padding(.horizontal, 22)
             .background(Capsule().fill(PastelB.ink))
-            .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 6)
+            .overlay(Capsule().strokeBorder(PastelB.line, lineWidth: 1.5))
+            .shadow(color: DS.Palette.softShadow, radius: 6, x: 0, y: 3)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.9 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.8), value: configuration.isPressed)
     }
 }
 
-/// 白色胶囊次按钮
+/// 纸白胶囊次按钮（描边，夜间深灰底白字）
 struct PastelBSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline.weight(.bold))
             .foregroundStyle(PastelB.ink)
             .padding(.vertical, 15).padding(.horizontal, 22)
-            .background(Capsule().fill(Color.white.opacity(0.85)))
-            .overlay(Capsule().strokeBorder(PastelB.ink.opacity(0.12), lineWidth: 1))
-            .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
+            .background(Capsule().fill(PastelB.card))
+            .overlay(Capsule().strokeBorder(PastelB.line, lineWidth: 1.5))
+            .shadow(color: DS.Palette.softShadow, radius: 5, x: 0, y: 2)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.8), value: configuration.isPressed)
     }
 }
 
-/// 筛选 Chips：选中黑胶囊，未选粉彩胶囊
+/// 筛选 Chips：选中墨胶囊反色字，未选灰阶胶囊描边
 struct PastelBChip: View {
     var title: String
     var selected: Bool
@@ -270,16 +273,17 @@ struct PastelBChip: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(selected ? Color.white : PastelB.ink)
+                .foregroundStyle(selected ? PastelB.onInk : PastelB.ink)
                 .padding(.horizontal, 16).padding(.vertical, 9)
                 .background(Capsule().fill(selected ? PastelB.ink : color))
-                .shadow(color: Color.black.opacity(0.07), radius: 8, x: 0, y: 3)
+                .overlay(Capsule().strokeBorder(PastelB.line, lineWidth: 1.2))
+                .shadow(color: DS.Palette.softShadow, radius: 4, x: 0, y: 2)
         }
         .buttonStyle(.plain)
     }
 }
 
-/// 粗黑大标题页眉（眉题粉彩小胶囊 + 42pt 粗黑标题）
+/// 粗黑大标题页眉（眉题描边小胶囊 + 42pt 粗黑标题，夜间自动反白）
 struct PastelBHeader: View {
     var eyebrow: String
     var title: String
@@ -292,6 +296,7 @@ struct PastelBHeader: View {
                 .foregroundStyle(PastelB.ink)
                 .padding(.horizontal, 12).padding(.vertical, 5)
                 .background(Capsule().fill(eyebrowColor))
+                .overlay(Capsule().strokeBorder(PastelB.line, lineWidth: 1.2))
             Text(title)
                 .font(.system(size: 42, weight: .heavy, design: .rounded))
                 .kerning(-1)
@@ -306,10 +311,10 @@ struct PastelBHeader: View {
     }
 }
 
-/// 圆形图标按钮的图标部分（白底圆 + 黑图标）
+/// 圆形图标按钮的图标部分（实色圆底 + 墨线描边 + 墨图标）
 struct PastelBCircleIcon: View {
     var systemName: String
-    var fill: Color = Color.white.opacity(0.65)
+    var fill: Color = PastelB.card
     var iconColor: Color = PastelB.ink
     var size: CGFloat = 36
     var body: some View {
@@ -318,10 +323,11 @@ struct PastelBCircleIcon: View {
             .foregroundStyle(iconColor)
             .frame(width: size, height: size)
             .background(Circle().fill(fill))
+            .overlay(Circle().strokeBorder(PastelB.line, lineWidth: 1.2))
     }
 }
 
-/// 粉彩数据瓷砖（大数字 + 标签），外层再套 pastelBCard 上色
+/// 数据瓷砖（大数字 + 标签），外层再套 pastelBCard 上灰
 struct PastelBStatTile: View {
     var value: String
     var label: String
@@ -339,17 +345,18 @@ struct PastelBStatTile: View {
     }
 }
 
-/// 粉彩卡内进度条：白轨 + 黑填充胶囊
+/// 卡内进度条：灰轨 + 墨填充胶囊 + 淡描边
 struct PastelBBar: View {
     var ratio: Double
     var height: CGFloat = 10
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.55))
+                Capsule().fill(DS.Palette.track)
                 Capsule().fill(PastelB.ink)
                     .frame(width: max(height, geo.size.width * min(1, max(0, ratio))))
             }
+            .overlay(Capsule().strokeBorder(PastelB.lineSoft, lineWidth: 1))
         }
         .frame(height: height)
     }
