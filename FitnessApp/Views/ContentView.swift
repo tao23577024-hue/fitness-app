@@ -9,6 +9,9 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var store: AppStore
     @State private var selectedTab = 0
+    @Namespace private var tabBubble
+    /// 拖动 scrub 时气泡的横向拉伸（液态感）
+    @State private var bubbleStretch: CGFloat = 1
 
     private let tabs: [(title: String, icon: String)] = [
         ("今日", "flame.fill"),
@@ -85,53 +88,105 @@ struct ContentView: View {
             .zIndex(selectedTab == index ? 1 : 0)
     }
 
+    /// 微信式液态底栏：悬浮玻璃胶囊（内容透过可见）+ 选中灰气泡
+    /// matchedGeometry 液态滑动 morph，可按住拖动 scrub 切换，
+    /// 滚动时收缩为纯图标小胶囊（minimized）。
     private var tabBar: some View {
-        HStack(spacing: 2) {
-            ForEach(Array(tabs.enumerated()), id: \.offset) { idx, tab in
-                Button {
-                    selectedTab = idx
-                    if minimized {
-                        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                            store.tabBarMinimized = false
+        GeometryReader { geo in
+            HStack(spacing: 2) {
+                ForEach(Array(tabs.enumerated()), id: \.offset) { idx, tab in
+                    Button {
+                        withAnimation(.spring(response: 0.42, dampingFraction: 0.72)) {
+                            selectedTab = idx
+                            if minimized { store.tabBarMinimized = false }
                         }
+                    } label: {
+                        VStack(spacing: 3) {
+                            if idx == 1 {
+                                CoachAvatarView(size: minimized ? 22 : 25)
+                                    .overlay(Circle().strokeBorder(
+                                        selectedTab == idx ? PastelB.ink.opacity(0.7)
+                                                           : Color.clear,
+                                        lineWidth: 1.6))
+                            } else {
+                                Image(systemName: tab.icon)
+                                    .font(.system(size: minimized ? 16 : 18,
+                                                  weight: .semibold))
+                                    .frame(height: minimized ? 22 : 25)
+                                    .symbolEffect(.bounce, value: selectedTab == idx)
+                            }
+                            if !minimized {
+                                Text(tab.title)
+                                    .font(.caption2.weight(selectedTab == idx
+                                                           ? .bold : .medium))
+                            }
+                        }
+                        .foregroundStyle(selectedTab == idx
+                            ? PastelB.ink : PastelB.ink.opacity(0.48))
+                        .scaleEffect(selectedTab == idx ? 1.04 : 1)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, minimized ? 6 : 7)
+                        .background {
+                            if selectedTab == idx {
+                                Capsule()
+                                    .fill(LinearGradient(
+                                        colors: [Color.white.opacity(0.85),
+                                                 PastelB.color(idx).opacity(0.75)],
+                                        startPoint: .top, endPoint: .bottom))
+                                    .overlay(Capsule().strokeBorder(
+                                        Color.white.opacity(0.9), lineWidth: 1))
+                                    .shadow(color: Color.black.opacity(0.10),
+                                            radius: 8, y: 3)
+                                    .scaleEffect(x: bubbleStretch, y: 2 - bubbleStretch > 0.82 ? 2 - bubbleStretch : 0.82)
+                                    .matchedGeometryEffect(id: "tabBubble",
+                                                           in: tabBubble)
+                            }
+                        }
+                        .contentShape(Capsule())
                     }
-                } label: {
-                    VStack(spacing: 3) {
-                        if idx == 1 {
-                            CoachAvatarView(size: minimized ? 22 : 26)
-                                .overlay(Circle().strokeBorder(
-                                    selectedTab == idx ? PastelB.ink : Color.clear,
-                                    lineWidth: 2))
-                        } else {
-                            Image(systemName: tab.icon)
-                                .font(.system(size: minimized ? 17 : 19, weight: .semibold))
-                                .frame(height: minimized ? 22 : 26)
-                        }
-                        if !minimized {
-                            Text(tab.title)
-                                .font(.caption2.weight(selectedTab == idx ? .bold : .medium))
-                        }
-                    }
-                    .foregroundStyle(selectedTab == idx
-                        ? PastelB.ink : PastelB.ink.opacity(0.45))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, minimized ? 6 : 8)
-                    .background {
-                        if selectedTab == idx {
-                            Capsule().fill(PastelB.color(idx))
-                        }
-                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(tab.title)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
             }
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .background {
+                Capsule().fill(.ultraThinMaterial)
+                    .overlay(Capsule().fill(Color.white.opacity(0.34)))
+                    .overlay(Capsule().fill(LinearGradient(
+                        colors: [Color.white.opacity(0.5), .clear],
+                        startPoint: .top, endPoint: .center)))
+                    .overlay(Capsule().strokeBorder(
+                        LinearGradient(colors: [Color.white.opacity(0.95),
+                                                Color.white.opacity(0.25)],
+                                       startPoint: .topLeading,
+                                       endPoint: .bottomTrailing),
+                        lineWidth: 1.2))
+                    .shadow(color: Color.black.opacity(0.14), radius: 22, y: 9)
+            }
+            .gesture(
+                DragGesture(minimumDistance: 12)
+                    .onChanged { v in
+                        let w = geo.size.width - 16
+                        let idx = min(tabs.count - 1,
+                                      max(0, Int((v.location.x - 8) / max(1, w)
+                                                 * CGFloat(tabs.count))))
+                        withAnimation(.spring(response: 0.35,
+                                              dampingFraction: 0.68)) {
+                            bubbleStretch = 1.16
+                            if idx != selectedTab { selectedTab = idx }
+                        }
+                    }
+                    .onEnded { _ in
+                        withAnimation(.spring(response: 0.45,
+                                              dampingFraction: 0.6)) {
+                            bubbleStretch = 1
+                        }
+                    })
         }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(Capsule().fill(PastelB.paper.opacity(0.96)))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
-        .padding(.horizontal, minimized ? 44 : 16)
+        .frame(height: minimized ? 46 : 62)
+        .padding(.horizontal, minimized ? 52 : 18)
         .padding(.bottom, 8)
-        .shadow(color: PastelB.pink.opacity(0.45), radius: 20, y: 8)
+        .animation(.spring(response: 0.45, dampingFraction: 0.78), value: minimized)
     }
 }
 

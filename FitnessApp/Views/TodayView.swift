@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// 首页滚动偏移（小人视差用）
+private struct ScrollOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
 struct TodayView: View {
     @Binding var selectedTab: Int
     @EnvironmentObject var store: AppStore
@@ -8,6 +16,8 @@ struct TodayView: View {
     @State private var showAddMeal = false
     @State private var showTimer = false
     @State private var openTile: TileKind? = nil
+    @State private var buddyTapTick = 0
+    @State private var scrollOffset: CGFloat = 0
 
     /// Loopr 式数据瓷砖种类，点开进对应详情
     enum TileKind: String, Identifiable {
@@ -65,19 +75,57 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DS.Space.section) {
-                    PageHeader(eyebrow: greetingEyebrow,
-                               title: "今日",
-                               subtitle: "\(greetingTitle) \(store.profile.goal.rawValue)进行中 · 当前 \(store.profile.displayWeight(store.latestWeightKg))，目标 \(store.profile.displayWeight(store.profile.targetKg))",
-                               accent: store.profile.accent.color)
-                        .appearIn(0)
+            ZStack(alignment: .top) {
+                // 人物 UI 在整个界面最底层：固定舞台，滚动时视差慢移，
+                // 悬浮液态玻璃模块盖上来仍能透过玻璃看到小人
+                AvatarBuddyBackdrop(tapTick: $buddyTapTick)
+                    .padding(.top, 128)
+                    .offset(y: -min(max(scrollOffset, 0), 420) * 0.32)
+                    .opacity(1 - min(max(scrollOffset - 260, 0), 260) / 260 * 0.35)
+                    .allowsHitTesting(false)
 
-                    // 定制化卡片：顺序/显隐/尺寸在设置里调，本地持久化
-                    ForEach(visibleCardKeys, id: \.self) { key in
-                        cardView(key)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        PageHeader(eyebrow: greetingEyebrow,
+                                   title: "今日",
+                                   subtitle: "\(greetingTitle) 当前 \(store.profile.displayWeight(store.latestWeightKg))，目标 \(store.profile.displayWeight(store.profile.targetKg))",
+                                   accent: store.profile.accent.color)
+                            .appearIn(0)
+
+                        // hero 透明区：露出底层小人，点按换动作/触发随机事件
+                        Color.clear.frame(height: 318)
+                            .contentShape(Rectangle())
+                            .onTapGesture { buddyTapTick += 1 }
+                            .accessibilityLabel("小人舞台，点按换动作")
+                            .accessibilityAddTraits(.isButton)
+
+                        if !store.customization.hiddenCards.contains("buddy") {
+                            BuddyStageBar().appearIn(1)
+                        }
+
+                        // 液态玻璃模块三尺寸：一行一个大卡 / 一行两个中卡 /
+                        // 一行三个小卡（数据瓷砖），顺序/显隐仍由设置驱动
+                        ForEach(moduleRows, id: \.self) { row in
+                            if row.count == 2 {
+                                HStack(alignment: .top, spacing: 14) {
+                                    cardView(row[0]).frame(maxWidth: .infinity)
+                                    cardView(row[1]).frame(maxWidth: .infinity)
+                                }
+                            } else {
+                                cardView(row[0])
+                            }
+                        }
                     }
-                }.padding(.horizontal, DS.Space.pageH).padding(.bottom, DS.Space.xxl)
+                    .padding(.horizontal, DS.Space.pageH)
+                    .padding(.bottom, DS.Space.xxl)
+                    .background(GeometryReader { geo in
+                        Color.clear.preference(
+                            key: ScrollOffsetKey.self,
+                            value: -geo.frame(in: .named("todayScroll")).minY)
+                    })
+                }
+                .coordinateSpace(name: "todayScroll")
+                .onPreferenceChange(ScrollOffsetKey.self) { scrollOffset = $0 }
             }
             .appBackground(accent: store.profile.accent.color)
             .overlay(alignment: .topTrailing) { fitnessCircleButton }
@@ -90,7 +138,23 @@ struct TodayView: View {
         }
     }
 
-
+    /// 模块尺寸分级：中卡（coach/water/health）相邻两两成行，其余整行大卡
+    private var moduleRows: [[String]] {
+        let medium: Set<String> = ["coach", "water", "health"]
+        var rows: [[String]] = []
+        var pending: String? = nil
+        for key in visibleCardKeys where key != "buddy" {
+            if medium.contains(key) {
+                if let p = pending { rows.append([p, key]); pending = nil }
+                else { pending = key }
+            } else {
+                if let p = pending { rows.append([p]); pending = nil }
+                rows.append([key])
+            }
+        }
+        if let p = pending { rows.append([p]) }
+        return rows
+    }
 
     /// 右上角圆形悬浮健身入口：点开训练板块，长按开计时器
     private var fitnessCircleButton: some View {
@@ -151,15 +215,14 @@ struct TodayView: View {
     private func cardView(_ key: String) -> some View {
         switch key {
         case "buddy":
-                    // 拟人小人：体型随体重阶段变化，想法气泡 + 随机动作
-                    AvatarBuddyCard().appearIn(1)
+                    EmptyView() // 小人已在界面最底层，见 AvatarBuddyBackdrop
         case "workout":
                     // 粉彩紫卡：今日训练（视觉锚点）+ 黑胶囊主按钮
                     if store.plan.indices.contains(store.todayPlanIndex) {
                         let day = store.plan[store.todayPlanIndex]
                         let totalSets = day.exercises.reduce(0) { $0 + $1.sets }
                         let doneCount = day.exercises.filter { store.isDone($0) }.count
-                        VStack(alignment: .leading, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 14) {
                             HStack {
                                 Text("今日训练")
                                     .font(.caption.weight(.bold)).foregroundStyle(.white)
@@ -170,43 +233,28 @@ struct TodayView: View {
                             }
                             Text(day.title)
                                 .font(DS.TypeScale.cardTitle).kerning(-0.5)
-                            HStack(alignment: .top, spacing: 10) {
-                                StatTile(value: "\(day.exercises.count)", label: "动作",
-                                         accent: DS.Palette.lavenderDeep)
-                                    .padding(12)
-                                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                        .fill(DS.Palette.miniCard))
-                                StatTile(value: "\(totalSets)", label: "总组数",
-                                         accent: DS.Palette.pinkDeep)
-                                    .padding(12)
-                                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                        .fill(DS.Palette.miniCard))
-                                StatTile(value: "\(doneCount)/\(day.exercises.count)", label: "已完成",
-                                         accent: DS.Palette.mintDeep)
-                                    .padding(12)
-                                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                        .fill(DS.Palette.miniCard))
-                            }
-                            if !day.exercises.isEmpty {
-                                HStack(spacing: 8) {
-                                    ForEach(Array(day.exercises.prefix(3))) { ex in
-                                        InkChip(title: ex.name)
-                                    }
-                                }
-                            }
-                            Button { selectedTab = 2 } label: {
-                                HStack(spacing: 8) {
-                                    Text(day.exercises.isEmpty ? "休息日，去看看计划" : "开始训练")
-                                    Image(systemName: "play.fill").font(.subheadline)
-                                }.frame(maxWidth: .infinity)
-                            }.buttonStyle(PrimaryButtonStyle())
-                            if !day.exercises.isEmpty {
-                                Button { showTimer = true } label: {
+                            Text(day.exercises.isEmpty ? "今天休息，散散步也很好"
+                                 : "\(day.exercises.count) 个动作 · \(totalSets) 组 · 已完成 \(doneCount)/\(day.exercises.count)")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            HStack(spacing: 10) {
+                                Button { selectedTab = 2 } label: {
                                     HStack(spacing: 8) {
-                                        Image(systemName: "timer")
-                                        Text("训练计时（动作/休息安排）")
+                                        Text(day.exercises.isEmpty ? "看计划" : "开始训练")
+                                        Image(systemName: "play.fill").font(.subheadline)
                                     }.frame(maxWidth: .infinity)
-                                }.buttonStyle(SecondaryButtonStyle())
+                                }.buttonStyle(PrimaryButtonStyle())
+                                if !day.exercises.isEmpty {
+                                    Button { showTimer = true } label: {
+                                        Image(systemName: "timer")
+                                            .font(.headline.weight(.bold))
+                                            .frame(width: 52, height: 52)
+                                            .background(Circle().fill(Color.white.opacity(0.55)))
+                                            .overlay(Circle().strokeBorder(
+                                                Color.white.opacity(0.8), lineWidth: 1))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("训练计时")
+                                }
                             }
                         }.pastelCard(tint: DS.Palette.lavender,
                                      padding: store.customization.cardPadding + 2).appearIn(1)
@@ -252,19 +300,6 @@ struct TodayView: View {
                             MacroBar(title: "脂肪", value: totals.fat,
                                      target: Double(store.profile.fatTargetG), color: DS.Semantic.fat)
                         }
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text("近 7 天摄入").font(.caption.weight(.bold))
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                                Text("千卡").font(.caption2).foregroundStyle(.secondary)
-                            }
-                            PastelBarChart(values: last7 { Double($0.kcal) },
-                                           color: DS.Palette.peachDeep, height: 52)
-                        }
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .fill(DS.Palette.miniCard))
                         Button { showAddMeal = true } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "plus").font(.subheadline.weight(.bold))
@@ -274,122 +309,92 @@ struct TodayView: View {
                     }.pastelCard(tint: DS.Palette.cream,
                                  padding: store.customization.cardPadding + 2).appearIn(1)
         case "tiles":
-                    // Loopr 式数据瓷砖：状态色 + 小趋势，点开进详情
-                    VStack(alignment: .leading, spacing: DS.Space.m) {
+                    // 小卡尺寸：一行三个液态玻璃数据小卡，点开详情
+                    VStack(alignment: .leading, spacing: 12) {
                         SectionTitle(title: "今日数据", systemImage: "square.grid.2x2.fill",
                                      tint: DS.Palette.pink, iconColor: DS.Palette.pinkDeep)
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.m),
-                                                 count: store.customization.tileColumns),
-                                  spacing: DS.Space.m) {
-                            DataTile(title: "热量", systemImage: "flame.fill",
-                                     value: remain >= 0 ? "剩 \(remain)" : "超 \(-remain)",
-                                     subtitle: "已摄入 \(totals.kcal) / 预算 \(store.profile.calorieTarget) 千卡",
-                                     color: DS.Semantic.calories,
-                                     status: remain < 0 ? .bad
-                                         : status(ratio: Double(totals.kcal) / Double(max(1, store.profile.calorieTarget)), good: 0.6, warn: 0.25),
-                                     spark: last7 { Double($0.kcal) }, minHeight: store.customization.tileMinHeight) { openTile = .calories }
-                            DataTile(title: "蛋白质", systemImage: "fish.fill",
-                                     value: "\(Int(totals.protein.rounded()))g",
-                                     subtitle: "目标 \(store.profile.proteinTargetG)g，还差 \(max(0, store.profile.proteinTargetG - Int(totals.protein)))g",
-                                     color: DS.Semantic.protein,
-                                     status: status(ratio: totals.protein / Double(max(1, store.profile.proteinTargetG))),
-                                     spark: last7 { $0.protein }, minHeight: store.customization.tileMinHeight) { openTile = .protein }
-                            DataTile(title: "步数", systemImage: "figure.walk",
-                                     value: health.authorized ? "\(health.snapshot.steps)" : "--",
-                                     subtitle: health.authorized
-                                         ? "目标 \(store.profile.stepGoal) 步 · 活动消耗 \(health.snapshot.activeKcal) 千卡"
-                                         : "授权苹果健康后显示",
-                                     color: DS.Semantic.steps,
-                                     status: health.authorized
-                                         ? status(ratio: Double(health.snapshot.steps) / Double(max(1, store.profile.stepGoal)))
-                                         : .neutral,
-                                     progress: health.authorized
-                                         ? Double(health.snapshot.steps) / Double(max(1, store.profile.stepGoal)) : nil,
-                                     minHeight: store.customization.tileMinHeight) { openTile = .steps }
-                            DataTile(title: "睡眠", systemImage: "moon.zzz.fill",
-                                     value: health.authorized && health.snapshot.sleepHours > 0
-                                         ? String(format: "%.1f 小时", health.snapshot.sleepHours) : "--",
-                                     subtitle: health.authorized ? "目标 7.5 小时，规律比时长更重要" : "授权苹果健康后显示",
-                                     color: DS.Semantic.sleep,
-                                     status: health.snapshot.sleepHours >= 7 ? .good
-                                         : (health.snapshot.sleepHours >= 6 ? .warn
-                                            : (health.snapshot.sleepHours > 0 ? .bad : .neutral)),
-                                     progress: health.snapshot.sleepHours > 0 ? health.snapshot.sleepHours / 7.5 : nil,
-                                     minHeight: store.customization.tileMinHeight) { openTile = .sleep }
-                            DataTile(title: "恢复", systemImage: "heart.fill",
-                                     value: recoveryScore.map { "\($0) 分" } ?? "--",
-                                     subtitle: recoveryScore == nil
-                                         ? "授权苹果健康后按睡眠/心率/活动估算"
-                                         : "估算 · 静息心率 \(health.snapshot.restingHeartRate) 次/分",
-                                     color: DS.Semantic.recovery,
-                                     status: recoveryScore.map { $0 >= 75 ? TileStatus.good : ($0 >= 55 ? .warn : .bad) } ?? .neutral,
-                                     progress: recoveryScore.map { Double($0) / 100 },
-                                     minHeight: store.customization.tileMinHeight) { openTile = .recovery }
-                            DataTile(title: "体重", systemImage: "scalemass.fill",
-                                     value: store.profile.displayWeight(store.latestWeightKg),
-                                     subtitle: "目标 \(store.profile.displayWeight(store.profile.targetKg))，还差 \(store.profile.displayWeight(abs(store.latestWeightKg - store.profile.targetKg)))",
-                                     color: DS.Semantic.weight,
-                                     status: weightSpark.count >= 2 ? .good : .neutral,
-                                     spark: weightSpark, minHeight: store.customization.tileMinHeight) { openTile = .weight }
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12),
+                                                 count: 3), spacing: 12) {
+                            smallTile(.calories, "热量", "flame.fill",
+                                      remain >= 0 ? "剩\(remain)" : "超\(-remain)",
+                                      DS.Semantic.calories)
+                            smallTile(.protein, "蛋白", "fish.fill",
+                                      "\(Int(totals.protein.rounded()))g",
+                                      DS.Semantic.protein)
+                            smallTile(.steps, "步数", "figure.walk",
+                                      health.authorized ? "\(health.snapshot.steps)" : "--",
+                                      DS.Semantic.steps)
+                            smallTile(.sleep, "睡眠", "moon.zzz.fill",
+                                      health.authorized && health.snapshot.sleepHours > 0
+                                        ? String(format: "%.1fh", health.snapshot.sleepHours) : "--",
+                                      DS.Semantic.sleep)
+                            smallTile(.recovery, "恢复", "heart.fill",
+                                      recoveryScore.map { "\($0)分" } ?? "--",
+                                      DS.Semantic.recovery)
+                            smallTile(.weight, "体重", "scalemass.fill",
+                                      store.profile.displayWeight(store.latestWeightKg),
+                                      DS.Semantic.weight)
                         }
                     }.appearIn(2)
         case "rings":
                     // 苹果健身活动圆环：活动能量 / 锻炼分钟 / 站立小时 + 今日锻炼记录
                     activityRingsCard.appearIn(2)
         case "coach":
-                    // AI 教练入口
+                    // 中卡：AI 教练入口（与喝水/健康两两成行）
                     Button { selectedTab = 1 } label: {
-                        HStack(spacing: 14) {
-                            CoachAvatarView(size: 56)
-                                .overlay(Circle().strokeBorder(Color.white, lineWidth: 2.5))
-                                .shadow(color: DS.Palette.softShadow, radius: 10, y: 4)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("问问瑞安教练")
-                                    .font(.system(size: 19, weight: .heavy, design: .rounded))
-                                    .foregroundStyle(.primary)
-                                Text("吃什么、练什么，或者让我帮你记一餐")
-                                    .font(.subheadline).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                CoachAvatarView(size: 46)
+                                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 2.5))
+                                    .shadow(color: DS.Palette.softShadow, radius: 10, y: 4)
+                                Spacer()
+                                Image(systemName: "arrow.up.right")
+                                    .font(.caption.weight(.bold)).foregroundStyle(.white)
+                                    .frame(width: 34, height: 34)
+                                    .background(Circle().fill(DS.Palette.ink))
                             }
-                            Spacer()
-                            Image(systemName: "arrow.up.right")
-                                .font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                                .frame(width: 40, height: 40)
-                                .background(Circle().fill(DS.Palette.ink))
+                            Text("问问瑞安教练")
+                                .font(.system(size: 18, weight: .heavy, design: .rounded))
+                                .foregroundStyle(.primary)
+                            Text("吃什么、练什么，或帮你记一餐")
+                                .font(.caption).foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }.buttonStyle(.plain)
-                    .pastelCard(tint: DS.Palette.pink,
-                                padding: store.customization.cardPadding).appearIn(2)
+                    .pastelCard(tint: DS.Palette.pink, padding: 18).appearIn(2)
         case "water":
-                    // 喝水：浅蓝粉彩卡 + 圆形加减按钮
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 7) {
-                            HStack(spacing: 6) {
-                                Image(systemName: "drop.fill")
-                                    .foregroundStyle(DS.Palette.skyDeep)
-                                Text("喝水").font(.headline)
-                                Text("\(store.waterMlToday) / \(store.profile.waterGoalMl) ml")
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                                    .monospacedDigit()
+                    // 中卡：喝水
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "drop.fill")
+                                .foregroundStyle(DS.Palette.skyDeep)
+                            Text("喝水").font(.headline)
+                            Spacer()
+                            Text("\(store.waterMlToday)/\(store.profile.waterGoalMl)ml")
+                                .font(.caption).foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                        PaperBar(ratio: Double(store.waterMlToday)
+                                    / Double(max(1, store.profile.waterGoalMl)),
+                                 color: DS.Palette.skyDeep, height: 9,
+                                 trackColor: Color.white.opacity(0.45))
+                        HStack(spacing: 10) {
+                            CircleIconButton(systemImage: "minus",
+                                             background: Color.white.opacity(0.55),
+                                             foreground: .primary, size: 40) {
+                                store.waterMlToday = max(0, store.waterMlToday - 250)
                             }
-                            PaperBar(ratio: Double(store.waterMlToday)
-                                        / Double(max(1, store.profile.waterGoalMl)),
-                                     color: DS.Palette.skyDeep, height: 9,
-                                     trackColor: DS.Palette.track)
+                            .accessibilityLabel("少喝 250 毫升")
+                            CircleIconButton(systemImage: "plus",
+                                             background: DS.Palette.ink,
+                                             foreground: .white, size: 40) {
+                                store.waterMlToday += 250
+                            }
+                            .accessibilityLabel("喝水加 250 毫升")
+                            Text("+250ml").font(.caption).foregroundStyle(.secondary)
                         }
-                        CircleIconButton(systemImage: "minus",
-                                         background: DS.Palette.card,
-                                         foreground: .primary) {
-                            store.waterMlToday = max(0, store.waterMlToday - 250)
-                        }
-                        .accessibilityLabel("少喝 250 毫升")
-                        CircleIconButton(systemImage: "plus",
-                                         background: DS.Palette.ink,
-                                         foreground: .white) {
-                            store.waterMlToday += 250
-                        }
-                        .accessibilityLabel("喝水加 250 毫升")
-                    }.pastelCard(tint: DS.Palette.sky,
-                                 padding: store.customization.cardPadding).appearIn(4)
+                    }.pastelCard(tint: DS.Palette.sky, padding: 18).appearIn(4)
         case "advice":
                     // AI 每日建议
                     VStack(alignment: .leading, spacing: 10) {
@@ -435,8 +440,8 @@ struct TodayView: View {
                             }
                         }
                         if health.authorized {
-                            Text("步数 \(health.snapshot.steps) / \(store.profile.stepGoal) · 活动消耗 \(health.snapshot.activeKcal) 千卡")
-                            Text("静息心率 \(health.snapshot.restingHeartRate) 次/分 · 睡眠 \(String(format: "%.1f", health.snapshot.sleepHours)) 小时")
+                            Text("步数 \(health.snapshot.steps)/\(store.profile.stepGoal) · 消耗 \(health.snapshot.activeKcal) 千卡").font(.subheadline)
+                            Text("静息心率 \(health.snapshot.restingHeartRate) · 睡眠 \(String(format: "%.1f", health.snapshot.sleepHours))h").font(.subheadline)
                                 .foregroundStyle(.secondary)
                         } else {
                             Text("授权后读取步数/活动/心率/睡眠，并把饮食与体重写回苹果健康。\(health.statusMessage)")
@@ -499,6 +504,33 @@ struct TodayView: View {
         default:
             EmptyView()
         }
+    }
+
+
+    /// 小卡（一行三个）：图标 + 大数字 + 标签，液态玻璃
+    private func smallTile(_ kind: TileKind, _ title: String, _ icon: String,
+                           _ value: String, _ color: Color) -> some View {
+        Button { openTile = kind } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                Image(systemName: icon)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(color)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Color.white.opacity(0.5)))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.7), lineWidth: 1))
+                Text(value)
+                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                    .kerning(-0.4).monospacedDigit()
+                    .foregroundStyle(.primary)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(title).font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .liquidGlassCard(tint: color.opacity(0.55), cornerRadius: 24, padding: 14)
+        .accessibilityLabel("\(title) \(value)，点开详情")
     }
 
     // MARK: - 活动圆环卡片

@@ -149,22 +149,44 @@ struct AppBackgroundModifier: ViewModifier {
 
 // MARK: - 卡片：白/粉彩大圆角 + 柔和阴影（透明度随设置）
 
-struct GlassBackground: ViewModifier {
+/// 液态玻璃底：超薄材质模糊 + 低不透明度色罩 + 顶部高光 + 渐变描边。
+/// 半透明是刻意的——首页小人在界面最底层，模块盖上去仍能透过玻璃看到他。
+struct LiquidGlassBackground: ViewModifier {
     var cornerRadius: CGFloat = DS.Radius.card
+    var tint: Color = DS.Palette.card
     @AppStorage("ui.glassOpacity") private var glassOpacity: Double = 1.0
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.background {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        // 玻璃透明度设置仍生效，但上限压低，保证透得出底层小人
+        let f = 0.22 + 0.38 * min(1, max(0, glassOpacity))
+        return content.background {
             ZStack {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(DS.Palette.card.opacity(0.55 + 0.45 * min(1, max(0, glassOpacity))))
+                shape.fill(.ultraThinMaterial)
+                shape.fill(LinearGradient(
+                    colors: [tint.opacity(f + 0.14), tint.opacity(f),
+                             DS.Palette.cream.opacity(f * 0.7)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing))
+                // 顶部液态高光带
+                shape.fill(LinearGradient(
+                    colors: [Color.white.opacity(scheme == .dark ? 0.14 : 0.42), .clear],
+                    startPoint: .top, endPoint: .center))
             }
-            .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(Color.white.opacity(scheme == .dark ? 0.12 : 0.65), lineWidth: 1))
+            .overlay(shape.strokeBorder(
+                LinearGradient(colors: [Color.white.opacity(scheme == .dark ? 0.35 : 0.85),
+                                        Color.white.opacity(0.12),
+                                        Color.white.opacity(scheme == .dark ? 0.18 : 0.45)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                lineWidth: 1.2))
             .shadow(color: DS.Palette.softShadow, radius: 18, y: 8)
         }
+    }
+}
+
+struct GlassBackground: ViewModifier {
+    var cornerRadius: CGFloat = DS.Radius.card
+    func body(content: Content) -> some View {
+        content.modifier(LiquidGlassBackground(cornerRadius: cornerRadius))
     }
 }
 
@@ -184,31 +206,10 @@ struct PastelCard: ViewModifier {
     var tint: Color
     var cornerRadius: CGFloat = DS.Radius.hero
     var padding: CGFloat = 22
-    @AppStorage("ui.glassOpacity") private var glassOpacity: Double = 1.0
-    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        let f = 0.45 + 0.55 * min(1, max(0, glassOpacity))
-        return content.padding(padding)
+        content.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ZStack {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                    LinearGradient(colors: [tint, tint.opacity(0.55),
-                                            DS.Palette.cream.opacity(0.75)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                        .opacity(f)
-                    Circle().fill(Color.white.opacity(scheme == .dark ? 0.10 : 0.38))
-                        .frame(width: 170, height: 170).blur(radius: 26)
-                        .offset(x: 70, y: -80)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity,
-                               alignment: .topTrailing)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(scheme == .dark ? 0.12 : 0.65), lineWidth: 1))
-                .shadow(color: DS.Palette.softShadow, radius: 20, y: 9)
-            }
+            .modifier(LiquidGlassBackground(cornerRadius: cornerRadius, tint: tint))
     }
 }
 
@@ -268,6 +269,13 @@ extension View {
     }
     func inkCard(padding: CGFloat = 22) -> some View { modifier(InkCard(padding: padding)) }
     func glassPill() -> some View { modifier(GlassBackground(cornerRadius: 999)) }
+    /// 液态玻璃模块卡（三尺寸网格共用）：半透明透出底层小人
+    func liquidGlassCard(tint: Color = DS.Palette.card,
+                         cornerRadius: CGFloat = 28, padding: CGFloat = 18) -> some View {
+        padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(LiquidGlassBackground(cornerRadius: cornerRadius, tint: tint))
+    }
     func appearIn(_ index: Int = 0) -> some View { modifier(AppearIn(index: index)) }
     /// accent 参数保留兼容旧调用；背景统一粉彩光晕
     func appBackground(accent: Color) -> some View { modifier(AppBackgroundModifier()) }

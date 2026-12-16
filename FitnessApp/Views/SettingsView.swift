@@ -233,7 +233,7 @@ struct SettingsView: View {
                     HStack {
                         Text("版本")
                         Spacer()
-                        Text("1.2（\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "2")）")
+                        Text("\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.1")（\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "6")）")
                             .foregroundStyle(.secondary).monospacedDigit()
                     }
                     Button("重新填写引导档案") { store.profile.onboarded = false }
