@@ -54,3 +54,45 @@ SOFTWARE.
   （https://github.com/baiyea/workbuddy2api-ui）仅为用户可选的外部
   局域网接口来源说明，本仓库不包含其代码，也不对其可用性与合规性负责；
   使用第三方反代可能违反上游平台规则，存在封号风险，由用户自行决定。
+
+## free-exercise-db（动作库数据）
+
+- 项目：free-exercise-db
+- 作者：yuhonas
+- 来源：https://github.com/yuhonas/free-exercise-db
+- 许可证：The Unlicense（数据释放至公有领域）
+
+### 复用说明
+
+动作库的动作条目（id、英文名、肌群/器械/难度分类）与演示图片
+取自该数据集，中文名、动作要领与常见错误为本项目整理翻译。
+数据集维护者说明：JSON 数据为公有领域；图片源自上游项目，
+其原始版权归属未经完全核实，商业或公开分发使用前请自行评估。
+演示图通过 GitHub raw 远程加载，未打包进 App。
+
+### The Unlicense 全文
+
+```
+This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or
+distribute this software, either in source code form or as a compiled
+binary, for any purpose, commercial or non-commercial, and by any
+means.
+
+In jurisdictions that recognize copyright laws, the author or authors
+of this software dedicate any and all copyright interest in the
+software to the public domain. We make this dedication for the benefit
+of the public at large and to the detriment of our heirs and
+successors. We intend this dedication to be an overt act of
+relinquishment in perpetuity of all present and future rights to this
+software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+```

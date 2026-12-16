@@ -161,7 +161,31 @@ struct AISettingsView: View {
                 }
             }
 
-            Section("预设：DeepSeek 官方（推荐）") {
+            Section("预设：硅基流动 SiliconFlow（免费额度）") {
+                Button("一键填入硅基流动接口") {
+                    ai.baseURL = "https://api.siliconflow.cn/v1"
+                    ai.model = "Qwen/Qwen2.5-VL-72B-Instruct"
+                    status = "已填入硅基流动地址与视觉模型 Qwen/Qwen2.5-VL-72B-Instruct：在上方填入你自己的 API Key 并保存，然后测试连接 / 获取模型列表（模型以下架情况以平台在架列表为准，可在模型列表里换 Qwen VL 型号）"
+                }
+                Text("免费额度：到硅基流动注册账号（新用户通常赠送约 14 元余额 / 约 2000 万 token，以平台活动为准），在控制台创建 API Key 填进来即可。Qwen VL 是视觉模型，适合拍照估热量；赠送额度用完后按量计费，也很便宜。")
+                    .font(.subheadline)
+                Link("硅基流动控制台（注册/创建 Key）",
+                     destination: URL(string: "https://cloud.siliconflow.cn")!)
+            }
+
+            Section("预设：阿里云百炼（免费额度）") {
+                Button("一键填入阿里云百炼接口") {
+                    ai.baseURL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+                    ai.model = "qwen3-vl-plus"
+                    status = "已填入百炼兼容地址与视觉模型 qwen3-vl-plus：在上方填入你自己的 API Key 并保存，然后测试连接 / 获取模型列表"
+                }
+                Text("免费额度：新用户开通阿里云百炼后自动发放免费额度（每模型约 100 万 token、90 天有效、华北 2 北京地域，以控制台为准），在百炼控制台创建 API Key 填进来即可。qwen3-vl-plus 是视觉模型，适合拍照估热量。提醒：在控制台打开「免费额度用完即停」，避免额度用完后自动转按量付费。")
+                    .font(.subheadline)
+                Link("阿里云百炼控制台（开通/创建 Key）",
+                     destination: URL(string: "https://bailian.console.aliyun.com")!)
+            }
+
+            Section("预设：DeepSeek 官方") {
                 Button("一键填入 DeepSeek 官方接口") {
                     ai.baseURL = "https://api.deepseek.com/v1"
                     ai.model = "deepseek-flash"

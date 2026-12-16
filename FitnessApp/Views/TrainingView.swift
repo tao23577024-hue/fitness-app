@@ -6,6 +6,8 @@ struct TrainingView: View {
     @State private var selectedDay = 0
     @State private var editing: Exercise?
     @State private var showAdd = false
+    @State private var showLibrary = false
+    @State private var detailExercise: LibraryExercise?
     @State private var confirmSplit: TrainingSplit?
 
     var body: some View {
@@ -49,8 +51,11 @@ struct TrainingView: View {
                             HStack {
                                 Text("\(day.weekday) · \(day.title)").font(.headline)
                                 Spacer()
+                                Button { showLibrary = true } label: {
+                                    Label("动作库", systemImage: "books.vertical.fill")
+                                }
                                 Button { showAdd = true } label: {
-                                    Label("加动作", systemImage: "plus.circle.fill")
+                                    Label("自定义", systemImage: "plus.circle.fill")
                                 }
                             }
                             if day.exercises.isEmpty {
@@ -65,8 +70,16 @@ struct TrainingView: View {
                                             .foregroundStyle(store.isDone(ex) ? store.profile.accent.color : Color.secondary)
                                     }
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(ex.name)
-                                            .strikethrough(store.isDone(ex))
+                                        Button {
+                                            detailExercise = ExerciseLibrary.byId(ex.libraryId)
+                                                ?? ExerciseLibrary.match(name: ex.name)
+                                        } label: {
+                                            HStack(spacing: 4) {
+                                                Text(ex.name).strikethrough(store.isDone(ex))
+                                                Image(systemName: "play.circle")
+                                                    .font(.caption).foregroundStyle(.secondary)
+                                            }
+                                        }.buttonStyle(.plain)
                                         Text("\(ex.sets) 组 × \(ex.reps) 次\(ex.weightKg > 0 ? " · \(store.profile.displayWeight(ex.weightKg))" : "")")
                                             .font(.caption).foregroundStyle(.secondary)
                                     }
@@ -104,6 +117,18 @@ struct TrainingView: View {
                     }
                 }
             }
+            .sheet(isPresented: $showLibrary) {
+                ExerciseLibraryView { picked in
+                    if store.plan.indices.contains(selectedDay) {
+                        store.addExercise(dayId: store.plan[selectedDay].id,
+                                          exercise: Exercise(name: picked.nameZh, sets: 4, reps: 12,
+                                                             libraryId: picked.id))
+                    }
+                }
+            }
+            .sheet(item: $detailExercise) { lib in
+                NavigationStack { ExerciseDetailView(exercise: lib) }
+            }
             .sheet(isPresented: $showAdd) {
                 ExerciseEditor(exercise: Exercise(name: ""), useJin: store.profile.useJin) { new in
                     if store.plan.indices.contains(selectedDay) {
@@ -121,11 +146,17 @@ struct ExerciseEditor: View {
     var onSave: (Exercise) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var weightInput: Double = 0
+    @State private var showLibrary = false
 
     var body: some View {
         NavigationStack {
             Form {
                 TextField("动作名称", text: $exercise.name)
+                Button {
+                    showLibrary = true
+                } label: {
+                    Label("从动作库选择 / 替换", systemImage: "books.vertical.fill")
+                }
                 Stepper("组数：\(exercise.sets)", value: $exercise.sets, in: 1...12)
                 Stepper("每组次数：\(exercise.reps)", value: $exercise.reps, in: 1...100)
                 HStack {
@@ -148,6 +179,12 @@ struct ExerciseEditor: View {
                 }
             }
             .onAppear { weightInput = useJin ? exercise.weightKg * 2 : exercise.weightKg }
+            .sheet(isPresented: $showLibrary) {
+                ExerciseLibraryView { picked in
+                    exercise.name = picked.nameZh
+                    exercise.libraryId = picked.id
+                }
+            }
         }
     }
 }

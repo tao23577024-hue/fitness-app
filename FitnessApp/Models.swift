@@ -210,6 +210,8 @@ struct Exercise: Identifiable, Codable {
     var sets: Int = 4
     var reps: Int = 12
     var weightKg: Double = 0
+    /// 对应动作库 id（从动作库添加时写入，可看演示与要领）
+    var libraryId: String? = nil
 }
 
 struct PlanDay: Identifiable, Codable {

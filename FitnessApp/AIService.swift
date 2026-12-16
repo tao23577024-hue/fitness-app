@@ -20,10 +20,31 @@ enum AIError: LocalizedError {
         switch self {
         case .badURL: return "接口地址无效，请检查后重试（示例：http://192.168.1.10:7863/v1）"
         case .badResponse(let s): return "接口返回异常：\(s)"
-        case .http(let code, let body): return "接口请求失败（HTTP \(code)）：\(body.prefix(200))"
+        case .http(let code, let body): return "接口请求失败（HTTP \(code)）：\(Self.serverMessage(body))"
         case .parseFailed: return "没能解析 AI 返回的营养数据，请换个说法或手动填写"
         case .noConfig: return "尚未配置 AI 接口，已改用本地规则估算"
         }
+    }
+}
+
+extension AIError {
+    /// 从服务端返回体里提取具体原因（智谱/硅基/百炼/OpenAI 格式都兼容），
+    /// 让用户看到真实报错（如模型不存在、图片过大、限流），而不是笼统的请求失败
+    static func serverMessage(_ body: String) -> String {
+        if let data = body.data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if let err = obj["error"] as? [String: Any] {
+                let msg = (err["message"] as? String) ?? ""
+                let code = (err["code"] as? String) ?? (err["code"] as? Int).map(String.init) ?? ""
+                if !msg.isEmpty { return code.isEmpty ? msg : "[\(code)] \(msg)" }
+            }
+            if let msg = obj["message"] as? String, !msg.isEmpty {
+                let code = (obj["code"] as? String) ?? (obj["code"] as? Int).map(String.init) ?? ""
+                return code.isEmpty ? msg : "[\(code)] \(msg)"
+            }
+        }
+        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "服务端无返回内容" : String(trimmed.prefix(400))
     }
 }
 
@@ -154,15 +175,18 @@ final class AIService: ObservableObject {
                                       "temperature": 0.2, "max_tokens": maxTokens]
         let body = try JSONSerialization.data(withJSONObject: payload)
         let data = try await request(path: "/chat/completions", method: "POST", body: body)
-        struct Resp: Decodable {
-            struct Choice: Decodable { struct Msg: Decodable { let content: String? }; let message: Msg }
-            let choices: [Choice]
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let choices = obj["choices"] as? [[String: Any]],
+              let message = choices.first?["message"] as? [String: Any] else {
+            throw AIError.badResponse(AIError.serverMessage(String(decoding: data, as: UTF8.self)))
         }
-        guard let resp = try? JSONDecoder().decode(Resp.self, from: data),
-              let text = resp.choices.first?.message.content, !text.isEmpty else {
-            throw AIError.badResponse(String(decoding: data, as: UTF8.self).prefix(200).description)
+        if let text = message["content"] as? String, !text.isEmpty { return text }
+        if let parts = message["content"] as? [[String: Any]] {
+            let text = parts.compactMap { $0["text"] as? String }.joined()
+            if !text.isEmpty { return text }
         }
-        return text
+        if let text = message["reasoning_content"] as? String, !text.isEmpty { return text }
+        throw AIError.badResponse("模型返回为空：\(AIError.serverMessage(String(decoding: data, as: UTF8.self)))")
     }
 
     // MARK: 拍照 + 文字 / 纯文字估算
@@ -175,14 +199,41 @@ final class AIService: ObservableObject {
         只返回一个 JSON 对象，不要解释、不要 markdown：
         {"name":"简短餐名","kcal":整数千卡,"protein":蛋白质克,"carbs":碳水克,"fat":脂肪克,"note":"一句话依据"}
         """
-        var content: [[String: Any]] = [["type": "text", "text": prompt]]
-        if let imageData, let img = UIImage(data: imageData),
-           let jpeg = img.jpegData(compressionQuality: 0.6) {
-            content.append(["type": "image_url",
-                            "image_url": ["url": "data:image/jpeg;base64,\(jpeg.base64EncodedString())"]])
+        func makeContent(maxSide: CGFloat) -> [[String: Any]] {
+            var content: [[String: Any]] = []
+            // 图片放前面：智谱 GLM 视觉等接口对 image_url 在 text 之前的顺序兼容更好
+            if let imageData, let jpeg = Self.resizedJPEG(imageData, maxSide: maxSide) {
+                content.append(["type": "image_url",
+                                "image_url": ["url": "data:image/jpeg;base64,\(jpeg.base64EncodedString())"]])
+            }
+            content.append(["type": "text", "text": prompt])
+            return content
         }
-        let reply = try await chat(messages: [["role": "user", "content": content]])
-        return try Self.parseEstimate(reply)
+        do {
+            let reply = try await chat(messages: [["role": "user", "content": makeContent(maxSide: 1024)]],
+                                       maxTokens: 1024)
+            return try Self.parseEstimate(reply)
+        } catch let e as AIError {
+            // 图片过大/格式被拒时缩小再试一次（智谱等对单图大小有限制）
+            if imageData != nil, case .http(let code, _) = e, code == 400 || code == 413 {
+                let reply = try await chat(messages: [["role": "user", "content": makeContent(maxSide: 640)]],
+                                           maxTokens: 1024)
+                return try Self.parseEstimate(reply)
+            }
+            throw e
+        }
+    }
+
+    /// 拍照原图动辄几 MB，base64 后易超各平台单图限制；统一缩到最长边 maxSide 再编码
+    static func resizedJPEG(_ data: Data, maxSide: CGFloat) -> Data? {
+        guard let img = UIImage(data: data) else { return nil }
+        let longest = max(img.size.width, img.size.height)
+        guard longest > maxSide else { return img.jpegData(compressionQuality: 0.7) }
+        let scale = maxSide / longest
+        let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let resized = renderer.image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        return resized.jpegData(compressionQuality: 0.7)
     }
 
     static func parseEstimate(_ reply: String) throws -> MealEstimate {

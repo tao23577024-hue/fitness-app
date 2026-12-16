@@ -1,0 +1,3998 @@
+[
+  {
+    "id": "Barbell_Bench_Press_-_Medium_Grip",
+    "nameEn": "Barbell Bench Press - Medium Grip",
+    "nameZh": "杠铃卧推",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束",
+      "肱三头肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "仰卧在卧推凳上，双脚踩实地面，肩胛收紧下沉，握距略宽于肩",
+      "吸气后将杠铃下放到胸部中下部，肘部与躯干约呈45-75度",
+      "呼气发力将杠铃推起至手臂伸直但不锁死，杠铃轨迹略向头侧回"
+    ],
+    "tips": [
+      "不要让杠铃砸胸或弹起借力",
+      "手腕保持中立，杠铃压在掌根上方",
+      "大重量时请人保护或使用安全架"
+    ]
+  },
+  {
+    "id": "Barbell_Incline_Bench_Press_-_Medium_Grip",
+    "nameEn": "Barbell Incline Bench Press - Medium Grip",
+    "nameZh": "上斜杠铃卧推",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌上部"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束",
+      "肱三头肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "将凳面调至30度左右，仰卧收紧肩胛，双脚踩实",
+      "握距略宽于肩，吸气将杠铃下放到锁骨下方",
+      "呼气推起至手臂伸直，全程控制下放速度"
+    ],
+    "tips": [
+      "凳面角度过高会更多练到肩部",
+      "下放时肘部不要过度外展"
+    ]
+  },
+  {
+    "id": "Decline_Barbell_Bench_Press",
+    "nameEn": "Decline Barbell Bench Press",
+    "nameZh": "下斜杠铃卧推",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌下部"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌",
+      "三角肌前束"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "躺在下斜凳上勾住双脚，肩胛收紧，握距略宽于肩",
+      "吸气将杠铃下放到胸部下缘",
+      "呼气推起至手臂伸直，顶峰轻微挤压胸部"
+    ],
+    "tips": [
+      "起杠和回杠时最好有人辅助",
+      "不要耸肩或让臀部离开凳面"
+    ]
+  },
+  {
+    "id": "Dumbbell_Bench_Press",
+    "nameEn": "Dumbbell Bench Press",
+    "nameZh": "哑铃卧推",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束",
+      "肱三头肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃仰卧，哑铃位于胸部两侧，掌心朝前",
+      "吸气下放至上臂与地面平行、胸部有拉伸感",
+      "呼气将哑铃推起并在顶部靠拢但不相撞"
+    ],
+    "tips": [
+      "下放过低容易拉伤肩部",
+      "手腕保持竖直，不要向后折"
+    ]
+  },
+  {
+    "id": "Incline_Dumbbell_Press",
+    "nameEn": "Incline Dumbbell Press",
+    "nameZh": "上斜哑铃卧推",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌上部"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束",
+      "肱三头肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "凳面调至30度左右，持哑铃仰卧，肩胛收紧",
+      "吸气将哑铃下放到胸部上部两侧",
+      "呼气推起至手臂伸直，顶部哑铃略靠拢"
+    ],
+    "tips": [
+      "角度太高会变成肩推",
+      "两侧哑铃保持同步，不要一高一低"
+    ]
+  },
+  {
+    "id": "Decline_Dumbbell_Bench_Press",
+    "nameEn": "Decline Dumbbell Bench Press",
+    "nameZh": "下斜哑铃卧推",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌下部"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌",
+      "三角肌前束"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "躺在下斜凳上勾住双脚，双手持哑铃于胸部两侧",
+      "吸气下放至上臂与地面平行",
+      "呼气推起，顶部轻微挤压胸部下缘"
+    ],
+    "tips": [
+      "起身放下哑铃时注意安全，最好有人递铃",
+      "不要让哑铃晃动失控"
+    ]
+  },
+  {
+    "id": "Dumbbell_Flyes",
+    "nameEn": "Dumbbell Flyes",
+    "nameZh": "哑铃飞鸟",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "仰卧持哑铃于胸部上方，掌心相对，肘部微屈并固定角度",
+      "吸气沿弧线向两侧打开，下放至胸部有明显拉伸",
+      "呼气像抱大树一样将哑铃合拢回胸部上方"
+    ],
+    "tips": [
+      "全程肘角固定，不要变成卧推",
+      "重量宜轻，下放过深易伤肩"
+    ]
+  },
+  {
+    "id": "Incline_Dumbbell_Flyes",
+    "nameEn": "Incline Dumbbell Flyes",
+    "nameZh": "上斜哑铃飞鸟",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌上部"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "凳面30度左右，持哑铃于胸部上方，肘部微屈",
+      "吸气向两侧打开至上胸有拉伸感",
+      "呼气合拢哑铃，顶峰挤压上胸"
+    ],
+    "tips": [
+      "不要耸肩借力",
+      "动作放慢，感受拉伸与收缩"
+    ]
+  },
+  {
+    "id": "Cable_Crossover",
+    "nameEn": "Cable Crossover",
+    "nameZh": "绳索夹胸",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "站在龙门架中间，双手握高位把手，身体微前倾，一脚在前站稳",
+      "肘部微屈，呼气将把手沿弧线拉至身体前方交叉",
+      "吸气缓慢还原至胸部有拉伸感"
+    ],
+    "tips": [
+      "不要用身体前后摆动借力",
+      "肩部保持下沉，不要耸肩"
+    ]
+  },
+  {
+    "id": "Low_Cable_Crossover",
+    "nameEn": "Low Cable Crossover",
+    "nameZh": "低位绳索夹胸",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌上部"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "双手握低位把手，站在龙门架中间，身体微前倾",
+      "肘部微屈，呼气将把手向上向内拉至胸前上方",
+      "吸气缓慢下放还原，感受上胸拉伸"
+    ],
+    "tips": [
+      "拉起高度不要超过下巴",
+      "核心收紧，腰部不要反弓"
+    ]
+  },
+  {
+    "id": "Butterfly",
+    "nameEn": "Butterfly",
+    "nameZh": "蝴蝶机夹胸",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐姿调整座椅使把手与胸部同高，背部贴紧靠垫",
+      "呼气将把手向中间合拢，顶峰停顿挤压胸部",
+      "吸气缓慢打开至胸部有拉伸感"
+    ],
+    "tips": [
+      "不要耸肩或用惯性甩动",
+      "打开幅度以不感到肩部不适为准"
+    ]
+  },
+  {
+    "id": "Pushups",
+    "nameEn": "Pushups",
+    "nameZh": "俯卧撑",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌",
+      "三角肌前束",
+      "核心"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "双手撑地略宽于肩，身体从头到脚保持一条直线，核心收紧",
+      "吸气屈肘下放至胸部接近地面，肘部约45度",
+      "呼气推起至手臂伸直，肩胛自然前伸"
+    ],
+    "tips": [
+      "不要塌腰或撅臀",
+      "脖子保持中立，不要低头耸肩"
+    ]
+  },
+  {
+    "id": "Push-Up_Wide",
+    "nameEn": "Push-Up Wide",
+    "nameZh": "宽距俯卧撑",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "三角肌前束",
+      "肱三头肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "双手撑地明显宽于肩，身体保持一条直线",
+      "吸气下放至胸部接近地面，感受胸部拉伸",
+      "呼气推起还原"
+    ],
+    "tips": [
+      "手距过宽会增加肩部压力",
+      "下放幅度以肩部舒适为准"
+    ]
+  },
+  {
+    "id": "Dips_-_Chest_Version",
+    "nameEn": "Dips - Chest Version",
+    "nameZh": "双杠臂屈伸（胸）",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌下部"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌",
+      "三角肌前束"
+    ],
+    "equipment": "自重",
+    "level": "进阶",
+    "instructions": [
+      "双手撑双杠，身体微前倾，双腿屈膝交叉",
+      "吸气屈肘下放至上臂与地面平行，胸部有拉伸",
+      "呼气推起至手臂伸直，身体保持前倾"
+    ],
+    "tips": [
+      "下放过深易伤肩",
+      "不要耸肩，肩部远离耳朵"
+    ]
+  },
+  {
+    "id": "Machine_Bench_Press",
+    "nameEn": "Machine Bench Press",
+    "nameZh": "器械推胸",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌",
+      "三角肌前束"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "调整座椅使把手与胸部中部同高，背部贴紧靠垫",
+      "呼气将把手向前推至手臂接近伸直",
+      "吸气缓慢还原至胸部有拉伸感"
+    ],
+    "tips": [
+      "不要锁死肘关节",
+      "还原时不要让配重片相撞卸力"
+    ]
+  },
+  {
+    "id": "Leverage_Chest_Press",
+    "nameEn": "Leverage Chest Press",
+    "nameZh": "固定器械推胸",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌",
+      "三角肌前束"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐在器械上，背部贴紧靠垫，双手握把手与胸同高",
+      "呼气向前推起至手臂接近伸直",
+      "吸气缓慢还原，控制离心"
+    ],
+    "tips": [
+      "座椅过低或过高都会改变发力部位",
+      "全程肩胛贴紧靠垫"
+    ]
+  },
+  {
+    "id": "Smith_Machine_Bench_Press",
+    "nameEn": "Smith Machine Bench Press",
+    "nameZh": "史密斯卧推",
+    "bodyPart": "胸",
+    "primaryMuscles": [
+      "胸大肌"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌",
+      "三角肌前束"
+    ],
+    "equipment": "史密斯机",
+    "level": "入门",
+    "instructions": [
+      "仰卧使杠铃位于胸部上方，握距略宽于肩，肩胛收紧",
+      "旋转解锁后吸气下放杠铃至胸部",
+      "呼气推起至手臂伸直，结束时旋转挂钩锁定"
+    ],
+    "tips": [
+      "凳子位置要对准，避免杠铃落在脖子或腹部",
+      "不要因为有轨道就放松核心"
+    ]
+  },
+  {
+    "id": "Pullups",
+    "nameEn": "Pullups",
+    "nameZh": "引体向上",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌",
+      "菱形肌",
+      "斜方肌"
+    ],
+    "equipment": "自重",
+    "level": "高级",
+    "instructions": [
+      "双手正握单杠略宽于肩，身体悬垂，肩胛先下沉",
+      "呼气拉起身体至下巴过杠，肘部向身体两侧下方走",
+      "吸气缓慢下放至手臂伸直但肩部不完全放松"
+    ],
+    "tips": [
+      "不要摆动身体借力",
+      "下放要控制，不要自由落体"
+    ]
+  },
+  {
+    "id": "Chin-Up",
+    "nameEn": "Chin-Up",
+    "nameZh": "反握引体向上",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌",
+      "肱二头肌"
+    ],
+    "secondaryMuscles": [
+      "菱形肌",
+      "前臂"
+    ],
+    "equipment": "自重",
+    "level": "进阶",
+    "instructions": [
+      "双手反握单杠与肩同宽，身体悬垂",
+      "呼气拉起至下巴过杠，胸部靠近单杠",
+      "吸气缓慢下放至手臂伸直"
+    ],
+    "tips": [
+      "不要耸肩",
+      "身体不要前后摆动"
+    ]
+  },
+  {
+    "id": "Wide-Grip_Lat_Pulldown",
+    "nameEn": "Wide-Grip Lat Pulldown",
+    "nameZh": "宽握高位下拉",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌"
+    ],
+    "secondaryMuscles": [
+      "大圆肌",
+      "肱二头肌"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "坐姿大腿固定，双手宽握横杆，身体微后倾",
+      "呼气将横杆拉至锁骨上方，肘部向两侧下方走，挺胸",
+      "吸气缓慢还原至手臂伸直，背阔肌有拉伸感"
+    ],
+    "tips": [
+      "不要拉到颈后",
+      "不要用腰部大幅后仰借力",
+      "先沉肩再下拉，避免耸肩"
+    ]
+  },
+  {
+    "id": "Close-Grip_Front_Lat_Pulldown",
+    "nameEn": "Close-Grip Front Lat Pulldown",
+    "nameZh": "窄握高位下拉",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌",
+      "菱形肌"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "双手窄握横杆或V把，坐姿固定大腿",
+      "呼气将把手拉至胸前，肘部贴近身体向后下方走",
+      "吸气缓慢还原至手臂伸直"
+    ],
+    "tips": [
+      "不要含胸驼背",
+      "顶峰挤压背部停顿一下"
+    ]
+  },
+  {
+    "id": "V-Bar_Pulldown",
+    "nameEn": "V-Bar Pulldown",
+    "nameZh": "V把高位下拉",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌",
+      "菱形肌"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "双手握V把，掌心相对，坐姿挺胸",
+      "呼气将V把拉至胸前，肘部向后下方收",
+      "吸气缓慢还原，感受背阔肌拉伸"
+    ],
+    "tips": [
+      "身体不要大幅摇晃",
+      "不要只用手臂发力，先沉肩"
+    ]
+  },
+  {
+    "id": "Straight-Arm_Pulldown",
+    "nameEn": "Straight-Arm Pulldown",
+    "nameZh": "直臂下压",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌"
+    ],
+    "secondaryMuscles": [
+      "大圆肌",
+      "肱三头肌长头"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "面对龙门架站立，双手握高位横杆，身体微前倾",
+      "手臂基本伸直，呼气将横杆压至大腿前方",
+      "吸气缓慢还原至手臂与地面平行左右"
+    ],
+    "tips": [
+      "肘部保持微屈固定，不要变成下压三头",
+      "核心收紧，不要塌腰"
+    ]
+  },
+  {
+    "id": "Bent_Over_Barbell_Row",
+    "nameEn": "Bent Over Barbell Row",
+    "nameZh": "杠铃俯身划船",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌",
+      "菱形肌"
+    ],
+    "secondaryMuscles": [
+      "斜方肌",
+      "肱二头肌",
+      "竖脊肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "双脚与髋同宽，髋部后推俯身约45度，背部挺直，双手正握杠铃",
+      "呼气将杠铃拉向下腹部，肘部向后收，挤压肩胛",
+      "吸气缓慢下放至手臂伸直"
+    ],
+    "tips": [
+      "不要弓背",
+      "不要用腰部上下甩动借力",
+      "脖子保持中立，目光看向地面前方"
+    ]
+  },
+  {
+    "id": "Reverse_Grip_Bent-Over_Rows",
+    "nameEn": "Reverse Grip Bent-Over Rows",
+    "nameZh": "反握杠铃划船",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌",
+      "菱形肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "俯身45度背部挺直，双手反握杠铃与肩同宽",
+      "呼气将杠铃拉向下腹，肘部贴近身体",
+      "吸气缓慢下放还原"
+    ],
+    "tips": [
+      "反握对二头参与更多，重量适当减小",
+      "保持核心收紧，背部不弓"
+    ]
+  },
+  {
+    "id": "One-Arm_Dumbbell_Row",
+    "nameEn": "One-Arm Dumbbell Row",
+    "nameZh": "单臂哑铃划船",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌"
+    ],
+    "secondaryMuscles": [
+      "菱形肌",
+      "肱二头肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "一手一膝撑在凳上，背部与地面平行，另一手持哑铃垂下",
+      "呼气将哑铃拉向髋部，肘部向后上方走",
+      "吸气缓慢下放至手臂伸直，背部有拉伸"
+    ],
+    "tips": [
+      "不要扭转躯干借力",
+      "不要耸肩，肩胛向后下方收"
+    ]
+  },
+  {
+    "id": "Bent_Over_Two-Dumbbell_Row",
+    "nameEn": "Bent Over Two-Dumbbell Row",
+    "nameZh": "双哑铃俯身划船",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌",
+      "菱形肌"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌",
+      "竖脊肌"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "双手持哑铃，髋部后推俯身，背部挺直",
+      "呼气将哑铃拉向腹部两侧，挤压肩胛",
+      "吸气缓慢下放至手臂伸直"
+    ],
+    "tips": [
+      "膝盖微屈，核心收紧",
+      "不要抬头过度伸颈"
+    ]
+  },
+  {
+    "id": "Seated_Cable_Rows",
+    "nameEn": "Seated Cable Rows",
+    "nameZh": "坐姿绳索划船",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌",
+      "菱形肌"
+    ],
+    "secondaryMuscles": [
+      "斜方肌中下部",
+      "肱二头肌"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "坐姿双脚蹬实，膝微屈，双手握把手，背部挺直",
+      "呼气将把手拉向腹部，肘部向后收，挺胸挤压肩胛",
+      "吸气缓慢前送至手臂伸直，背部有拉伸但不弓腰"
+    ],
+    "tips": [
+      "不要前后大幅摇摆躯干",
+      "不要耸肩"
+    ]
+  },
+  {
+    "id": "T-Bar_Row_with_Handle",
+    "nameEn": "T-Bar Row with Handle",
+    "nameZh": "T杠划船",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌",
+      "菱形肌"
+    ],
+    "secondaryMuscles": [
+      "斜方肌",
+      "肱二头肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "跨站在T杠上方，髋部后推俯身，背部挺直，双手握把手",
+      "呼气将杠铃拉向腹部，挤压肩胛",
+      "吸气缓慢下放至手臂伸直"
+    ],
+    "tips": [
+      "不要弓背或用腿蹬借力",
+      "重量过大时可用胸托版本替代"
+    ]
+  },
+  {
+    "id": "Leverage_Iso_Row",
+    "nameEn": "Leverage Iso Row",
+    "nameZh": "杠杆划船机",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌"
+    ],
+    "secondaryMuscles": [
+      "菱形肌",
+      "肱二头肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐在器械上胸部贴紧靠垫，双手握把手",
+      "呼气将把手拉向身体，挤压肩胛",
+      "吸气缓慢还原至手臂伸直"
+    ],
+    "tips": [
+      "胸部不要离开靠垫借力",
+      "两侧可交替或同时进行"
+    ]
+  },
+  {
+    "id": "Inverted_Row",
+    "nameEn": "Inverted Row",
+    "nameZh": "反向划船",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "背阔肌",
+      "菱形肌"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌",
+      "核心"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "在低杠下方仰卧，双手正握杠，身体保持一条直线脚跟撑地",
+      "呼气拉起身体至胸部接近杠，挤压肩胛",
+      "吸气缓慢下放至手臂伸直"
+    ],
+    "tips": [
+      "不要塌腰或撅臀",
+      "杠越低难度越大，可屈膝降低难度"
+    ]
+  },
+  {
+    "id": "Barbell_Deadlift",
+    "nameEn": "Barbell Deadlift",
+    "nameZh": "杠铃硬拉",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "竖脊肌",
+      "臀大肌",
+      "腘绳肌"
+    ],
+    "secondaryMuscles": [
+      "背阔肌",
+      "斜方肌",
+      "前臂"
+    ],
+    "equipment": "杠铃",
+    "level": "高级",
+    "instructions": [
+      "双脚与髋同宽，杠铃贴近小腿，髋部后推握杠，背部挺直核心收紧",
+      "吸气屏气，蹬地伸髋将杠铃沿腿拉起至站直，臀部收紧",
+      "髋部后推控制下放，杠铃贴腿回到地面"
+    ],
+    "tips": [
+      "全程不要弓背，杠铃不要离身体太远",
+      "不要在顶峰过度后仰腰部",
+      "大重量使用腰带并确保动作标准"
+    ]
+  },
+  {
+    "id": "Hyperextensions_Back_Extensions",
+    "nameEn": "Hyperextensions (Back Extensions)",
+    "nameZh": "山羊挺身",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "竖脊肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "腘绳肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "髋部卡在山羊挺身凳垫上，双手抱胸或放耳侧，身体成一条直线",
+      "吸气以髋为轴缓慢下放躯干，背部保持挺直",
+      "呼气用臀部和下背发力抬起至身体成直线"
+    ],
+    "tips": [
+      "不要过度反弓腰部",
+      "动作以髋铰链为主，不要甩动"
+    ]
+  },
+  {
+    "id": "Barbell_Shrug",
+    "nameEn": "Barbell Shrug",
+    "nameZh": "杠铃耸肩",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "斜方肌上部"
+    ],
+    "secondaryMuscles": [
+      "前臂",
+      "肩胛提肌"
+    ],
+    "equipment": "杠铃",
+    "level": "入门",
+    "instructions": [
+      "双手正握杠铃垂于大腿前方，站直核心收紧",
+      "呼气将肩膀向耳朵方向耸起，顶峰停顿",
+      "吸气缓慢下放肩膀"
+    ],
+    "tips": [
+      "不要旋转肩膀画圈",
+      "不要屈肘用手臂拉杠"
+    ]
+  },
+  {
+    "id": "Dumbbell_Shrug",
+    "nameEn": "Dumbbell Shrug",
+    "nameZh": "哑铃耸肩",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "斜方肌上部"
+    ],
+    "secondaryMuscles": [
+      "前臂"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃垂于身体两侧，站直",
+      "呼气耸肩至最高点停顿1秒",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "脖子保持中立，不要前伸",
+      "重量以能完整耸起为准"
+    ]
+  },
+  {
+    "id": "Isometric_Neck_Exercise_-_Front_And_Back",
+    "nameEn": "Isometric Neck Exercise - Front And Back",
+    "nameZh": "颈部等长对抗（前后）",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "颈部肌群"
+    ],
+    "secondaryMuscles": [
+      "斜方肌上部"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "坐姿或站姿，头部保持中立，一手放在额头上",
+      "头部向前用力、手向后对抗，保持5-10秒，呼吸均匀",
+      "换手放于后脑，头部向后用力对抗，重复数次"
+    ],
+    "tips": [
+      "用力循序渐进，不要猛推",
+      "出现头晕或疼痛立即停止"
+    ]
+  },
+  {
+    "id": "Isometric_Neck_Exercise_-_Sides",
+    "nameEn": "Isometric Neck Exercise - Sides",
+    "nameZh": "颈部等长对抗（侧面）",
+    "bodyPart": "背",
+    "primaryMuscles": [
+      "颈部肌群"
+    ],
+    "secondaryMuscles": [
+      "斜方肌上部"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "一手放在头部侧面，头部保持中立",
+      "头部向侧面用力、手对抗保持5-10秒",
+      "换另一侧重复，肩膀保持下沉"
+    ],
+    "tips": [
+      "不要耸肩借力",
+      "力度以轻微疲劳为准，不要追求大重量"
+    ]
+  },
+  {
+    "id": "Barbell_Shoulder_Press",
+    "nameEn": "Barbell Shoulder Press",
+    "nameZh": "杠铃肩推",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌前束",
+      "三角肌中束"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌",
+      "斜方肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "坐姿或站姿，杠铃置于锁骨前方，握距略宽于肩，核心收紧",
+      "呼气将杠铃垂直推起至头顶上方，手臂伸直",
+      "吸气缓慢下放至下巴或锁骨高度"
+    ],
+    "tips": [
+      "不要过度反弓腰部借力",
+      "杠铃轨迹贴近面部，不要前推过多"
+    ]
+  },
+  {
+    "id": "Standing_Military_Press",
+    "nameEn": "Standing Military Press",
+    "nameZh": "站姿军事推举",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌前束",
+      "三角肌中束"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌",
+      "核心"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "双脚与髋同宽站立，杠铃置于锁骨前方，臀部核心收紧",
+      "呼气垂直推起杠铃，头部在杠铃通过后微微前送",
+      "吸气控制下放回锁骨前方"
+    ],
+    "tips": [
+      "不要用腿部蹬地借力（那是借力推举）",
+      "手腕保持竖直"
+    ]
+  },
+  {
+    "id": "Seated_Barbell_Military_Press",
+    "nameEn": "Seated Barbell Military Press",
+    "nameZh": "坐姿杠铃推举",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌前束",
+      "三角肌中束"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "坐在有靠背的凳上，杠铃置于锁骨前方",
+      "呼气推起至手臂伸直",
+      "吸气缓慢下放至下巴高度"
+    ],
+    "tips": [
+      "背部贴紧靠垫，不要反弓",
+      "下放不要砸在锁骨上"
+    ]
+  },
+  {
+    "id": "Dumbbell_Shoulder_Press",
+    "nameEn": "Dumbbell Shoulder Press",
+    "nameZh": "哑铃肩推",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌前束",
+      "三角肌中束"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "坐姿双手持哑铃于耳侧，掌心朝前，背部贴紧靠垫",
+      "呼气向上推起至手臂伸直，哑铃在头顶靠拢",
+      "吸气缓慢下放至耳侧高度"
+    ],
+    "tips": [
+      "不要耸肩",
+      "下放过低会增加肩关节压力"
+    ]
+  },
+  {
+    "id": "Arnold_Dumbbell_Press",
+    "nameEn": "Arnold Dumbbell Press",
+    "nameZh": "阿诺德推举",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌前束",
+      "三角肌中束"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "坐姿持哑铃于胸前，掌心朝向自己",
+      "推起的同时旋转手腕至掌心朝前，手臂伸直",
+      "下放时反向旋转回起始位置，控制速度"
+    ],
+    "tips": [
+      "重量宜轻于普通肩推",
+      "旋转要流畅，不要甩动"
+    ]
+  },
+  {
+    "id": "Side_Lateral_Raise",
+    "nameEn": "Side Lateral Raise",
+    "nameZh": "哑铃侧平举",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌中束"
+    ],
+    "secondaryMuscles": [
+      "斜方肌上部"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃垂于身体两侧，肘部微屈，身体微前倾",
+      "呼气将哑铃向两侧抬至与肩同高，小指略朝上",
+      "吸气缓慢下放至身体两侧"
+    ],
+    "tips": [
+      "不要耸肩或用身体摆动借力",
+      "抬得过高斜方肌参与过多"
+    ]
+  },
+  {
+    "id": "Seated_Side_Lateral_Raise",
+    "nameEn": "Seated Side Lateral Raise",
+    "nameZh": "坐姿侧平举",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌中束"
+    ],
+    "secondaryMuscles": [
+      "斜方肌上部"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "坐姿持哑铃垂于身体两侧，背部挺直",
+      "呼气向两侧抬至与肩同高",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "坐姿更难借力，重量适当减小",
+      "手腕不要高于肘部太多"
+    ]
+  },
+  {
+    "id": "Cable_Seated_Lateral_Raise",
+    "nameEn": "Cable Seated Lateral Raise",
+    "nameZh": "绳索侧平举",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌中束"
+    ],
+    "secondaryMuscles": [
+      "斜方肌上部"
+    ],
+    "equipment": "绳索",
+    "level": "进阶",
+    "instructions": [
+      "侧对龙门架坐或站立，远侧手握低位把手横过身体",
+      "呼气将把手向侧上方拉至与肩同高",
+      "吸气缓慢还原，感受中束持续张力"
+    ],
+    "tips": [
+      "身体不要向对侧倾斜借力",
+      "肘部微屈固定角度"
+    ]
+  },
+  {
+    "id": "Front_Dumbbell_Raise",
+    "nameEn": "Front Dumbbell Raise",
+    "nameZh": "哑铃前平举",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌前束"
+    ],
+    "secondaryMuscles": [
+      "胸大肌上部",
+      "斜方肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃垂于大腿前方，掌心朝后",
+      "呼气将哑铃向前抬至与肩同高",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "不要用腰部后仰借力",
+      "可双手交替进行"
+    ]
+  },
+  {
+    "id": "Reverse_Flyes",
+    "nameEn": "Reverse Flyes",
+    "nameZh": "反向飞鸟",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌后束"
+    ],
+    "secondaryMuscles": [
+      "菱形肌",
+      "斜方肌中部"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "俯身至背部接近与地面平行，双手持哑铃垂下，肘微屈",
+      "呼气将哑铃向两侧打开至与肩同高，挤压肩胛",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "不要耸肩或弓背",
+      "重量宜轻，感受后束发力"
+    ]
+  },
+  {
+    "id": "Reverse_Machine_Flyes",
+    "nameEn": "Reverse Machine Flyes",
+    "nameZh": "器械反向飞鸟",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌后束"
+    ],
+    "secondaryMuscles": [
+      "菱形肌",
+      "斜方肌中部"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "反坐在蝴蝶机上，胸部贴紧靠垫，双手握把手",
+      "呼气将把手向两侧打开，挤压肩胛",
+      "吸气缓慢还原"
+    ],
+    "tips": [
+      "不要用惯性甩动",
+      "座椅高度使把手与肩同高"
+    ]
+  },
+  {
+    "id": "Cable_Rear_Delt_Fly",
+    "nameEn": "Cable Rear Delt Fly",
+    "nameZh": "绳索后束飞鸟",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌后束"
+    ],
+    "secondaryMuscles": [
+      "菱形肌",
+      "斜方肌中部"
+    ],
+    "equipment": "绳索",
+    "level": "进阶",
+    "instructions": [
+      "站在龙门架中间，双手交叉握对侧高位把手",
+      "肘微屈，呼气将把手向两侧打开至手臂与肩同高",
+      "吸气缓慢还原交叉"
+    ],
+    "tips": [
+      "身体保持稳定，不要扭转",
+      "肩部下沉，不要耸肩"
+    ]
+  },
+  {
+    "id": "Seated_Bent-Over_Rear_Delt_Raise",
+    "nameEn": "Seated Bent-Over Rear Delt Raise",
+    "nameZh": "坐姿俯身后束飞鸟",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌后束"
+    ],
+    "secondaryMuscles": [
+      "菱形肌"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "坐在凳边俯身，胸部靠近大腿，双手持哑铃垂下",
+      "呼气向两侧打开哑铃至与肩同高",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "不要抬头过度伸颈",
+      "动作放慢，避免借力"
+    ]
+  },
+  {
+    "id": "Upright_Barbell_Row",
+    "nameEn": "Upright Barbell Row",
+    "nameZh": "杠铃直立划船",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌中束",
+      "斜方肌上部"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌",
+      "前臂"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "双手窄握杠铃垂于大腿前方，站直核心收紧",
+      "呼气沿身体将杠铃拉至胸部高度，肘部高于手腕",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "拉得过高易引起肩部不适，至胸部即可",
+      "握距过窄会增加腕部压力"
+    ]
+  },
+  {
+    "id": "Standing_Dumbbell_Upright_Row",
+    "nameEn": "Standing Dumbbell Upright Row",
+    "nameZh": "哑铃直立划船",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌中束",
+      "斜方肌上部"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "双手持哑铃垂于大腿前方，掌心朝后",
+      "呼气将哑铃沿身体拉至胸部高度，肘向两侧打开",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "不要耸肩过度或后仰",
+      "肩部不适者可改做侧平举"
+    ]
+  },
+  {
+    "id": "Machine_Shoulder_Military_Press",
+    "nameEn": "Machine Shoulder (Military) Press",
+    "nameZh": "器械肩推",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌前束",
+      "三角肌中束"
+    ],
+    "secondaryMuscles": [
+      "肱三头肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "调整座椅使把手与肩同高，背部贴紧靠垫",
+      "呼气向上推起至手臂接近伸直",
+      "吸气缓慢还原"
+    ],
+    "tips": [
+      "不要锁死肘关节",
+      "还原时不要让配重相撞"
+    ]
+  },
+  {
+    "id": "Face_Pull",
+    "nameEn": "Face Pull",
+    "nameZh": "面拉",
+    "bodyPart": "肩",
+    "primaryMuscles": [
+      "三角肌后束"
+    ],
+    "secondaryMuscles": [
+      "斜方肌中下部",
+      "菱形肌",
+      "肩袖肌群"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "将绳索调至面部高度，双手握绳把，身体微后倾站稳",
+      "呼气将绳把拉向面部两侧，肘部向外打开，外旋肩部",
+      "吸气缓慢还原至手臂伸直"
+    ],
+    "tips": [
+      "不要用腰部后仰借力",
+      "重量宜轻，感受后束和上背收缩"
+    ]
+  },
+  {
+    "id": "Barbell_Squat",
+    "nameEn": "Barbell Squat",
+    "nameZh": "杠铃深蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "杠铃置于上背斜方肌处，双脚与肩同宽脚尖微外八，核心收紧",
+      "吸气髋膝同时屈曲下蹲至大腿与地面平行，膝盖朝脚尖方向",
+      "呼气蹬地站起，臀部收紧，膝盖不内扣"
+    ],
+    "tips": [
+      "不要弓背或脚跟离地",
+      "膝盖不要内扣",
+      "大重量使用深蹲架和安全杆"
+    ]
+  },
+  {
+    "id": "Barbell_Full_Squat",
+    "nameEn": "Barbell Full Squat",
+    "nameZh": "杠铃全蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌",
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "杠铃",
+    "level": "高级",
+    "instructions": [
+      "杠铃置于上背，双脚与肩同宽，核心收紧",
+      "吸气下蹲至大腿低于平行、臀部接近脚跟，背部保持挺直",
+      "呼气蹬地站起至完全伸髋伸膝"
+    ],
+    "tips": [
+      "踝髋活动度不足时不要强行全蹲",
+      "底部不要弓背放松（屁股眨眼）"
+    ]
+  },
+  {
+    "id": "Front_Barbell_Squat",
+    "nameEn": "Front Barbell Squat",
+    "nameZh": "杠铃前蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "核心",
+      "上背"
+    ],
+    "equipment": "杠铃",
+    "level": "高级",
+    "instructions": [
+      "杠铃置于锁骨和三角肌前束上，肘部抬高，手指轻扶杠铃",
+      "吸气下蹲至大腿平行，躯干保持直立",
+      "呼气蹬地站起，肘部始终抬高"
+    ],
+    "tips": [
+      "肘部下掉杠铃会前滑",
+      "腕部活动度不足可用交叉握法"
+    ]
+  },
+  {
+    "id": "Goblet_Squat",
+    "nameEn": "Goblet Squat",
+    "nameZh": "高脚杯深蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "核心"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手托住哑铃一端贴于胸前，双脚与肩同宽",
+      "吸气下蹲至大腿平行，肘部在膝盖内侧",
+      "呼气蹬地站起，臀部收紧"
+    ],
+    "tips": [
+      "不要弓背或膝盖内扣",
+      "适合学习深蹲模式和热身"
+    ]
+  },
+  {
+    "id": "Dumbbell_Squat",
+    "nameEn": "Dumbbell Squat",
+    "nameZh": "哑铃深蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "腘绳肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃垂于身体两侧，双脚与肩同宽",
+      "吸气下蹲至大腿平行，背部挺直",
+      "呼气蹬地站起"
+    ],
+    "tips": [
+      "哑铃不要撞到膝盖",
+      "脚跟不要离地"
+    ]
+  },
+  {
+    "id": "Hack_Squat",
+    "nameEn": "Hack Squat",
+    "nameZh": "哈克深蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "背部贴紧哈克机靠垫，双脚踩在踏板上与肩同宽",
+      "解锁后吸气下蹲至大腿平行",
+      "呼气蹬起至膝盖接近伸直但不锁死"
+    ],
+    "tips": [
+      "膝盖朝脚尖方向，不要内扣",
+      "脚位靠前更练臀，靠后更练股四头"
+    ]
+  },
+  {
+    "id": "Leg_Press",
+    "nameEn": "Leg Press",
+    "nameZh": "腿举",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "腘绳肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐在腿举机上，背部臀部贴紧靠垫，双脚踩踏板与肩同宽",
+      "解锁后吸气下放至膝盖约90度，臀部不离开靠垫",
+      "呼气蹬起至膝盖接近伸直但不锁死"
+    ],
+    "tips": [
+      "下放过深臀部卷起会伤腰",
+      "不要锁死膝盖或用手推膝盖借力"
+    ]
+  },
+  {
+    "id": "Leg_Extensions",
+    "nameEn": "Leg Extensions",
+    "nameZh": "腿屈伸",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "调整座椅使膝盖对准器械转轴，脚踝卡在滚垫后",
+      "呼气伸膝抬起小腿至接近伸直，顶峰停顿",
+      "吸气缓慢下放，不要让配重相撞"
+    ],
+    "tips": [
+      "不要用惯性甩动",
+      "膝盖不适者减小重量和幅度"
+    ]
+  },
+  {
+    "id": "Lying_Leg_Curls",
+    "nameEn": "Lying Leg Curls",
+    "nameZh": "俯卧腿弯举",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "腘绳肌"
+    ],
+    "secondaryMuscles": [
+      "小腿肌群"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "俯卧在器械上，脚踝卡在滚垫后，膝盖对准转轴",
+      "呼气屈膝将滚垫拉向臀部，顶峰挤压腘绳肌",
+      "吸气缓慢下放至腿接近伸直"
+    ],
+    "tips": [
+      "不要抬起臀部借力",
+      "动作放慢，感受腘绳肌收缩"
+    ]
+  },
+  {
+    "id": "Seated_Leg_Curl",
+    "nameEn": "Seated Leg Curl",
+    "nameZh": "坐姿腿弯举",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "腘绳肌"
+    ],
+    "secondaryMuscles": [
+      "小腿肌群"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐姿调整靠垫固定大腿，脚踝放在滚垫上",
+      "呼气屈膝向下向后压滚垫至最大幅度",
+      "吸气缓慢还原"
+    ],
+    "tips": [
+      "背部贴紧靠垫，不要前倾借力",
+      "顶峰停顿1秒"
+    ]
+  },
+  {
+    "id": "Standing_Leg_Curl",
+    "nameEn": "Standing Leg Curl",
+    "nameZh": "站姿腿弯举",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "腘绳肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "单腿站立扶稳，另一腿脚踝卡在滚垫后",
+      "呼气屈膝将滚垫拉向臀部",
+      "吸气缓慢下放，换腿重复"
+    ],
+    "tips": [
+      "身体不要前后摆动",
+      "髋部保持稳定，不要外旋"
+    ]
+  },
+  {
+    "id": "Romanian_Deadlift",
+    "nameEn": "Romanian Deadlift",
+    "nameZh": "罗马尼亚硬拉",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "腘绳肌",
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "竖脊肌",
+      "前臂"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "双手正握杠铃站直，膝盖微屈，核心收紧",
+      "吸气髋部后推，杠铃贴腿下放至小腿中部，背部挺直腘绳肌有拉伸",
+      "呼气伸髋站起，臀部收紧"
+    ],
+    "tips": [
+      "不要弓背或把动作做成深蹲",
+      "下放幅度以背部能保持挺直为准"
+    ]
+  },
+  {
+    "id": "Stiff-Legged_Barbell_Deadlift",
+    "nameEn": "Stiff-Legged Barbell Deadlift",
+    "nameZh": "直腿硬拉",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "腘绳肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "竖脊肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "双手握杠站直，膝盖接近伸直但不锁死",
+      "髋部后推，杠铃贴腿下放，感受腘绳肌强拉伸",
+      "伸髋站起，臀部收紧"
+    ],
+    "tips": [
+      "柔韧性不足不要强行下放过低",
+      "全程背部挺直"
+    ]
+  },
+  {
+    "id": "Dumbbell_Lunges",
+    "nameEn": "Dumbbell Lunges",
+    "nameZh": "哑铃弓步蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌",
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃垂于两侧，一脚向前迈一大步",
+      "吸气下蹲至双膝约90度，后膝接近地面，前膝朝脚尖方向",
+      "呼气前脚蹬地回到站立，换腿重复"
+    ],
+    "tips": [
+      "前膝不要内扣",
+      "躯干保持直立，不要前倾过多"
+    ]
+  },
+  {
+    "id": "Barbell_Lunge",
+    "nameEn": "Barbell Lunge",
+    "nameZh": "杠铃弓步蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌",
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "杠铃置于上背，一脚向前迈步站稳",
+      "吸气下蹲至双膝约90度",
+      "呼气前脚蹬地站起，换腿重复"
+    ],
+    "tips": [
+      "平衡要求高，重量循序渐进",
+      "步幅太小膝盖压力大"
+    ]
+  },
+  {
+    "id": "Bodyweight_Walking_Lunge",
+    "nameEn": "Bodyweight Walking Lunge",
+    "nameZh": "自重行走弓步",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌",
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "站直双手叉腰，一脚向前迈步下蹲至双膝约90度",
+      "前脚蹬地站起并顺势另一脚向前迈步",
+      "交替向前行走，保持躯干直立"
+    ],
+    "tips": [
+      "膝盖不要内扣或撞地",
+      "步幅保持一致"
+    ]
+  },
+  {
+    "id": "Split_Squat_with_Dumbbells",
+    "nameEn": "Split Squat with Dumbbells",
+    "nameZh": "哑铃分腿蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌",
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "双手持哑铃，一脚在前一脚在后呈分腿站立",
+      "吸气垂直下蹲至双膝约90度，前脚全脚掌踩实",
+      "呼气前脚蹬地站起，完成一侧再换腿"
+    ],
+    "tips": [
+      "后脚脚跟抬起，身体不要前后晃",
+      "前膝朝脚尖方向"
+    ]
+  },
+  {
+    "id": "Smith_Machine_Squat",
+    "nameEn": "Smith Machine Squat",
+    "nameZh": "史密斯深蹲",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "腘绳肌"
+    ],
+    "equipment": "史密斯机",
+    "level": "入门",
+    "instructions": [
+      "杠铃置于上背，双脚与肩同宽，可略向前站",
+      "解锁后吸气下蹲至大腿平行",
+      "呼气蹬地站起，结束旋转锁定"
+    ],
+    "tips": [
+      "脚位太靠前会增加膝盖压力",
+      "不要因为有轨道就放松核心"
+    ]
+  },
+  {
+    "id": "Good_Morning",
+    "nameEn": "Good Morning",
+    "nameZh": "早安式",
+    "bodyPart": "腿",
+    "primaryMuscles": [
+      "腘绳肌",
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "竖脊肌"
+    ],
+    "equipment": "杠铃",
+    "level": "高级",
+    "instructions": [
+      "杠铃置于上背，膝盖微屈，核心收紧",
+      "吸气髋部后推，躯干前倾至接近与地面平行，背部挺直",
+      "呼气伸髋站起，臀部收紧"
+    ],
+    "tips": [
+      "重量宜轻，动作幅度以背部挺直为准",
+      "不要弓背或屈膝过多变成深蹲"
+    ]
+  },
+  {
+    "id": "Barbell_Hip_Thrust",
+    "nameEn": "Barbell Hip Thrust",
+    "nameZh": "杠铃臀推",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "股四头肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "上背靠在凳边，杠铃置于髋部（垫护垫），双脚踩地与髋同宽",
+      "呼气伸髋顶起杠铃至大腿与躯干成直线，下巴微收",
+      "吸气缓慢下放至臀部接近地面"
+    ],
+    "tips": [
+      "顶峰不要过度反弓腰部",
+      "膝盖朝脚尖方向，不要内扣",
+      "小腿在顶峰尽量垂直地面"
+    ]
+  },
+  {
+    "id": "Barbell_Glute_Bridge",
+    "nameEn": "Barbell Glute Bridge",
+    "nameZh": "杠铃臀桥",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌"
+    ],
+    "equipment": "杠铃",
+    "level": "入门",
+    "instructions": [
+      "仰卧屈膝，杠铃置于髋部，双脚踩地",
+      "呼气顶髋至肩髋膝成一条直线，臀部收紧停顿",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "不要用腰部反弓代替伸髋",
+      "脚跟发力感更强"
+    ]
+  },
+  {
+    "id": "Butt_Lift_Bridge",
+    "nameEn": "Butt Lift (Bridge)",
+    "nameZh": "臀桥",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "仰卧屈膝双脚踩地与髋同宽，双手放于身体两侧",
+      "呼气顶髋至肩髋膝成直线，臀部收紧停顿2秒",
+      "吸气缓慢下放至臀部轻触地面"
+    ],
+    "tips": [
+      "不要过度反弓腰部",
+      "膝盖不要内扣或外翻"
+    ]
+  },
+  {
+    "id": "Single_Leg_Glute_Bridge",
+    "nameEn": "Single Leg Glute Bridge",
+    "nameZh": "单腿臀桥",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "自重",
+    "level": "进阶",
+    "instructions": [
+      "仰卧一脚踩地，另一腿伸直或屈膝抬起",
+      "呼气单腿顶髋至身体成直线，骨盆保持水平",
+      "吸气缓慢下放，换腿重复"
+    ],
+    "tips": [
+      "骨盆不要向一侧倾斜",
+      "支撑脚脚跟发力"
+    ]
+  },
+  {
+    "id": "Glute_Kickback",
+    "nameEn": "Glute Kickback",
+    "nameZh": "跪姿后踢腿",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "四点跪姿，双手在肩下方，膝盖在髋下方，核心收紧",
+      "呼气一腿向后上方踢起至大腿与躯干成直线，臀部收紧",
+      "吸气缓慢收回，换腿重复"
+    ],
+    "tips": [
+      "不要塌腰或旋转骨盆",
+      "踢得过高会用腰部代偿"
+    ]
+  },
+  {
+    "id": "One-Legged_Cable_Kickback",
+    "nameEn": "One-Legged Cable Kickback",
+    "nameZh": "绳索后踢腿",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "脚踝绑低位绳索把手，面对龙门架扶稳，身体微前倾",
+      "呼气将腿向后踢起，臀部收紧停顿",
+      "吸气缓慢收回，换腿重复"
+    ],
+    "tips": [
+      "不要摆动身体借力",
+      "支撑腿膝盖微屈保持稳定"
+    ]
+  },
+  {
+    "id": "Thigh_Abductor",
+    "nameEn": "Thigh Abductor",
+    "nameZh": "髋外展机",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀中肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "阔筋膜张肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐在髋外展机上，背部贴紧靠垫，双腿外侧抵住挡板",
+      "呼气将双腿向外打开至最大幅度，停顿",
+      "吸气缓慢合拢"
+    ],
+    "tips": [
+      "不要用惯性甩动",
+      "身体微前倾可更多刺激臀中肌"
+    ]
+  },
+  {
+    "id": "Thigh_Adductor",
+    "nameEn": "Thigh Adductor",
+    "nameZh": "髋内收机",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "内收肌群"
+    ],
+    "secondaryMuscles": [
+      "臀大肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐在髋内收机上，双腿内侧抵住挡板，背部贴紧靠垫",
+      "呼气将双腿向内合拢，顶峰停顿",
+      "吸气缓慢打开至有拉伸感"
+    ],
+    "tips": [
+      "打开幅度以不感到拉伤为准",
+      "动作放慢控制"
+    ]
+  },
+  {
+    "id": "Cable_Hip_Adduction",
+    "nameEn": "Cable Hip Adduction",
+    "nameZh": "绳索髋内收",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "内收肌群"
+    ],
+    "secondaryMuscles": [
+      "臀中肌",
+      "核心"
+    ],
+    "equipment": "绳索",
+    "level": "进阶",
+    "instructions": [
+      "脚踝绑低位绳索，侧对龙门架站立扶稳",
+      "呼气将腿横过身体向内收",
+      "吸气缓慢还原，换腿重复"
+    ],
+    "tips": [
+      "身体不要倾斜借力",
+      "支撑腿保持稳定"
+    ]
+  },
+  {
+    "id": "Pull_Through",
+    "nameEn": "Pull Through",
+    "nameZh": "绳索髋拉穿",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌",
+      "腘绳肌"
+    ],
+    "secondaryMuscles": [
+      "竖脊肌"
+    ],
+    "equipment": "绳索",
+    "level": "进阶",
+    "instructions": [
+      "背对龙门架，双手从胯下握住低位绳把，向前走两步",
+      "髋部后推俯身，绳索从两腿间穿过，背部挺直",
+      "呼气伸髋站起，臀部收紧，绳把拉至髋部前方"
+    ],
+    "tips": [
+      "不要用手臂拉绳，靠伸髋发力",
+      "不要弓背"
+    ]
+  },
+  {
+    "id": "Sumo_Deadlift",
+    "nameEn": "Sumo Deadlift",
+    "nameZh": "相扑硬拉",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌",
+      "内收肌群"
+    ],
+    "secondaryMuscles": [
+      "股四头肌",
+      "腘绳肌",
+      "竖脊肌"
+    ],
+    "equipment": "杠铃",
+    "level": "高级",
+    "instructions": [
+      "双脚宽站脚尖外八，杠铃贴近小腿，双手在两腿间握杠",
+      "核心收紧，蹬地伸髋伸膝将杠铃拉起站直",
+      "髋部后推控制下放回地面"
+    ],
+    "tips": [
+      "膝盖朝脚尖方向打开，不要内扣",
+      "背部保持挺直，臀部不要抬太高"
+    ]
+  },
+  {
+    "id": "Kneeling_Squat",
+    "nameEn": "Kneeling Squat",
+    "nameZh": "跪姿深蹲",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "股四头肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "杠铃置于上背，双膝跪在垫子上，臀部坐在脚跟上",
+      "呼气伸髋跪起至大腿与躯干成直线，臀部收紧",
+      "吸气缓慢坐回脚跟"
+    ],
+    "tips": [
+      "膝盖下方垫软垫保护",
+      "不要用腰部反弓借力"
+    ]
+  },
+  {
+    "id": "Dumbbell_Step_Ups",
+    "nameEn": "Dumbbell Step Ups",
+    "nameZh": "哑铃登阶",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "双手持哑铃，一脚踩上箱子或台阶，全脚掌踩实",
+      "呼气前脚蹬起站上箱子，另一脚轻触箱面",
+      "缓慢下放回到地面，换腿重复"
+    ],
+    "tips": [
+      "不要用后脚蹬地借力",
+      "箱高以大腿接近平行即可"
+    ]
+  },
+  {
+    "id": "Step-up_with_Knee_Raise",
+    "nameEn": "Step-up with Knee Raise",
+    "nameZh": "登阶提膝",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "核心",
+      "髋屈肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "一脚踩上台阶，呼气蹬起站直同时另一腿提膝至髋高",
+      "保持平衡停顿1秒",
+      "缓慢下放，换腿重复"
+    ],
+    "tips": [
+      "身体保持直立，不要前倾过多",
+      "膝盖朝脚尖方向"
+    ]
+  },
+  {
+    "id": "Hip_Extension_with_Bands",
+    "nameEn": "Hip Extension with Bands",
+    "nameZh": "弹力带髋伸展",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌"
+    ],
+    "equipment": "弹力带",
+    "level": "入门",
+    "instructions": [
+      "弹力带固定于低处套在脚踝，面对固定点扶稳",
+      "呼气将腿向后伸展，臀部收紧",
+      "吸气缓慢收回，换腿重复"
+    ],
+    "tips": [
+      "不要塌腰或摆动身体",
+      "幅度以臀部收紧为准"
+    ]
+  },
+  {
+    "id": "Reverse_Hyperextension",
+    "nameEn": "Reverse Hyperextension",
+    "nameZh": "反向山羊挺身",
+    "bodyPart": "臀",
+    "primaryMuscles": [
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "竖脊肌"
+    ],
+    "equipment": "器械",
+    "level": "进阶",
+    "instructions": [
+      "俯卧在器械上髋部卡住垫子，双腿自然下垂",
+      "呼气用臀部发力抬起双腿至与躯干成直线",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "不要甩腿借力或过度反弓",
+      "动作放慢控制"
+    ]
+  },
+  {
+    "id": "Barbell_Curl",
+    "nameEn": "Barbell Curl",
+    "nameZh": "杠铃弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱二头肌"
+    ],
+    "secondaryMuscles": [
+      "肱肌",
+      "前臂"
+    ],
+    "equipment": "杠铃",
+    "level": "入门",
+    "instructions": [
+      "双手反握杠铃与肩同宽垂于大腿前方，肘部贴近身体",
+      "呼气屈肘将杠铃弯举至肩部高度，上臂保持不动",
+      "吸气缓慢下放至手臂伸直"
+    ],
+    "tips": [
+      "不要摆动身体或用腰借力",
+      "手腕保持中立，不要后折"
+    ]
+  },
+  {
+    "id": "EZ-Bar_Curl",
+    "nameEn": "EZ-Bar Curl",
+    "nameZh": "EZ杠弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱二头肌"
+    ],
+    "secondaryMuscles": [
+      "肱肌",
+      "前臂"
+    ],
+    "equipment": "杠铃",
+    "level": "入门",
+    "instructions": [
+      "双手握EZ杠弯曲处，掌心斜向上，肘贴身体",
+      "呼气弯举至肩部高度",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "EZ杠对腕部更友好，适合腕部不适者",
+      "不要耸肩"
+    ]
+  },
+  {
+    "id": "Dumbbell_Bicep_Curl",
+    "nameEn": "Dumbbell Bicep Curl",
+    "nameZh": "哑铃弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱二头肌"
+    ],
+    "secondaryMuscles": [
+      "肱肌",
+      "前臂"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃垂于身体两侧，掌心朝前",
+      "呼气屈肘弯举至肩部高度，上臂固定",
+      "吸气缓慢下放至手臂伸直"
+    ],
+    "tips": [
+      "不要前后摆动身体",
+      "下放要控制，感受拉伸"
+    ]
+  },
+  {
+    "id": "Dumbbell_Alternate_Bicep_Curl",
+    "nameEn": "Dumbbell Alternate Bicep Curl",
+    "nameZh": "交替哑铃弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱二头肌"
+    ],
+    "secondaryMuscles": [
+      "肱肌",
+      "前臂"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃垂于两侧，先弯举一侧并旋转手腕至掌心朝上",
+      "下放的同时弯举另一侧，交替进行",
+      "躯干保持稳定，呼吸均匀"
+    ],
+    "tips": [
+      "不要扭转身体借力",
+      "两侧幅度保持一致"
+    ]
+  },
+  {
+    "id": "Hammer_Curls",
+    "nameEn": "Hammer Curls",
+    "nameZh": "锤式弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱肌",
+      "肱桡肌"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃掌心相对垂于身体两侧",
+      "呼气屈肘弯举至肩部高度，保持掌心相对",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "上臂固定，不要前后晃",
+      "适合增厚手臂侧面"
+    ]
+  },
+  {
+    "id": "Incline_Dumbbell_Curl",
+    "nameEn": "Incline Dumbbell Curl",
+    "nameZh": "上斜哑铃弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱二头肌长头"
+    ],
+    "secondaryMuscles": [
+      "肱肌"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "躺在45度上斜凳上，双手持哑铃自然下垂",
+      "呼气屈肘弯举，肘部位置保持不动",
+      "吸气缓慢下放至手臂伸直，二头有强拉伸"
+    ],
+    "tips": [
+      "不要让肘部前移借力",
+      "重量宜轻于站姿弯举"
+    ]
+  },
+  {
+    "id": "Preacher_Curl",
+    "nameEn": "Preacher Curl",
+    "nameZh": "牧师凳弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱二头肌"
+    ],
+    "secondaryMuscles": [
+      "肱肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "坐在牧师凳上，上臂贴紧斜垫，双手反握杠铃",
+      "呼气屈肘弯举至接近肩部",
+      "吸气缓慢下放至手臂接近伸直"
+    ],
+    "tips": [
+      "下放不要完全锁死肘关节",
+      "不要抬起臀部借力"
+    ]
+  },
+  {
+    "id": "Concentration_Curls",
+    "nameEn": "Concentration Curls",
+    "nameZh": "集中弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱二头肌"
+    ],
+    "secondaryMuscles": [
+      "肱肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "坐姿一手持哑铃，肘部抵住同侧大腿内侧",
+      "呼气屈肘弯举至肩部，顶峰挤压二头",
+      "吸气缓慢下放，换手重复"
+    ],
+    "tips": [
+      "身体不要扭转借力",
+      "动作放慢，专注收缩"
+    ]
+  },
+  {
+    "id": "Cable_Hammer_Curls_-_Rope_Attachment",
+    "nameEn": "Cable Hammer Curls - Rope Attachment",
+    "nameZh": "绳索锤式弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱肌",
+      "肱桡肌"
+    ],
+    "secondaryMuscles": [
+      "肱二头肌"
+    ],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "双手握低位绳把掌心相对，肘贴身体站立",
+      "呼气屈肘将绳把拉向肩部",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "上臂固定，不要耸肩",
+      "顶峰停顿挤压"
+    ]
+  },
+  {
+    "id": "Machine_Bicep_Curl",
+    "nameEn": "Machine Bicep Curl",
+    "nameZh": "器械弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱二头肌"
+    ],
+    "secondaryMuscles": [
+      "肱肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐在器械上上臂贴紧靠垫，双手握把手",
+      "呼气屈肘弯举至最大幅度",
+      "吸气缓慢还原"
+    ],
+    "tips": [
+      "座椅高度使肘部对准转轴",
+      "不要用身体晃动借力"
+    ]
+  },
+  {
+    "id": "Reverse_Barbell_Curl",
+    "nameEn": "Reverse Barbell Curl",
+    "nameZh": "反握杠铃弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱桡肌",
+      "肱二头肌"
+    ],
+    "secondaryMuscles": [
+      "前臂伸肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "双手正握杠铃与肩同宽垂于大腿前方",
+      "呼气屈肘弯举至肩部高度",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "重量宜轻，腕部保持中立",
+      "肘部贴近身体"
+    ]
+  },
+  {
+    "id": "Triceps_Pushdown",
+    "nameEn": "Triceps Pushdown",
+    "nameZh": "绳索下压",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱三头肌"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "面对龙门架双手握高位横杆，肘贴身体，身体微前倾",
+      "呼气伸肘将横杆压至大腿前方，手臂伸直",
+      "吸气缓慢还原至前臂与地面平行左右"
+    ],
+    "tips": [
+      "上臂固定，不要用身体下压借力",
+      "不要耸肩"
+    ]
+  },
+  {
+    "id": "Triceps_Pushdown_-_Rope_Attachment",
+    "nameEn": "Triceps Pushdown - Rope Attachment",
+    "nameZh": "绳索下压（绳把）",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱三头肌"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "绳索",
+    "level": "入门",
+    "instructions": [
+      "双手握高位绳把，肘贴身体站立",
+      "呼气伸肘下压，底部将绳把向两侧分开",
+      "吸气缓慢还原"
+    ],
+    "tips": [
+      "上臂不要前后摆动",
+      "底部停顿挤压三头"
+    ]
+  },
+  {
+    "id": "Lying_Triceps_Press",
+    "nameEn": "Lying Triceps Press",
+    "nameZh": "仰卧臂屈伸",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱三头肌"
+    ],
+    "secondaryMuscles": [
+      "胸大肌",
+      "三角肌前束"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "仰卧双手窄握杠铃或EZ杠于胸部上方，手臂伸直",
+      "吸气屈肘将杠铃下放至额头上方，上臂保持垂直",
+      "呼气伸肘推起至手臂伸直"
+    ],
+    "tips": [
+      "肘部不要过度外展",
+      "大重量时请人保护"
+    ]
+  },
+  {
+    "id": "Bench_Dips",
+    "nameEn": "Bench Dips",
+    "nameZh": "凳上臂屈伸",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱三头肌"
+    ],
+    "secondaryMuscles": [
+      "胸大肌",
+      "三角肌前束"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "双手撑在凳边，手指朝前，双腿向前伸直脚跟撑地",
+      "吸气屈肘下放臀部至上臂与地面平行",
+      "呼气伸肘推起至手臂伸直"
+    ],
+    "tips": [
+      "下放过深易伤肩",
+      "身体贴近凳子，不要远离"
+    ]
+  },
+  {
+    "id": "Dips_-_Triceps_Version",
+    "nameEn": "Dips - Triceps Version",
+    "nameZh": "双杠臂屈伸（三头）",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱三头肌"
+    ],
+    "secondaryMuscles": [
+      "胸大肌",
+      "三角肌前束"
+    ],
+    "equipment": "自重",
+    "level": "进阶",
+    "instructions": [
+      "双手撑双杠身体直立，双腿屈膝交叉",
+      "吸气屈肘垂直下放至上臂与地面平行",
+      "呼气伸肘推起至手臂伸直"
+    ],
+    "tips": [
+      "身体保持直立更练三头，前倾更练胸",
+      "不要耸肩"
+    ]
+  },
+  {
+    "id": "Close-Grip_Barbell_Bench_Press",
+    "nameEn": "Close-Grip Barbell Bench Press",
+    "nameZh": "窄握卧推",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱三头肌"
+    ],
+    "secondaryMuscles": [
+      "胸大肌",
+      "三角肌前束"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "仰卧握距与肩同宽或略窄，肩胛收紧",
+      "吸气下放杠铃至胸部下缘，肘部贴近身体",
+      "呼气推起至手臂伸直"
+    ],
+    "tips": [
+      "握距过窄会伤腕，与肩同宽即可",
+      "肘部不要外展"
+    ]
+  },
+  {
+    "id": "Cable_Rope_Overhead_Triceps_Extension",
+    "nameEn": "Cable Rope Overhead Triceps Extension",
+    "nameZh": "绳索过头臂屈伸",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "肱三头肌长头"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "绳索",
+    "level": "进阶",
+    "instructions": [
+      "背对龙门架双手握绳把举过头顶，身体微前倾弓步站稳",
+      "吸气屈肘将绳把下放至头后，上臂固定",
+      "呼气伸肘至手臂伸直"
+    ],
+    "tips": [
+      "肘部不要过度外展",
+      "核心收紧，不要反弓腰部"
+    ]
+  },
+  {
+    "id": "Seated_Dumbbell_Palms-Down_Wrist_Curl",
+    "nameEn": "Seated Dumbbell Palms-Down Wrist Curl",
+    "nameZh": "坐姿哑铃腕弯举（掌心向下）",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "前臂伸肌"
+    ],
+    "secondaryMuscles": [
+      "肱桡肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "坐姿前臂放在大腿上，手腕悬空，掌心向下握哑铃",
+      "呼气伸腕将哑铃向上抬起",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "只有手腕动，前臂保持不动",
+      "重量宜轻"
+    ]
+  },
+  {
+    "id": "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench",
+    "nameEn": "Palms-Up Barbell Wrist Curl Over A Bench",
+    "nameZh": "杠铃腕弯举",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "前臂屈肌"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "杠铃",
+    "level": "入门",
+    "instructions": [
+      "跪或坐在凳边，前臂放在凳面上手腕悬空，掌心向上握杠",
+      "呼气屈腕将杠铃卷起",
+      "吸气缓慢下放至手指微松开再握紧"
+    ],
+    "tips": [
+      "动作幅度小而慢",
+      "不要用手臂抬杠"
+    ]
+  },
+  {
+    "id": "Wrist_Roller",
+    "nameEn": "Wrist Roller",
+    "nameZh": "腕力卷绳",
+    "bodyPart": "手臂",
+    "primaryMuscles": [
+      "前臂屈肌",
+      "前臂伸肌"
+    ],
+    "secondaryMuscles": [
+      "三角肌"
+    ],
+    "equipment": "其他",
+    "level": "进阶",
+    "instructions": [
+      "双手正握腕力棒于身体前方，手臂伸直或微屈",
+      "交替旋转手腕将重物卷起至顶部",
+      "再反向旋转缓慢放下"
+    ],
+    "tips": [
+      "肩膀下沉，不要耸肩",
+      "重量以能完整卷起为准"
+    ]
+  },
+  {
+    "id": "Crunches",
+    "nameEn": "Crunches",
+    "nameZh": "卷腹",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌"
+    ],
+    "secondaryMuscles": [
+      "腹斜肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "仰卧屈膝双脚踩地，双手轻扶耳侧或交叉抱胸",
+      "呼气收紧腹部将肩胛抬离地面，下背保持贴地",
+      "吸气缓慢下放至肩胛轻触地面"
+    ],
+    "tips": [
+      "不要用手拉脖子",
+      "幅度小而慢，感受腹肌收缩而非髋屈肌"
+    ]
+  },
+  {
+    "id": "Sit-Up",
+    "nameEn": "Sit-Up",
+    "nameZh": "仰卧起坐",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌",
+      "髋屈肌"
+    ],
+    "secondaryMuscles": [
+      "腹斜肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "仰卧屈膝双脚踩地，双手抱胸或扶耳侧",
+      "呼气卷起躯干至坐起，背部逐节离开地面",
+      "吸气缓慢躺回，控制下放"
+    ],
+    "tips": [
+      "不要用惯性甩起",
+      "腰部不适者改做卷腹"
+    ]
+  },
+  {
+    "id": "Decline_Crunch",
+    "nameEn": "Decline Crunch",
+    "nameZh": "下斜卷腹",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌"
+    ],
+    "secondaryMuscles": [
+      "腹斜肌",
+      "髋屈肌"
+    ],
+    "equipment": "器械",
+    "level": "进阶",
+    "instructions": [
+      "躺在下斜凳上勾住双脚，双手抱胸",
+      "呼气卷起躯干至肩胛离凳",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "不要完全坐起借髋屈肌发力",
+      "下放不要砸回凳面"
+    ]
+  },
+  {
+    "id": "Cable_Crunch",
+    "nameEn": "Cable Crunch",
+    "nameZh": "绳索卷腹",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌"
+    ],
+    "secondaryMuscles": [
+      "腹斜肌"
+    ],
+    "equipment": "绳索",
+    "level": "进阶",
+    "instructions": [
+      "跪在龙门架前双手握绳把于耳侧，髋部固定",
+      "呼气屈曲脊柱将肘部拉向大腿，腹部收紧",
+      "吸气缓慢还原至躯干伸直"
+    ],
+    "tips": [
+      "靠腹肌卷曲，不要用手臂下拉",
+      "臀部不要坐在脚跟上借力"
+    ]
+  },
+  {
+    "id": "Reverse_Crunch",
+    "nameEn": "Reverse Crunch",
+    "nameZh": "反向卷腹",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌下部"
+    ],
+    "secondaryMuscles": [
+      "髋屈肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "仰卧双手放身体两侧，屈膝抬腿大腿垂直地面",
+      "呼气收紧下腹将骨盆卷起，膝盖靠向胸部",
+      "吸气缓慢下放至臀部轻触地面"
+    ],
+    "tips": [
+      "不要用腿部摆动借力",
+      "下放时下背不要反弓离地过多"
+    ]
+  },
+  {
+    "id": "Tuck_Crunch",
+    "nameEn": "Tuck Crunch",
+    "nameZh": "抱膝卷腹",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌"
+    ],
+    "secondaryMuscles": [
+      "髋屈肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "仰卧双腿伸直悬空，双手放耳侧",
+      "呼气同时卷起上身和屈膝靠拢",
+      "吸气缓慢伸展还原但不落地"
+    ],
+    "tips": [
+      "不要拉脖子",
+      "还原时腰部贴地"
+    ]
+  },
+  {
+    "id": "Plank",
+    "nameEn": "Plank",
+    "nameZh": "平板支撑",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹横肌",
+      "腹直肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "三角肌",
+      "股四头肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "前臂撑地肘在肩下方，双脚后蹬，身体成一条直线",
+      "收紧腹部和臀部，保持均匀呼吸坚持目标时长",
+      "结束时膝盖落地放松"
+    ],
+    "tips": [
+      "不要塌腰或撅臀",
+      "脖子保持中立，目光看向地面"
+    ]
+  },
+  {
+    "id": "Side_Bridge",
+    "nameEn": "Side Bridge",
+    "nameZh": "侧平板支撑",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹斜肌"
+    ],
+    "secondaryMuscles": [
+      "臀中肌",
+      "三角肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "侧卧一侧前臂撑地肘在肩下方，双腿伸直叠放",
+      "呼气抬起髋部至身体成一条直线",
+      "保持呼吸坚持目标时长，换侧重复"
+    ],
+    "tips": [
+      "髋部不要下沉或旋转",
+      "难度大可屈下侧膝盖支撑"
+    ]
+  },
+  {
+    "id": "Hanging_Leg_Raise",
+    "nameEn": "Hanging Leg Raise",
+    "nameZh": "悬垂举腿",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌下部",
+      "髋屈肌"
+    ],
+    "secondaryMuscles": [
+      "前臂",
+      "背阔肌"
+    ],
+    "equipment": "自重",
+    "level": "高级",
+    "instructions": [
+      "双手正握单杠悬垂，身体保持稳定不摆动",
+      "呼气收紧下腹将双腿抬至与地面平行或更高，骨盆后倾",
+      "吸气缓慢下放至悬垂"
+    ],
+    "tips": [
+      "不要摆动身体借力",
+      "屈膝版本可降低难度"
+    ]
+  },
+  {
+    "id": "Flat_Bench_Lying_Leg_Raise",
+    "nameEn": "Flat Bench Lying Leg Raise",
+    "nameZh": "仰卧举腿",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌下部",
+      "髋屈肌"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "自重",
+    "level": "进阶",
+    "instructions": [
+      "仰卧双手抓握凳边或放臀下，双腿伸直",
+      "呼气抬腿至垂直地面，骨盆微微卷起",
+      "吸气缓慢下放至接近地面但不落地，下背贴地"
+    ],
+    "tips": [
+      "下背离地说明幅度过大或腹肌力量不足",
+      "不要用惯性甩腿"
+    ]
+  },
+  {
+    "id": "Russian_Twist",
+    "nameEn": "Russian Twist",
+    "nameZh": "俄罗斯转体",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹斜肌"
+    ],
+    "secondaryMuscles": [
+      "腹直肌",
+      "髋屈肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "坐姿屈膝脚跟轻触地面或悬空，躯干后倾约45度，双手合十于胸前",
+      "呼气向一侧旋转躯干，手触地面旁",
+      "吸气回正，再向另一侧旋转，交替进行"
+    ],
+    "tips": [
+      "靠躯干旋转，不要只摆手臂",
+      "背部保持挺直，不要弓背"
+    ]
+  },
+  {
+    "id": "Air_Bike",
+    "nameEn": "Air Bike",
+    "nameZh": "空中蹬车",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌",
+      "腹斜肌"
+    ],
+    "secondaryMuscles": [
+      "髋屈肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "仰卧双手扶耳侧，双腿抬起屈膝",
+      "一侧肘部靠向对侧膝盖，另一腿伸直悬空",
+      "交替蹬车式进行，呼吸均匀"
+    ],
+    "tips": [
+      "不要拉脖子",
+      "动作放慢，感受腹斜肌收缩"
+    ]
+  },
+  {
+    "id": "Mountain_Climbers",
+    "nameEn": "Mountain Climbers",
+    "nameZh": "登山跑",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌",
+      "髋屈肌"
+    ],
+    "secondaryMuscles": [
+      "三角肌",
+      "股四头肌",
+      "心肺"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "俯卧撑姿势双手撑地，身体成一条直线",
+      "交替快速将膝盖提向胸部，如原地跑步",
+      "保持核心收紧，呼吸节奏稳定"
+    ],
+    "tips": [
+      "不要撅臀或塌腰",
+      "手腕不适可撑在台阶上进行"
+    ]
+  },
+  {
+    "id": "Ab_Roller",
+    "nameEn": "Ab Roller",
+    "nameZh": "健腹轮",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌",
+      "腹横肌"
+    ],
+    "secondaryMuscles": [
+      "背阔肌",
+      "三角肌",
+      "髋屈肌"
+    ],
+    "equipment": "其他",
+    "level": "高级",
+    "instructions": [
+      "跪姿双手握健腹轮于膝前，核心收紧骨盆后倾",
+      "吸气缓慢向前滚动至身体接近伸直，下背不塌",
+      "呼气收紧腹部将轮子拉回起始位置"
+    ],
+    "tips": [
+      "不要塌腰，幅度循序渐进",
+      "初学者面对墙面限制滚动距离"
+    ]
+  },
+  {
+    "id": "Dead_Bug",
+    "nameEn": "Dead Bug",
+    "nameZh": "死虫式",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹横肌",
+      "腹直肌"
+    ],
+    "secondaryMuscles": [
+      "髋屈肌",
+      "三角肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "仰卧双臂指向天花板，双腿抬起屈膝90度，下背贴地",
+      "呼气同时伸展对侧手臂和腿部至接近地面",
+      "吸气收回，换对侧交替进行"
+    ],
+    "tips": [
+      "全程下背贴地，不要反弓",
+      "动作慢而稳，呼吸配合"
+    ]
+  },
+  {
+    "id": "Flutter_Kicks",
+    "nameEn": "Flutter Kicks",
+    "nameZh": "仰卧交替踢腿",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌下部",
+      "髋屈肌"
+    ],
+    "secondaryMuscles": [
+      "股四头肌"
+    ],
+    "equipment": "自重",
+    "level": "进阶",
+    "instructions": [
+      "仰卧双手放臀下，双腿伸直抬离地面约15厘米",
+      "小幅度交替上下踢腿，核心收紧下背贴地",
+      "保持呼吸坚持目标次数或时长"
+    ],
+    "tips": [
+      "下背离地时抬高双腿减小难度",
+      "不要屏气"
+    ]
+  },
+  {
+    "id": "Jackknife_Sit-Up",
+    "nameEn": "Jackknife Sit-Up",
+    "nameZh": "折刀式仰卧起坐",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹直肌",
+      "髋屈肌"
+    ],
+    "secondaryMuscles": [
+      "腹斜肌"
+    ],
+    "equipment": "自重",
+    "level": "进阶",
+    "instructions": [
+      "仰卧双臂伸直过头，双腿伸直",
+      "呼气同时抬起上身和双腿，双手触向脚尖",
+      "吸气缓慢下放还原"
+    ],
+    "tips": [
+      "不要用惯性甩起",
+      "柔韧性不足可屈膝进行"
+    ]
+  },
+  {
+    "id": "Pallof_Press",
+    "nameEn": "Pallof Press",
+    "nameZh": "帕洛夫推",
+    "bodyPart": "核心",
+    "primaryMuscles": [
+      "腹斜肌",
+      "腹横肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "三角肌"
+    ],
+    "equipment": "绳索",
+    "level": "进阶",
+    "instructions": [
+      "侧对龙门架站立，双手握把手于胸前，绳索调至胸高",
+      "呼气将把手向前推出至手臂伸直，抵抗身体旋转",
+      "吸气缓慢收回胸前，换侧重复"
+    ],
+    "tips": [
+      "身体不要被绳索拉转",
+      "核心和臀部收紧，站稳双脚"
+    ]
+  },
+  {
+    "id": "Standing_Calf_Raises",
+    "nameEn": "Standing Calf Raises",
+    "nameZh": "站姿提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "腓肠肌"
+    ],
+    "secondaryMuscles": [
+      "比目鱼肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "站在提踵机上脚掌前部踩台阶边缘，脚跟悬空",
+      "呼气踮起脚尖至最高点，停顿挤压小腿",
+      "吸气缓慢下放至脚跟低于台阶，有拉伸感"
+    ],
+    "tips": [
+      "不要弹跳借力",
+      "膝盖保持伸直但不锁死"
+    ]
+  },
+  {
+    "id": "Seated_Calf_Raise",
+    "nameEn": "Seated Calf Raise",
+    "nameZh": "坐姿提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "比目鱼肌"
+    ],
+    "secondaryMuscles": [
+      "腓肠肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐在坐姿提踵机上，脚掌前部踩踏板，膝盖卡在垫下",
+      "呼气踮起脚尖至最高点停顿",
+      "吸气缓慢下放至小腿有拉伸"
+    ],
+    "tips": [
+      "动作幅度做满，不要半程",
+      "不要用惯性弹起"
+    ]
+  },
+  {
+    "id": "Donkey_Calf_Raises",
+    "nameEn": "Donkey Calf Raises",
+    "nameZh": "驴式提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "腓肠肌"
+    ],
+    "secondaryMuscles": [
+      "比目鱼肌"
+    ],
+    "equipment": "器械",
+    "level": "进阶",
+    "instructions": [
+      "俯身髋部卡在器械垫上，脚掌前部踩台阶边缘",
+      "呼气踮起脚尖至最高点停顿",
+      "吸气缓慢下放至拉伸位"
+    ],
+    "tips": [
+      "背部保持挺直",
+      "膝盖不要过度弯曲"
+    ]
+  },
+  {
+    "id": "Smith_Machine_Calf_Raise",
+    "nameEn": "Smith Machine Calf Raise",
+    "nameZh": "史密斯提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "腓肠肌"
+    ],
+    "secondaryMuscles": [
+      "比目鱼肌"
+    ],
+    "equipment": "史密斯机",
+    "level": "入门",
+    "instructions": [
+      "杠铃置于上背，脚掌前部踩在垫高物边缘",
+      "解锁后呼气踮起脚尖至最高点",
+      "吸气缓慢下放至拉伸位"
+    ],
+    "tips": [
+      "扶稳保持平衡",
+      "不要屈膝借力"
+    ]
+  },
+  {
+    "id": "Standing_Barbell_Calf_Raise",
+    "nameEn": "Standing Barbell Calf Raise",
+    "nameZh": "杠铃站姿提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "腓肠肌"
+    ],
+    "secondaryMuscles": [
+      "比目鱼肌",
+      "核心"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "杠铃置于上背，脚掌前部踩台阶边缘",
+      "呼气踮起脚尖至最高点停顿",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "平衡要求高，可在深蹲架内进行",
+      "核心收紧，身体不要前后晃"
+    ]
+  },
+  {
+    "id": "Standing_Dumbbell_Calf_Raise",
+    "nameEn": "Standing Dumbbell Calf Raise",
+    "nameZh": "哑铃站姿提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "腓肠肌"
+    ],
+    "secondaryMuscles": [
+      "比目鱼肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手持哑铃垂于两侧，脚掌前部踩台阶边缘",
+      "呼气踮起脚尖至最高点",
+      "吸气缓慢下放至拉伸位"
+    ],
+    "tips": [
+      "可单手扶墙保持平衡",
+      "不要弹跳"
+    ]
+  },
+  {
+    "id": "Calf_Press_On_The_Leg_Press_Machine",
+    "nameEn": "Calf Press On The Leg Press Machine",
+    "nameZh": "腿举机提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "腓肠肌"
+    ],
+    "secondaryMuscles": [
+      "比目鱼肌"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "坐在腿举机上，脚掌前部踩踏板下缘，膝盖微屈",
+      "呼气用脚尖蹬踏板至踝关节完全伸展",
+      "吸气缓慢还原至小腿拉伸"
+    ],
+    "tips": [
+      "膝盖角度固定，不要屈伸膝盖借力",
+      "确保安全锁扣可用"
+    ]
+  },
+  {
+    "id": "Calf_Raise_On_A_Dumbbell",
+    "nameEn": "Calf Raise On A Dumbbell",
+    "nameZh": "哑铃单脚提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "腓肠肌"
+    ],
+    "secondaryMuscles": [
+      "比目鱼肌"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "一手持哑铃，一脚脚掌前部踩台阶边缘，另一手扶墙",
+      "呼气踮起脚尖至最高点停顿",
+      "吸气缓慢下放，换脚重复"
+    ],
+    "tips": [
+      "身体不要倾斜借力",
+      "幅度做满"
+    ]
+  },
+  {
+    "id": "Barbell_Seated_Calf_Raise",
+    "nameEn": "Barbell Seated Calf Raise",
+    "nameZh": "杠铃坐姿提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "比目鱼肌"
+    ],
+    "secondaryMuscles": [
+      "腓肠肌"
+    ],
+    "equipment": "杠铃",
+    "level": "进阶",
+    "instructions": [
+      "坐姿脚掌前部踩垫高物，杠铃置于大腿靠近膝盖处（垫护垫）",
+      "呼气踮起脚尖至最高点",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "杠铃不要压迫膝盖",
+      "可用哑铃替代更方便"
+    ]
+  },
+  {
+    "id": "Dumbbell_Seated_One-Leg_Calf_Raise",
+    "nameEn": "Dumbbell Seated One-Leg Calf Raise",
+    "nameZh": "坐姿单腿哑铃提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "比目鱼肌"
+    ],
+    "secondaryMuscles": [
+      "腓肠肌"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "坐姿一脚脚掌前部踩垫高物，同侧手持哑铃置于膝上",
+      "呼气踮起脚尖至最高点停顿",
+      "吸气缓慢下放，换腿重复"
+    ],
+    "tips": [
+      "手扶哑铃保持稳定",
+      "动作放慢"
+    ]
+  },
+  {
+    "id": "Rocking_Standing_Calf_Raise",
+    "nameEn": "Rocking Standing Calf Raise",
+    "nameZh": "摇摆站姿提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "腓肠肌"
+    ],
+    "secondaryMuscles": [
+      "比目鱼肌"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "双脚站立脚掌踩地，手扶固定物保持平衡",
+      "身体微前倾，呼气踮起脚尖同时身体摇摆向前",
+      "吸气缓慢下放脚跟"
+    ],
+    "tips": [
+      "幅度适中，不要失去平衡",
+      "适合无器械时训练"
+    ]
+  },
+  {
+    "id": "Calf_Raises_-_With_Bands",
+    "nameEn": "Calf Raises - With Bands",
+    "nameZh": "弹力带提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "腓肠肌"
+    ],
+    "secondaryMuscles": [
+      "比目鱼肌"
+    ],
+    "equipment": "弹力带",
+    "level": "入门",
+    "instructions": [
+      "弹力带踩在脚掌下，双手拉住两端于肩侧",
+      "呼气踮起脚尖至最高点",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "弹力带张力保持全程",
+      "不要屈膝借力"
+    ]
+  },
+  {
+    "id": "Smith_Machine_Reverse_Calf_Raises",
+    "nameEn": "Smith Machine Reverse Calf Raises",
+    "nameZh": "史密斯反向提踵",
+    "bodyPart": "小腿",
+    "primaryMuscles": [
+      "胫骨前肌"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "史密斯机",
+    "level": "进阶",
+    "instructions": [
+      "杠铃置于上背，脚跟踩台阶边缘脚尖悬空",
+      "呼气勾起脚尖至最高点",
+      "吸气缓慢下放"
+    ],
+    "tips": [
+      "动作幅度小，重量宜轻",
+      "有助于平衡小腿前后肌群"
+    ]
+  },
+  {
+    "id": "Running_Treadmill",
+    "nameEn": "Running, Treadmill",
+    "nameZh": "跑步机跑步",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "腘绳肌",
+      "小腿肌群"
+    ],
+    "equipment": "器械",
+    "level": "进阶",
+    "instructions": [
+      "先慢走热身，逐渐提高速度至目标跑速",
+      "身体直立目光前方，手臂自然摆动，步频稳定",
+      "结束前逐渐降速慢走放松，不要急停"
+    ],
+    "tips": [
+      "不要扶着扶手跑",
+      "新手循序渐进增加速度和时长"
+    ]
+  },
+  {
+    "id": "Jogging_Treadmill",
+    "nameEn": "Jogging, Treadmill",
+    "nameZh": "跑步机慢跑",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "小腿肌群"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "慢走热身后调至能边跑边说话的速度",
+      "保持直立姿势，均匀呼吸，步幅适中",
+      "结束前降速慢走3-5分钟"
+    ],
+    "tips": [
+      "不要一开始就高速",
+      "穿合适的跑鞋保护膝盖"
+    ]
+  },
+  {
+    "id": "Walking_Treadmill",
+    "nameEn": "Walking, Treadmill",
+    "nameZh": "跑步机坡度走",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "股四头肌",
+      "小腿肌群"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "设定速度4-6公里/小时，坡度按能力逐步增加",
+      "身体直立，手臂自然摆动，不要扶扶手",
+      "保持目标时长，结束前降低坡度和速度放松"
+    ],
+    "tips": [
+      "扶扶手会大幅降低消耗",
+      "坡度循序渐进，避免小腿不适"
+    ]
+  },
+  {
+    "id": "Bicycling_Stationary",
+    "nameEn": "Bicycling, Stationary",
+    "nameZh": "固定自行车",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "小腿肌群"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "调整座椅高度至踩到底时膝盖微屈",
+      "以稳定踏频骑行，阻力调至微喘但能说话",
+      "结束前降低阻力慢骑放松"
+    ],
+    "tips": [
+      "座椅太低会伤膝盖",
+      "背部保持挺直，不要耸肩"
+    ]
+  },
+  {
+    "id": "Rowing_Stationary",
+    "nameEn": "Rowing, Stationary",
+    "nameZh": "划船机",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "背阔肌",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "肱二头肌",
+      "核心"
+    ],
+    "equipment": "器械",
+    "level": "进阶",
+    "instructions": [
+      "坐姿脚固定，握把手，顺序为蹬腿、后倾、拉臂",
+      "把手拉至腹部，肩胛收紧",
+      "还原顺序相反：伸臂、前倾、屈膝，流畅循环"
+    ],
+    "tips": [
+      "不要弓背或只用手臂拉",
+      "发力顺序腿-髋-臂"
+    ]
+  },
+  {
+    "id": "Elliptical_Trainer",
+    "nameEn": "Elliptical Trainer",
+    "nameZh": "椭圆机",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "小腿肌群"
+    ],
+    "equipment": "器械",
+    "level": "入门",
+    "instructions": [
+      "双脚踩踏板，双手握把手，身体直立",
+      "以稳定节奏踩踏，阻力调至目标心率区间",
+      "结束前降低阻力慢踩放松"
+    ],
+    "tips": [
+      "脚跟尽量贴踏板",
+      "对膝盖冲击小，适合大体重人群"
+    ]
+  },
+  {
+    "id": "Rope_Jumping",
+    "nameEn": "Rope Jumping",
+    "nameZh": "跳绳",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "小腿肌群"
+    ],
+    "secondaryMuscles": [
+      "三角肌",
+      "核心"
+    ],
+    "equipment": "其他",
+    "level": "入门",
+    "instructions": [
+      "双手握绳柄于身体两侧，绳长至腋下左右",
+      "手腕摇绳，双脚轻跳过绳，落地前脚掌缓冲",
+      "保持节奏均匀呼吸，可分组进行"
+    ],
+    "tips": [
+      "跳起高度以刚过绳为准，不要跳太高",
+      "膝盖不适者慎选"
+    ]
+  },
+  {
+    "id": "Stairmaster",
+    "nameEn": "Stairmaster",
+    "nameZh": "登山机",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "臀大肌",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "小腿肌群"
+    ],
+    "equipment": "器械",
+    "level": "进阶",
+    "instructions": [
+      "站在踏板上扶稳，设定适中速度",
+      "交替踏步如爬楼梯，身体直立全脚掌踩实",
+      "结束前降速慢走放松"
+    ],
+    "tips": [
+      "不要扶着扶手撑起身体",
+      "速度循序渐进"
+    ]
+  },
+  {
+    "id": "Step_Mill",
+    "nameEn": "Step Mill",
+    "nameZh": "台阶机",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "臀大肌",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "小腿肌群"
+    ],
+    "equipment": "器械",
+    "level": "进阶",
+    "instructions": [
+      "站在旋转台阶上，扶稳设定速度",
+      "一步一阶向上走，身体直立",
+      "结束前降速并扶稳下机"
+    ],
+    "tips": [
+      "不要跳阶或扶扶手借力",
+      "初次使用先低速适应"
+    ]
+  },
+  {
+    "id": "Battling_Ropes",
+    "nameEn": "Battling Ropes",
+    "nameZh": "战绳",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "三角肌"
+    ],
+    "secondaryMuscles": [
+      "核心",
+      "背阔肌",
+      "前臂"
+    ],
+    "equipment": "其他",
+    "level": "进阶",
+    "instructions": [
+      "双手握绳端，屈膝微蹲核心收紧，身体微前倾",
+      "交替上下甩动绳索形成波浪，节奏快速",
+      "按组进行，组间休息恢复呼吸"
+    ],
+    "tips": [
+      "不要只用手臂，配合下肢和核心",
+      "腰部保持挺直不弓背"
+    ]
+  },
+  {
+    "id": "Star_Jump",
+    "nameEn": "Star Jump",
+    "nameZh": "星式跳",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "三角肌"
+    ],
+    "secondaryMuscles": [
+      "股四头肌",
+      "小腿肌群"
+    ],
+    "equipment": "自重",
+    "level": "入门",
+    "instructions": [
+      "站直双臂垂于两侧，屈膝微蹲蓄力",
+      "爆发跳起同时双脚打开、双臂上举成星形",
+      "落地屈膝缓冲回到起始位置，连续重复"
+    ],
+    "tips": [
+      "落地屈膝缓冲",
+      "适合热身和间歇训练"
+    ]
+  },
+  {
+    "id": "Bicycling",
+    "nameEn": "Bicycling",
+    "nameZh": "户外骑行",
+    "bodyPart": "有氧",
+    "primaryMuscles": [
+      "心肺",
+      "股四头肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "小腿肌群"
+    ],
+    "equipment": "其他",
+    "level": "入门",
+    "instructions": [
+      "调整座椅高度，佩戴头盔检查车辆",
+      "以稳定踏频骑行，注意路况和呼吸节奏",
+      "结束前慢骑放松并拉伸下肢"
+    ],
+    "tips": [
+      "遵守交通规则",
+      "循序渐进增加距离"
+    ]
+  },
+  {
+    "id": "Freehand_Jump_Squat",
+    "nameEn": "Freehand Jump Squat",
+    "nameZh": "自重跳蹲",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "股四头肌",
+      "臀大肌",
+      "心肺"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "小腿肌群",
+      "核心"
+    ],
+    "equipment": "自重",
+    "level": "进阶",
+    "instructions": [
+      "双脚与肩同宽站立，双臂垂于两侧",
+      "下蹲至大腿接近平行，同时双臂后摆蓄力",
+      "爆发跳起双臂上摆，落地屈膝缓冲顺势下一次下蹲"
+    ],
+    "tips": [
+      "落地要轻，膝盖朝脚尖方向",
+      "疲劳动作变形时停止或改做普通深蹲"
+    ]
+  },
+  {
+    "id": "Clean_and_Jerk",
+    "nameEn": "Clean and Jerk",
+    "nameZh": "挺举",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "股四头肌",
+      "臀大肌",
+      "三角肌"
+    ],
+    "secondaryMuscles": [
+      "背阔肌",
+      "斜方肌",
+      "核心",
+      "肱三头肌"
+    ],
+    "equipment": "杠铃",
+    "level": "高级",
+    "instructions": [
+      "杠铃贴小腿，髋部后推握杠，背部挺直核心收紧",
+      "蹬地提拉翻腕将杠铃接在锁骨上站起（翻站）",
+      "屈膝借力将杠铃推举过头并分腿或半蹲接杠，站直锁定"
+    ],
+    "tips": [
+      "技术复杂，建议教练指导下练习",
+      "先用空杆熟练动作模式"
+    ]
+  },
+  {
+    "id": "Power_Clean",
+    "nameEn": "Power Clean",
+    "nameZh": "高翻",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "臀大肌",
+      "腘绳肌",
+      "斜方肌"
+    ],
+    "secondaryMuscles": [
+      "股四头肌",
+      "背阔肌",
+      "前臂"
+    ],
+    "equipment": "杠铃",
+    "level": "高级",
+    "instructions": [
+      "杠铃贴小腿，髋部后推握杠背部挺直",
+      "蹬地伸髋耸肩提拉，杠铃贴身上升",
+      "快速翻腕下蹲接杠于锁骨上，站直完成"
+    ],
+    "tips": [
+      "靠髋部爆发发力，不要只用手臂拉",
+      "接杠时肘部抬高"
+    ]
+  },
+  {
+    "id": "Clean",
+    "nameEn": "Clean",
+    "nameZh": "翻站",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "臀大肌",
+      "股四头肌",
+      "斜方肌"
+    ],
+    "secondaryMuscles": [
+      "背阔肌",
+      "核心",
+      "前臂"
+    ],
+    "equipment": "杠铃",
+    "level": "高级",
+    "instructions": [
+      "杠铃贴小腿握杠，背部挺直核心收紧",
+      "蹬地提拉并下蹲翻腕接杠于锁骨上",
+      "站起至完全伸髋伸膝"
+    ],
+    "tips": [
+      "与高翻区别在接杠下蹲更深",
+      "技术动作，先轻重量练习"
+    ]
+  },
+  {
+    "id": "Snatch",
+    "nameEn": "Snatch",
+    "nameZh": "抓举",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "臀大肌",
+      "股四头肌",
+      "三角肌"
+    ],
+    "secondaryMuscles": [
+      "斜方肌",
+      "背阔肌",
+      "核心"
+    ],
+    "equipment": "杠铃",
+    "level": "高级",
+    "instructions": [
+      "宽握杠铃贴小腿，髋部后推背部挺直",
+      "蹬地提拉杠铃贴身上升，耸肩发力",
+      "快速下蹲双臂伸直在头顶接杠，站起锁定"
+    ],
+    "tips": [
+      "技术要求极高，建议专业指导",
+      "肩部活动度不足不要强行尝试"
+    ]
+  },
+  {
+    "id": "One-Arm_Kettlebell_Swings",
+    "nameEn": "One-Arm Kettlebell Swings",
+    "nameZh": "单臂壶铃摆荡",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "臀大肌",
+      "腘绳肌"
+    ],
+    "secondaryMuscles": [
+      "核心",
+      "背阔肌",
+      "前臂",
+      "心肺"
+    ],
+    "equipment": "壶铃",
+    "level": "进阶",
+    "instructions": [
+      "单手握壶铃，髋部后推将壶铃从胯下向后摆",
+      "伸髋爆发发力将壶铃摆至胸高，手臂不主动抬",
+      "壶铃下落时髋部后推缓冲，连续摆荡"
+    ],
+    "tips": [
+      "靠髋铰链发力，不要用手臂抬或深蹲",
+      "背部挺直，核心收紧"
+    ]
+  },
+  {
+    "id": "Kettlebell_Thruster",
+    "nameEn": "Kettlebell Thruster",
+    "nameZh": "壶铃推蹲",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "股四头肌",
+      "三角肌"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "肱三头肌",
+      "核心",
+      "心肺"
+    ],
+    "equipment": "壶铃",
+    "level": "高级",
+    "instructions": [
+      "双手或单手持壶铃于锁骨位置，双脚与肩同宽",
+      "下蹲至大腿平行",
+      "蹬地站起借力将壶铃推举过头，连续重复"
+    ],
+    "tips": [
+      "下蹲和推举连贯借力",
+      "核心收紧，不要反弓腰部"
+    ]
+  },
+  {
+    "id": "Farmers_Walk",
+    "nameEn": "Farmer's Walk",
+    "nameZh": "农夫行走",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "前臂",
+      "斜方肌",
+      "核心"
+    ],
+    "secondaryMuscles": [
+      "臀大肌",
+      "股四头肌",
+      "小腿肌群"
+    ],
+    "equipment": "哑铃",
+    "level": "入门",
+    "instructions": [
+      "双手各提重哑铃或壶铃垂于身体两侧，站直收紧核心",
+      "小步稳定向前行走，肩膀下沉不要倾斜",
+      "走到目标距离后屈髋放下重物"
+    ],
+    "tips": [
+      "不要耸肩或身体左右摇摆",
+      "握力不足可使用助力带"
+    ]
+  },
+  {
+    "id": "Kettlebell_Turkish_Get-Up_Lunge_style",
+    "nameEn": "Kettlebell Turkish Get-Up (Lunge style)",
+    "nameZh": "土耳其起立",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "核心",
+      "三角肌",
+      "臀大肌"
+    ],
+    "secondaryMuscles": [
+      "股四头肌",
+      "背阔肌"
+    ],
+    "equipment": "壶铃",
+    "level": "高级",
+    "instructions": [
+      "仰卧单手持壶铃伸直指向天花板，同侧腿屈膝",
+      "依次侧撑、坐起、桥式、弓步站起，全程手臂伸直盯住壶铃",
+      "按相反顺序缓慢躺回，换侧重复"
+    ],
+    "tips": [
+      "先用空手或轻重量熟练流程",
+      "全程手腕竖直，肩部稳定"
+    ]
+  },
+  {
+    "id": "Dumbbell_Clean",
+    "nameEn": "Dumbbell Clean",
+    "nameZh": "哑铃翻举",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "臀大肌",
+      "腘绳肌",
+      "斜方肌"
+    ],
+    "secondaryMuscles": [
+      "股四头肌",
+      "三角肌",
+      "前臂"
+    ],
+    "equipment": "哑铃",
+    "level": "进阶",
+    "instructions": [
+      "双手持哑铃垂于大腿前方，髋部后推微屈膝",
+      "蹬地伸髋耸肩提拉哑铃",
+      "翻腕将哑铃接在肩部，站直完成"
+    ],
+    "tips": [
+      "靠髋部爆发，不要只用手臂",
+      "哑铃轨迹贴近身体"
+    ]
+  },
+  {
+    "id": "Front_Box_Jump",
+    "nameEn": "Front Box Jump",
+    "nameZh": "跳箱",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "股四头肌",
+      "臀大肌",
+      "小腿肌群"
+    ],
+    "secondaryMuscles": [
+      "腘绳肌",
+      "核心",
+      "心肺"
+    ],
+    "equipment": "其他",
+    "level": "进阶",
+    "instructions": [
+      "面对箱子站立，双脚与髋同宽，屈膝摆臂",
+      "爆发跳起双脚落在箱面上，屈膝缓冲站直",
+      "走下或跳下箱子，重复进行"
+    ],
+    "tips": [
+      "箱高循序渐进，落地要轻",
+      "疲劳时停止，避免绊倒受伤"
+    ]
+  },
+  {
+    "id": "Sled_Push",
+    "nameEn": "Sled Push",
+    "nameZh": "推雪橇",
+    "bodyPart": "全身",
+    "primaryMuscles": [
+      "股四头肌",
+      "臀大肌",
+      "小腿肌群"
+    ],
+    "secondaryMuscles": [
+      "核心",
+      "胸大肌",
+      "三角肌",
+      "心肺"
+    ],
+    "equipment": "器械",
+    "level": "进阶",
+    "instructions": [
+      "双手握雪橇把手，身体前倾成斜线，核心收紧",
+      "交替蹬地向前推动雪橇，步幅有力",
+      "推至目标距离，休息后重复"
+    ],
+    "tips": [
+      "背部保持挺直，不要弓背",
+      "重量以能持续推进为准"
+    ]
+  }
+]
