@@ -1,6 +1,17 @@
 import Foundation
 import WatchConnectivity
+#if os(watchOS)
 import WatchKit
+#endif
+
+
+/// 震动反馈（仅 watchOS 有 WatchKit；被 iOS SDK 误编时静默跳过，防 CI -sdk 强制问题）
+func watchHaptic(_ type: String) {
+    #if os(watchOS)
+    let map: [String: WKHapticType] = ["notification": .notification, "start": .start, "stop": .stop, "click": .click, "success": .success]
+    if let t = map[type] { WKInterfaceDevice.current().play(t) }
+    #endif
+}
 
 /// 手表端状态 + 同步。无配对/手机不可达时完全本地可用：
 /// 喝水、体重、计时都在本机记，指令排队（transferUserInfo）等手机可达时送达；
@@ -118,7 +129,7 @@ final class WatchStore: NSObject, ObservableObject {
     func tick(now: Date = Date()) {
         guard timerPhase == .resting, restRemainingSec(now: now) <= 0, !restEndNotified else { return }
         restEndNotified = true
-        WKInterfaceDevice.current().play(.notification)
+        watchHaptic("notification")
         timerPhase = .running
         segmentStart = now
         sendTimerCommand("start")
@@ -127,7 +138,7 @@ final class WatchStore: NSObject, ObservableObject {
     func startTimer() {
         timerPhase = .running
         segmentStart = Date()
-        WKInterfaceDevice.current().play(.start)
+        watchHaptic("start")
         sendTimerCommand("start")
     }
     func pauseTimer() {
@@ -136,7 +147,7 @@ final class WatchStore: NSObject, ObservableObject {
         }
         timerPhase = .paused
         segmentStart = nil
-        WKInterfaceDevice.current().play(.stop)
+        watchHaptic("stop")
         sendTimerCommand("pause")
     }
     func startRest(seconds: Int) {
@@ -147,7 +158,7 @@ final class WatchStore: NSObject, ObservableObject {
         restEndNotified = false
         timerPhase = .resting
         segmentStart = Date()
-        WKInterfaceDevice.current().play(.click)
+        watchHaptic("click")
         sendTimerCommand("rest")
     }
     func resetTimer() {
@@ -205,7 +216,7 @@ final class WatchStore: NSObject, ObservableObject {
         waterMlToday += 250
         lastLocalWaterAt = Date().timeIntervalSince1970
         saveWaterLocal()
-        WKInterfaceDevice.current().play(.click)
+        watchHaptic("click")
         lastActionText = phoneReachable ? "已记水 +250ml" : "已记水 +250ml（待同步）"
         sendCommand([WatchKeys.cmd: "water", WatchKeys.ml: 250])
     }
@@ -216,7 +227,7 @@ final class WatchStore: NSObject, ObservableObject {
         weightKg = kg
         if initialKg <= 0 { initialKg = kg }
         defaults.set(kg, forKey: "watch.weightKg")
-        WKInterfaceDevice.current().play(.success)
+        watchHaptic("success")
         lastActionText = phoneReachable
             ? "体重 \(displayWeight(kg)) 已同步"
             : "体重 \(displayWeight(kg)) 已记（待同步）"
