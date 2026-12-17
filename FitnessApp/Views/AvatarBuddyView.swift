@@ -1119,7 +1119,8 @@ struct AvatarBuddyBackdrop: View {
                            background: stageBackground)
                 .id(shownAnim) // 硬切无交叉淡入，避免双影残影
                 .frame(width: width, height: 300 * scale)
-                .offset(x: runAway ? UIScreen.main.bounds.width * 1.1 : 0)
+                // 人物整体左移，给右上气泡留出完全独立的区域，彻底不挡人
+                .offset(x: runAway ? UIScreen.main.bounds.width * 1.1 : -34 * scale)
                 .animation(.easeIn(duration: 0.85), value: runAway)
 
             VStack(alignment: .leading, spacing: 10) {
@@ -1185,14 +1186,14 @@ struct AvatarBuddyBackdrop: View {
     /// 碎碎念云朵气泡：缩小并靠右上，避开人物头部与身体。
     private func murmurBubble(scale: CGFloat) -> some View {
         Text(murmur)
-            .font(.system(size: 13.5 * scale, weight: .bold, design: .rounded))
+            .font(.system(size: 12 * scale, weight: .bold, design: .rounded))
             .foregroundStyle(inkColor)
             .multilineTextAlignment(.center)
             .lineSpacing(3)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 13)
-            .frame(width: 140 * scale, height: 84 * scale, alignment: .center)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(width: 112 * scale, height: 68 * scale, alignment: .center)
             .background {
                 HandDrawnCloud()
                     .fill(scheme == .dark ? Color.black.opacity(0.62)
