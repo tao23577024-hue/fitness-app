@@ -100,12 +100,12 @@ struct CoachView: View {
                         .padding(.top, 8)
                         .padding(.bottom, 16)
                     }
+                    .scrollDismissesKeyboard(.interactively)
                     .onChange(of: messages.count) { _, _ in scrollToBottom(proxy) }
                     .onChange(of: thinking) { _, _ in scrollToBottom(proxy) }
                 }
                 chipsRow
                 inputBar
-                    .padding(.bottom, store.keyboardUp ? 0 : 10) // 贴底菜单栏上方留白，不遮挡
             }
             .appBackground(accent: accent)
             .navigationBarHidden(true)
@@ -138,18 +138,43 @@ struct CoachView: View {
                     photoItem = nil
                 }
             }
-            .onChange(of: inputFocused) { _, focused in
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                    store.keyboardUp = focused
-                }
+            // 键盘状态以系统通知为准：切输入法只改变高度（willChangeFrame），
+            // 不再用 FocusState + 自定义 spring 推断，避免输入栏与键盘动画打架、收不回去。
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillShowNotification)) { note in
+                updateKeyboardState(note, visible: true)
             }
-            .onDisappear { store.keyboardUp = false }
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+                updateKeyboardState(note, visible: inputFocused)
+            }
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillHideNotification)) { note in
+                updateKeyboardState(note, visible: false)
+            }
+            .onDisappear {
+                inputFocused = false
+                store.keyboardUp = false
+            }
             .onAppear {
                 loadHistory()
                 if messages.isEmpty { seedGreeting() }
                 Task { await health.refresh() }
             }
         }
+    }
+
+    /// 跟随系统键盘动画时长更新底栏显隐；切输入法时高度变化也走这里。
+    private func updateKeyboardState(_ note: Notification, visible: Bool) {
+        let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey]
+            as? NSNumber)?.doubleValue ?? 0.25
+        withAnimation(.easeOut(duration: max(duration, 0.01))) {
+            store.keyboardUp = visible
+        }
+    }
+
+    private func dismissKeyboard() {
+        inputFocused = false
     }
 
     // MARK: 头部与气泡
@@ -490,6 +515,12 @@ struct CoachView: View {
                 .padding(.horizontal, 18).padding(.vertical, 13)
                 .modifier(GlassBackground(cornerRadius: 999))
                 .onSubmit { send(input) }
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("收起") { dismissKeyboard() }
+                    }
+                }
             Button { send(input) } label: {
                 Image(systemName: "arrow.up")
                     .font(.headline.weight(.bold)).foregroundStyle(DS.Palette.onInk)
@@ -501,7 +532,7 @@ struct CoachView: View {
             .opacity(input.trimmingCharacters(in: .whitespaces).isEmpty ? 0.45 : 1)
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 18)
+        .padding(.bottom, 8)
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {

@@ -43,11 +43,11 @@ struct ContentView: View {
                     .safeAreaPadding(.bottom, bottomInset)
                     if !store.keyboardUp {
                         tabBar
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(.opacity)
                     }
                 }
-                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: store.keyboardUp)
-                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: bottomInset)
+                // 不给 keyboardUp/bottomInset 加自定义 spring：键盘显隐与切输入法
+                // 完全跟随系统安全区动画，避免输入栏被动画拖住收不回去。
             } else {
                 OnboardingView()
             }

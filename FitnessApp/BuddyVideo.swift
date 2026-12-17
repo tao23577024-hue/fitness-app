@@ -176,6 +176,16 @@ struct BuddyVideoView: View {
     @State private var duration: Double = 1
     @State private var loadFinished = false
 
+    /// 播放降速：待机/睡觉最慢，日常动作放慢，跑步只略放慢，避免 10fps 素材显得急促。
+    private var durationMultiplier: Double {
+        switch anim {
+        case .jingdeng, .yewan, .shuijiao: return 1.75
+        case .paodao, .peipao: return 1.20
+        case .daiming, .zanting: return 1.55
+        default: return 1.45
+        }
+    }
+
     var body: some View {
         ZStack {
             if !frames.isEmpty {
@@ -198,7 +208,7 @@ struct BuddyVideoView: View {
             if let data = await BuddyVideoLoader.shared.data(for: anim) {
                 let decoded = Self.decode(data, invert: scheme == .dark)
                 frames = decoded.frames
-                duration = decoded.duration
+                duration = decoded.duration * durationMultiplier
             }
             loadFinished = true
         }
@@ -259,9 +269,13 @@ private struct BuddyGifView: UIViewRepresentable {
         if view.animationImages?.count != frames.count
             || view.animationImages?.first !== frames.first {
             view.animationImages = frames
+            view.image = frames.first
+        }
+        if abs(view.animationDuration - duration) > 0.001 {
+            let wasAnimating = view.isAnimating
             view.animationDuration = duration
             view.animationRepeatCount = 0
-            view.image = frames.first
+            if wasAnimating { view.startAnimating() }
         }
         if isPlaying {
             if !view.isAnimating { view.startAnimating() }

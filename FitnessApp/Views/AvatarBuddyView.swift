@@ -1002,13 +1002,11 @@ enum BuddyEvent: CaseIterable {
     }
 }
 
-/// 首页小人舞台：全宽灰白（夜间深灰）圆角描边框，22 支动画视频循环播放。
-/// - 日常轮播 1–6、13–18（洗牌不重复），每 9 秒自动换一支，点小人立即换；
-/// - 天气自动定位（WeatherService）：拿到城市天气后，天气动画（7–12）
-///   每 3 个轮播位插入一次，顶部显示「城市 · 天气 温度」；
-///   定位拒绝/失败则只播日常动画，框内小字提示；
-/// - 碎碎念云朵气泡叠加在框内，大字加粗，词库洗牌不重复；
-/// - runAway（GO 确认后）：切 19 跑道加速，整框向右加速跑出（父级动画驱动 offset）。
+/// 首页小人舞台：全宽灰白（夜间深灰）无框舞台，22 支透明动画循环播放。
+/// - 自然待机为主：待机约 45 秒，偶尔切一支日常/天气动作约 12 秒，再回待机；
+/// - 天气自动定位（WeatherService）：天气动画作为当前环境待机，顶部显示城市天气；
+/// - 碎碎念云朵气泡缩小并移到右上，不遮挡人物；
+/// - runAway（GO 确认后）：切 19 全身跑步，整层向右加速跑出。
 struct AvatarBuddyBackdrop: View {
     /// 点 GO 确认后为 true：先切 19 跑道加速原地起步
     var goRunning: Bool = false
@@ -1024,15 +1022,20 @@ struct AvatarBuddyBackdrop: View {
     @State private var intensity: BuddyIntensity?
     @State private var murmur = "今天也要稳稳推进"
     /// 日常轮播牌堆（洗牌抽取，抽完重洗）
-    @State private var dailyDeck: [BuddyAnim] = BuddyAnim.dailyPool.shuffled()
+    @State private var dailyDeck: [BuddyAnim] = BuddyAnim.dailyPool.filter { $0 != .jingdeng }.shuffled()
     /// 轮播位计数：天气动画每 3 位插入一次
     @State private var slot = 0
     @State private var cycleTick = 0
+    /// true=自然待机阶段（约 45 秒）；false=短动作阶段（约 12 秒后回待机）
+    @State private var isIdlePhase = true
     @State private var didShowWeather = false
     @State private var showBellAlert = false
     @State private var tapScale: CGFloat = 1
 
     private var shownAnim: BuddyAnim { (goRunning || runAway) ? .paodao : anim }
+    /// 当前环境待机：有真实天气时用天气动画，否则静等。
+    private var idleAnim: BuddyAnim { weather.snapshot?.kind.anim ?? .jingdeng }
+    private var phaseDuration: Double { isIdlePhase ? 45 : 12 }
     private var stageBackground: Color {
         DS.Palette.paper // 与全 app 灰白底完全一致，无脏边
     }
@@ -1070,8 +1073,8 @@ struct AvatarBuddyBackdrop: View {
             Text(bellMessage)
         }
         .task(id: cycleTick) {
-            try? await Task.sleep(for: .seconds(9))
-            guard !Task.isCancelled, !goRunning, !runAway else { return }
+            try? await Task.sleep(for: .seconds(phaseDuration))
+            guard !Task.isCancelled, !goRunning, !runAway, isActive else { return }
             advance()
         }
         .onAppear {
@@ -1079,21 +1082,30 @@ struct AvatarBuddyBackdrop: View {
             if murmur == "今天也要稳稳推进" {
                 murmur = MurmurDeck.shared.next(for: anim)
             }
-            BuddyVideoLoader.shared.prefetch([anim] + Array(dailyDeck.prefix(1)))
+            BuddyVideoLoader.shared.prefetch([anim, idleAnim] + Array(dailyDeck.prefix(1)))
         }
         .onChange(of: weather.state) { _, state in
             // 首次拿到天气：立刻切到对应天气动画，让用户看到城市天气生效
             guard case .ready(let snap) = state, !didShowWeather, !goRunning, !runAway else { return }
             didShowWeather = true
-            showWeatherAnim(snap)
+            // 天气是环境待机，不再每 9 秒乱切；停留约 45 秒后再偶发短动作。
+            anim = snap.kind.anim
+            intensity = snap.kind.intensity
+            isIdlePhase = true
+            murmur = MurmurDeck.shared.next(for: anim, intensity: intensity)
+            cycleTick += 1
+            BuddyVideoLoader.shared.prefetch(Array(dailyDeck.suffix(1)))
+        }
+        .onChange(of: isActive) { _, active in
+            if active { cycleTick += 1 } // 回到今日页重新计待机 45 秒
         }
         .onChange(of: goRunning) { _, running in
             if running {
                 murmur = MurmurDeck.shared.next(for: .paodao)
                 BuddyVideoLoader.shared.prefetch([.paodao, .daiming])
             } else if !runAway {
-                // 跑回今日页：恢复日常/天气轮播
-                advance()
+                // 跑回今日页：先回自然待机，45 秒后再偶发短动作。
+                returnToIdle()
             }
         }
     }
@@ -1106,8 +1118,8 @@ struct AvatarBuddyBackdrop: View {
             BuddyVideoView(anim: shownAnim, isPlaying: isActive,
                            background: stageBackground)
                 .id(shownAnim) // 硬切无交叉淡入，避免双影残影
-                .frame(width: 252 * scale, height: 300 * scale) // 顶部小人铺满上部区域
-                .offset(x: runAway ? UIScreen.main.bounds.width * 1.1 : 0)
+                .frame(width: 232 * scale, height: 300 * scale) // 左侧人物区，给右上气泡留空
+                .offset(x: runAway ? UIScreen.main.bounds.width * 1.1 : -6 * scale)
                 .animation(.easeIn(duration: 0.85), value: runAway)
 
             VStack(alignment: .leading, spacing: 10) {
@@ -1123,7 +1135,7 @@ struct AvatarBuddyBackdrop: View {
                                             : Color.white.opacity(0.8)))
                 }
             }
-            .padding(.horizontal, 6).padding(.top, 2)
+            .padding(.horizontal, 2).padding(.top, 0)
             .opacity(goRunning || runAway ? 0 : 1)
         }
         // 去框化：无边框无卡片底色，小人融进页面纸纹
@@ -1170,17 +1182,17 @@ struct AvatarBuddyBackdrop: View {
         return "训练和喝水提醒会汇总在这里，暂时没有新的提醒。"
     }
 
-    /// 碎碎念云朵气泡：大字加粗（19pt），宽度自适应上限不溢出，长句自动换行
+    /// 碎碎念云朵气泡：缩小并靠右上，避开人物头部与身体。
     private func murmurBubble(scale: CGFloat) -> some View {
         Text(murmur)
-            .font(.system(size: 15 * scale, weight: .bold, design: .rounded))
+            .font(.system(size: 13.5 * scale, weight: .bold, design: .rounded))
             .foregroundStyle(inkColor)
             .multilineTextAlignment(.center)
-            .lineSpacing(4)
+            .lineSpacing(3)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 26)
-            .padding(.vertical, 18)
-            .frame(width: 168 * scale, height: 104 * scale, alignment: .center)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 13)
+            .frame(width: 140 * scale, height: 84 * scale, alignment: .center)
             .background {
                 HandDrawnCloud()
                     .fill(scheme == .dark ? Color.black.opacity(0.62)
@@ -1211,37 +1223,42 @@ struct AvatarBuddyBackdrop: View {
         advance()
     }
 
-    /// 换一支：天气动画每 3 位插入，其余日常洗牌轮播；碎碎念随动画类别抽
+    /// 阶段切换：待机约 45 秒 -> 短动作约 12 秒 -> 回待机。
+    /// 点小人也走同一逻辑：待机时触发短动作，短动作时提前回待机。
     private func advance() {
+        if !isIdlePhase {
+            returnToIdle()
+            return
+        }
         slot += 1
-        if let snap = weather.snapshot, slot % 3 == 0 {
-            showWeatherAnim(snap)
+        // 每 3 次短动作里穿插一次天气动作；若天气本身就是待机，则只抽日常，避免原地重播。
+        if let snap = weather.snapshot, slot % 3 == 0, snap.kind.anim != idleAnim {
+            anim = snap.kind.anim
+            intensity = snap.kind.intensity
+            murmur = MurmurDeck.shared.next(for: anim, intensity: intensity)
         } else {
             if dailyDeck.isEmpty {
-                dailyDeck = BuddyAnim.dailyPool.shuffled()
-                if dailyDeck.last == anim, dailyDeck.count > 1 {
-                    dailyDeck.swapAt(0, dailyDeck.count - 1)
-                }
+                dailyDeck = BuddyAnim.dailyPool.filter { $0 != .jingdeng }.shuffled()
             }
             var next = dailyDeck.removeLast()
-            if next == anim, !dailyDeck.isEmpty {
+            if next == anim || next == idleAnim, !dailyDeck.isEmpty {
                 next = dailyDeck.removeLast()
             }
             anim = next
             intensity = nil
             murmur = MurmurDeck.shared.next(for: anim)
         }
+        isIdlePhase = false
         cycleTick += 1
-        // 预解码下一支日常 + 天气动画，切换零等待
-        var upcoming = Array(dailyDeck.suffix(1))
-        if let snap = weather.snapshot { upcoming.append(snap.kind.anim) }
-        BuddyVideoLoader.shared.prefetch(upcoming)
+        BuddyVideoLoader.shared.prefetch([idleAnim] + Array(dailyDeck.suffix(1)))
     }
 
-    private func showWeatherAnim(_ snap: BuddyWeatherSnapshot) {
-        anim = snap.kind.anim
-        intensity = snap.kind.intensity
+    private func returnToIdle() {
+        anim = idleAnim
+        intensity = weather.snapshot?.kind.intensity
+        isIdlePhase = true
         murmur = MurmurDeck.shared.next(for: anim, intensity: intensity)
+        cycleTick += 1
         BuddyVideoLoader.shared.prefetch(Array(dailyDeck.suffix(1)))
     }
 }
@@ -1373,13 +1390,13 @@ struct TrainingBuddyRunner: View {
                     .id(anim)
 
                 Text(sportActive ? "陪你跑，节奏稳住！" : "待命热身，点开始再计时")
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     .foregroundStyle(inkColor)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: 196, minHeight: 74)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 13)
+                    .frame(maxWidth: 156, minHeight: 64)
                     .background {
                         HandDrawnCloud()
                             .fill(scheme == .dark ? Color.black.opacity(0.62)
