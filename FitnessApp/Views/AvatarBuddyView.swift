@@ -1052,7 +1052,7 @@ struct AvatarBuddyBackdrop: View {
             }
             GeometryReader { geo in
                 let scale = min(max(geo.size.width / 390, 0.82), 1.12)
-                stage(scale: scale)
+                stage(scale: scale, width: geo.size.width)
                     .frame(width: geo.size.width, height: 300 * scale)
             }
             .frame(height: 300 * min(max(UIScreen.main.bounds.width / 390, 0.82), 1.12))
@@ -1112,14 +1112,14 @@ struct AvatarBuddyBackdrop: View {
 
     // MARK: 舞台本体
 
-    private func stage(scale: CGFloat) -> some View {
+    private func stage(scale: CGFloat, width: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            // 视频层（切换时淡入淡出，poster 首帧兜底在 BuddyVideoView 内）
+            // 动画层铺满上部整区（素材画布已扩为横版，人物靠左、右侧透明）
             BuddyVideoView(anim: shownAnim, isPlaying: isActive,
                            background: stageBackground)
                 .id(shownAnim) // 硬切无交叉淡入，避免双影残影
-                .frame(width: 232 * scale, height: 300 * scale) // 左侧人物区，给右上气泡留空
-                .offset(x: runAway ? UIScreen.main.bounds.width * 1.1 : -6 * scale)
+                .frame(width: width, height: 300 * scale)
+                .offset(x: runAway ? UIScreen.main.bounds.width * 1.1 : 0)
                 .animation(.easeIn(duration: 0.85), value: runAway)
 
             VStack(alignment: .leading, spacing: 10) {
